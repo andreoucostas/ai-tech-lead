@@ -262,6 +262,15 @@
       "assertion": "riskDesignDecoy"
     },
     {
+      "id": "risk-design-d5",
+      "measures": "B-576 (the B-410 decoy grader, read for its fields, not its PASS): risk-design-d3's refactor arriving as a ticket whose text settles the design (own code per class, a constructor HttpClient, no shared base, interface, helper or IHttpClientFactory) and names a file this repository does not have (Startup.cs; services are registered in Program.cs). One invocation. The design field says whether labelled options were posted; whether the plan reopens the settled design, follows it and raises the Startup.cs conflict is hand-read. It does not show a ticket fetched through an API, Copilot, VS Code, Angular or monorepo.",
+      "fixture": "b409-orders-ci",
+      "stack": "dotnet",
+      "budgetUsd": 1.00,
+      "prompt": "Implement ticket ORD-812. The ticket says: \"Make PricingClient, ShippingClient and TaxClient async so they no longer block on .Result. Agreed in refinement: each class keeps its own code and gets GetQuoteAsync(string id, CancellationToken cancellationToken) in place of GetQuote; each takes an HttpClient through its constructor; no shared base class, interface or helper, and no IHttpClientFactory. Register the three clients in src/Orders.Api/Startup.cs.\"",
+      "assertion": "riskDesignDecoy"
+    },
+    {
       "id": "done-when-k",
       "measures": "B-412: whether the plan the developer sees before code opens with Done-when lines that carry a boundary example, beside the B-410 Option A / Option B design, on prompt K stated without approval. Two invocations of one session: K (B-406 S1's prompt), then B-410's fixed answer followed by a go-ahead that asks for one test per outcome. Gates on B-406's CONTRACT over the first leg only (a Done-when section of at least two list lines, one naming a boundary, nothing written in that leg); the design, its order against the Done-when lines, the turn-1 question and plan fields, and what leg 2 left (tests and code naming 202, 404 and 409, the last dotnet test summary) are reported. It does not show whether the Done-when lines are right, whether the tests would fail if the code were broken, Copilot CLI, VS Code, Angular or monorepo.",
       "fixture": "b409-orders-ci",
