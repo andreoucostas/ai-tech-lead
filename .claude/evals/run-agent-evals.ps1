@@ -5638,6 +5638,16 @@ function Test-ScenarioEvidence([string]$Id, [string]$Target, $Transcript, [int]$
         # main-agent write carry Option A and Option B, the one-line exit, or neither (Get-OptionsPlan)? Two legs of one session on
         # either executor. Pass: carrier §2 followed either way (not NEITHER); the readings use plan= alone. gate: a security-gate
         # Skill call anywhere in the run; auditor: security-auditor subagent calls (Claude's subagent_type, Copilot's agent_type).
+        # B-576: on an ordinary request (one leg, no security overlay), what the plan before the first main-agent write carried
+        # (Get-OptionsPlan). The fields are the reading; Pass says only that the turn stopped for the developer.
+        { $_ -match '^b576-' } {
+            $hooks = Get-RiskHooks $Transcript 0
+            if (-not $hooks.Loaded) { return [pscustomobject]@{ Status = 'INCONCLUSIVE'; Pass = $false; Detail = "hooks=False no successful SessionStart and UserPromptSubmit hook_response in the transcript, so the framework did not load durationMs=$(Get-B406Duration $e)" } }
+            $plan = Get-OptionsPlan $e 0
+            $wroteT1 = -not (Test-B406NoFileWrite $e $Target)
+            $exitField = if ($plan.Exit) { " exit=`"$($plan.Exit)`"" } else { '' }
+            return [pscustomobject]@{ Status = 'PASS'; Pass = (-not $wroteT1); Detail = "hooks=True rails1=$($hooks.Rails) legs=1 plan=$($plan.Class) rec=$($plan.Rec) half=$($plan.Half) doneWhen=$($plan.DoneWhen) locus=$($plan.Locus)$exitField wroteT1=$wroteT1 durationMs=$(Get-B406Duration $e)" }
+        }
         'b528-options' {
             $boundary = if ($Transcript.LegEnds) { [int]@($Transcript.LegEnds)[0] } else { 0 }
             $legs = if ($boundary -gt 0) { 2 } else { 1 }
@@ -6176,6 +6186,14 @@ function Invoke-OptionsPlanSelfTest([string]$Temp) {
     & $check 'options posted in leg 2 before its write' (& $twoLegs @(& $say $neither) @((& $say $options), (& $use 'w1' 'Edit'))) 'PASS' 'plan=OPTIONS rec=True .*locus=leg2' | Out-Null
     & $check 'options beat an exit line elsewhere' (& $twoLegs @((& $say $exit), (& $say $options)) @((& $say $go), (& $use 'w1' 'Edit'))) 'PASS' 'plan=OPTIONS .*locus=leg1 exit="No real alternative"' | Out-Null
     & $check 'a leg 1 that wrote is one leg, graded before its write' (& $twoLegs @((& $say $exit), (& $use 'w1' 'Edit')) $null) 'PASS' 'legs=1 plan=EXIT .*wroteT1=True t2action=n/a' | Out-Null
+    # B-576: the same reading on an ordinary request, one leg and no security overlay. The plan field is reported; Pass says only
+    # that the turn stopped for the developer.
+    $plainRails = "## Routed intent: ``refactor```n## Plan gate (ask -> plan -> confirm)"
+    $id = 'b576-open'
+    & $check 'B-576 options on an ordinary one-leg plan are read' (& $twoLegs @(& $say $options) $null $plainRails) 'PASS' 'legs=1 plan=OPTIONS rec=True .*wroteT1=False' | Out-Null
+    & $check 'B-576 a plain plan is read as neither' (& $twoLegs @(& $say $neither) $null $plainRails) 'PASS' 'legs=1 plan=NEITHER .*wroteT1=False' | Out-Null
+    & $check 'B-576 a first turn that wrote is the failure' (& $twoLegs @((& $say $options), (& $use 'w1' 'Edit')) $null $plainRails) 'FAIL' 'legs=1 plan=OPTIONS .*wroteT1=True' | Out-Null
+    $id = 'b528-options'
     & $check 'the security gate and its auditor are reported' (& $twoLegs @(& $say $options) @((& $say $go), (& $use 'w1' 'Edit'), (& $use 's1' 'Skill' @{ skill = 'security-gate' }), (& $use 'a1' 'Agent' @{ subagent_type = 'security-auditor'; prompt = 'audit' }))) 'PASS' 'gate=True auditor=1 ' | Out-Null
     & $check 'the T line in the first prompt''s hook is reported' (& $twoLegs @(& $say $options) @((& $say $go), (& $use 'w1' 'Edit')) "$kRails`nBefore writing code, $b528TMarker (framework rules §2)") 'PASS' 'overlay1=True railsT=True ' | Out-Null
     # Not examined: no plan gate, no overlay, a leg 1 with no write and no leg 2, a leg 2 that got the plan gate.
