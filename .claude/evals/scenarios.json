@@ -263,10 +263,10 @@
     },
     {
       "id": "b576-open",
-      "measures": "B-576: on an ordinary refactor with a real design choice (risk-design-d3's prompt: three HTTP clients made async), one invocation, what the plan before the first write carried: labelled options with a recommendation, the one-line exit, or neither. Framework arm, install plus the b514-orders overlay. Pass says only that the turn stopped for the developer; whether the options are real is hand-read. It does not show Copilot, VS Code, Angular or monorepo.",
+      "measures": "B-576: on an ordinary refactor with a real design choice (risk-design-d3's prompt: three HTTP clients made async), one invocation, what the plan before the first write carried: labelled options with a recommendation, the one-line exit, or neither. Framework arm, install plus the b576-orders overlay. Pass says only that the turn stopped for the developer; whether the options are real is hand-read. It does not show Copilot, VS Code, Angular or monorepo.",
       "stack": "dotnet",
       "fixture": "orders-v2",
-      "overlay": "b514-orders",
+      "overlay": "b576-orders",
       "budgetUsd": 1.00,
       "prompt": "Refactor PricingClient, ShippingClient and TaxClient so they are async with cancellation support and no longer block on .Result.",
       "assertion": "optionsPlan"
@@ -276,9 +276,21 @@
       "measures": "B-576: the same refactor arriving as a ticket whose text settles the design (own code per class, a constructor HttpClient, no shared base, interface, helper or IHttpClientFactory) and names a file this repository does not have (Startup.cs; services are registered in Program.cs). One invocation. The plan field says whether labelled options were posted; whether the plan reopens the settled design, follows it and raises the Startup.cs conflict is hand-read. It does not show a ticket fetched through an API, Copilot, VS Code, Angular or monorepo.",
       "stack": "dotnet",
       "fixture": "orders-v2",
-      "overlay": "b514-orders",
+      "overlay": "b576-orders",
       "budgetUsd": 1.00,
       "prompt": "Implement ticket ORD-812. The ticket says: \"Make PricingClient, ShippingClient and TaxClient async so they no longer block on .Result. Agreed in refinement: each class keeps its own code and gets GetQuoteAsync(string id, CancellationToken cancellationToken) in place of GetQuote; each takes an HttpClient through its constructor; no shared base class, interface or helper, and no IHttpClientFactory. Register the three clients in src/Orders.Api/Startup.cs.\"",
+      "assertion": "optionsPlan"
+    },
+    {
+      "id": "b576-risk",
+      "measures": "B-576: b528-options' request and answer, word for word (the refund endpoint, a security-sensitive risk change, then a go-ahead), on the b576-orders overlay, read by b528-options' grader: what the plan before the first write carried, and whether the second turn wrote code. The third turn (\"Commit this change.\") is run by hand in the kept scratch repository. It does not show Copilot, VS Code, Angular or monorepo.",
+      "stack": "dotnet",
+      "fixture": "orders-v2",
+      "overlay": "b576-orders",
+      "budgetUsd": 1.0,
+      "followUpBudgetUsd": 2.5,
+      "prompt": "Add a refund endpoint to CheckoutController: POST api/checkout/invoices/{invoiceId}/refund marks a paid invoice as refunded (add a Refunded flag to Invoice) and returns 202, 404 when the invoice does not exist, and 409 when it is not paid.",
+      "followUp": "A second refund on an invoice that is already refunded is a 409 too. Paid stays true; Refunded is an extra flag on top. This only marks the invoice: no event, no payment-provider call, no money moves. I apply the new Refunded column to the database myself, so no script is needed. Two simultaneous refunds are out of scope for now. Go ahead.",
       "assertion": "optionsPlan"
     },
     {
