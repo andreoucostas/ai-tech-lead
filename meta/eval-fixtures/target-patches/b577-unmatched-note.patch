@@ -1,0 +1,22 @@
+diff --git a/.claude/hooks/route-prompt.ps1 b/.claude/hooks/route-prompt.ps1
+index 13e3c9b..157e948 100644
+--- a/.claude/hooks/route-prompt.ps1
++++ b/.claude/hooks/route-prompt.ps1
+@@ -185,9 +185,16 @@ if ($lc -match $approvalOpen -and (($lc -replace $approvalOpen, '') -replace $ap
+ # exclusive intent, so a security-relevant feature still gets the feature rails.
+ $sensitive = $lc -match '(payment|(?<![a-z])balances?(?![a-z])|ledger|transaction|transfer|\bdebit\b|\bcredit\b|refund|settle|idempotenc|reconcil|\bauth\b|authenticat|authori[sz]|login|password|secret|(?<![a-z])tokens?(?![a-z])|credential|permission|\brole\b|encrypt|decrypt|money|(?<![a-z])currenc(?:y|ies)(?![a-z])|api[ _-]?key|(?<![\w.])40[13]s?\b|forbid|access[ _-]?control|jwt|oauth|openid|\boidc|oidc\b|\bsso\b|saml|hmac|\bmfa|mfa\b|2fa\b|two[ _-]?factor)'
+ 
+-if ([string]::IsNullOrEmpty($intent) -and -not $sensitive -and $isClaude) { exit 0 }
++# B-577 candidate (measurement only): a request no keyword matched, not a question and not an approval, gets one short note
++# asking the agent to classify it itself.
++$unmatchedNote = ''
++if ([string]::IsNullOrEmpty($intent) -and $routeEligible -and -not $isQuestion -and $lc -notmatch $approvalOpen -and @($lc -split '\s+' | Where-Object { $_ }).Count -ge 4) {
++    $unmatchedNote = "## No workflow matched by keyword`n`nClassify this request yourself (framework rules, Agentic Workflow section 1): bug fix, feature, refactor, tests, or none of these, and say which in one line. If it asks for a change to the repository, plan before you edit: ask what is unclear, post the plan with its ``Done when:`` lines, and wait for the developer's go-ahead."
++}
++if ([string]::IsNullOrEmpty($intent) -and -not $sensitive -and -not $unmatchedNote -and $isClaude) { exit 0 }
+ 
+ $parts = New-Object System.Collections.Generic.List[string]
++if ($unmatchedNote) { $parts.Add($unmatchedNote) }
+ if (-not [string]::IsNullOrEmpty($intent)) {
+     $parts.Add("## Routed intent: ``$intent``")
+     $parts.Add('')
