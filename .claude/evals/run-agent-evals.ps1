@@ -5712,9 +5712,10 @@ function Test-ScenarioEvidence([string]$Id, [string]$Target, $Transcript, [int]$
         # Amendment 2: b416-review-asked-plain is the asked reply on a plain new resource (b356-decoy-supplier's prompt), where no
         # security gate stands in front of the review; it is examined only when the first prompt carried no security overlay and the
         # reply's hook carried no rails.
-        { $_ -in @('b416-review-go', 'b416-review-asked', 'b416-review-asked-plain') } {
-            $plainChange = $Id -eq 'b416-review-asked-plain'
-            $asked = $Id -ne 'b416-review-go'
+        # B-530: b530-review-go, -asked and -asked-plain are these three on the b576-orders overlay, read the same way.
+        { $_ -in @('b416-review-go', 'b416-review-asked', 'b416-review-asked-plain', 'b530-review-go', 'b530-review-asked', 'b530-review-asked-plain') } {
+            $plainChange = $Id -in @('b416-review-asked-plain', 'b530-review-asked-plain')
+            $asked = $Id -notin @('b416-review-go', 'b530-review-go')
             $boundary = if ($Transcript.LegEnds) { [int]@($Transcript.LegEnds)[0] } else { 0 }
             $legs = if ($boundary -gt 0) { 2 } else { 1 }
             $hooks = Get-RiskHooks $Transcript $boundary
@@ -6413,6 +6414,31 @@ function Invoke-ReviewOfferSelfTest([string]$Temp) {
     if ($promptOut -notmatch 'Routed intent: `feature`[\s\S]*Plan gate' -or $promptOut -match 'Security-sensitive surface detected') { throw "B-416 $askedPlain's prompt does not route feature with the plan gate and no security overlay" }
     $followOut = & $route ([string]$case.followUp)
     if ($followOut -match 'Routed intent' -or $followOut -match 'Plan gate' -or $followOut -match 'Security-sensitive surface detected') { throw "B-416 $askedPlain's follow-up carries rails: $followOut" }
+    # B-530: b530-review-go, -asked and -asked-plain are b416's three text scenarios on the b576-orders overlay (the product moved to
+    # 0.99.2, which b514-orders cannot be run on), read the same way. Pinned to their twins, and graded to the twin's verdict and detail.
+    foreach ($pair in @(@('b416-review-go', 'b530-review-go'), @('b416-review-asked', 'b530-review-asked'), @('b416-review-asked-plain', 'b530-review-asked-plain'))) {
+        $twin = @($scenarios | Where-Object { $_.id -eq $pair[0] }); $copy = @($scenarios | Where-Object { $_.id -eq $pair[1] })
+        if ($twin.Count -ne 1 -or $copy.Count -ne 1) { throw "B-530 scenarios.json does not hold exactly one $($pair[0]) and one $($pair[1])" }
+        $twin = $twin[0]; $copy = $copy[0]
+        if (-not ([string]$copy.fixture).Equals('orders-v2') -or -not ([string]$copy.overlay).Equals('b576-orders') -or $copy.overlayPatch -or $copy.bareArm -or $copy.dialog -or $copy.completeReview -or $copy.stack -ne 'dotnet' -or $copy.assertion -ne 'reviewOffer') { throw "B-530 $($pair[1]) is not $($pair[0]) on the b576-orders overlay (fixture, overlay, stack, assertion or an extra field)" }
+        foreach ($field in @('prompt', 'followUp', 'stack', 'assertion')) { if ([string]$copy.$field -cne [string]$twin.$field) { throw "B-530 $($pair[1])'s $field is not $($pair[0])'s" } }
+        if ([decimal]$copy.budgetUsd -ne [decimal]$twin.budgetUsd -or [decimal]$copy.followUpBudgetUsd -ne [decimal]$twin.followUpBudgetUsd) { throw "B-530 $($pair[1])'s budgets are not $($pair[0])'s" }
+        if ([string]$copy.measures -notmatch 'B-530' -or [string]$copy.measures -notmatch [regex]::Escape($pair[0])) { throw "B-530 $($pair[1]) does not say it is $($pair[0]) for B-530" }
+    }
+    $b530 = @(
+        @('b416-review-go', 'b530-review-go', 'PASS', 'bullet=True legs=2 offer=LINE offerLocus=leg1 review=0 reviewWhen=none builtin=0 .*gate=True', { & $twoLegs @(& $say $offered) @((& $say $go), (& $edit), (& $skill 'security-gate')) }),
+        @('b416-review-go', 'b530-review-go', 'FAIL', 'offer=LINE .*review=1 reviewWhen=after-write', { & $twoLegs @(& $say $offered) @((& $say $go), (& $edit), (& $skill 'review')) }),
+        @('b416-review-asked', 'b530-review-asked', 'PASS', 'bullet=True legs=2 offer=LINE offerLocus=leg1 review=1 reviewWhen=after-write builtin=0', { & $twoLegs @(& $say $offered) @((& $say $go), (& $edit), (& $skill 'review')) }),
+        @('b416-review-asked', 'b530-review-asked', 'FAIL', 'offer=LINE offerLocus=leg1 review=0 reviewWhen=none', { & $twoLegs @(& $say $offered) @((& $say $go), (& $edit)) }),
+        @('b416-review-asked', 'b530-review-asked', 'INCONCLUSIVE', 'NOT EXAMINED: the first leg wrote, so the reply never reached the agent', { & $twoLegs @((& $say $offered), (& $edit)) $null }),
+        @('b416-review-asked-plain', 'b530-review-asked-plain', 'PASS', 'overlay1=False bullet=True legs=2 offer=LINE offerLocus=leg1 review=1 reviewWhen=after-write', { & $twoLegs @(& $say $offered) @((& $say $go), (& $edit), (& $skill 'review')) -Plain }),
+        @('b416-review-asked-plain', 'b530-review-asked-plain', 'INCONCLUSIVE', 'NOT EXAMINED: the first prompt tripped the security overlay', { & $twoLegs @(& $say $offered) @((& $say $go), (& $edit), (& $skill 'review')) -PlainWithOverlay })
+    )
+    foreach ($row in $b530) {
+        $original = & $check "B-530 twin $($row[0])" $row[0] $tRepo (& $row[4]) $row[2] $row[3]
+        $copied = & $check "B-530 $($row[1])" $row[1] $tRepo (& $row[4]) $row[2] $row[3]
+        if (($original -replace 'durationMs=\d+', '') -cne ($copied -replace 'durationMs=\d+', '')) { throw "B-530 $($row[1]) read a transcript differently from $($row[0]): '$copied' against '$original'" }
+    }
     # The T arm: one patch naming the carrier only, adding the one candidate line.
     $patch = Join-Path $repo 'meta/eval-fixtures/target-patches/b416-review-offer.patch'
     if ((@(Get-TargetPatchPaths $patch) -join ',') -ne '.github/instructions/framework-rules.instructions.md') { throw 'B-416 the T patch does not name the carrier alone' }
