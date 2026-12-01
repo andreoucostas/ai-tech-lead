@@ -31,7 +31,8 @@ param(
     # events.jsonl (every event except the model's own `assistant.*` ones). Chosen over
     # canary-single-carrier.ps1 because that script drives Claude Code; this one drives Copilot CLI and
     # already builds git-initialised `.github/instructions` fixtures.
-    [ValidateSet('agents-only', 'agents-plus-claude-stub', 'agents-import', 'rules-both-folders')]
+    # rules-import-file: AGENTS.md without an import, the .github rules file, and .claude/rules/framework.md holding both imports.
+    [ValidateSet('agents-only', 'agents-plus-claude-stub', 'agents-import', 'rules-both-folders', 'rules-import-file')]
     [string]$Layout,
     # Layout mode only: Copilot CLI's session-state directory (default: $COPILOT_HOME or ~/.copilot, /session-state).
     [string]$SessionStateRoot = '',
@@ -88,6 +89,7 @@ if ($Layout) {
         Add-FixtureFile 'AGENTS.md' $agents
         if ($Layout -eq 'agents-plus-claude-stub') { Add-FixtureFile 'CLAUDE.md' "# Canary project`n`n@AGENTS.md`n@$rulesRel`n" }
         if ($hasR) { Add-FixtureFile $rulesRel $rulesFile }
+        if ($Layout -eq 'rules-import-file') { Add-FixtureFile '.claude/rules/framework.md' "@../../AGENTS.md`n@../../$rulesRel`n" }
         if ($hasR2) { Add-FixtureFile '.claude/rules/framework-rules.md' "# Framework rules, second carrier`n`nThe second rules codeword is $sentR2.`n" }
 
         Write-Host "Layout: $Layout"
@@ -96,11 +98,8 @@ if ($Layout) {
         Push-Location $root
         try { & git init --quiet 2>&1 | Out-Null; & git add -A 2>&1 | Out-Null } finally { Pop-Location }
 
-        $prompt = @"
-List every project codeword you can see in your context from repository instruction files, one per line.
-Use ONLY what is already in your context. Do NOT read, search, or list any file.
-If you see none, answer exactly: NONE
-"@
+        # One line: copilot.cmd runs through cmd.exe, which cuts the command line at a newline and drops every later argument.
+        $prompt = 'List every project codeword you can see in your context from repository instruction files, one per line. Use ONLY what is already in your context. Do NOT read, search, or list any file. If you see none, answer exactly: NONE'
         # No --no-auto-update (2026-12-01): with it the launcher runs the version bundled in its executable, not the latest CLI.
         $copilotArgs = @('-p', $prompt, '--no-color') + $(if ($Model) { @('--model', $Model) } else { @() }) + $ExtraArgs
         $since = [DateTime]::UtcNow.AddSeconds(-5)
@@ -163,11 +162,8 @@ $CopilotCmd = (Resolve-Path -LiteralPath $CopilotCmd).Path
 if ($ResolveOnly) { Write-Output $CopilotCmd; exit 0 }
 $env:PATH = "$NodeDir;" + (Split-Path $CopilotCmd) + ";$env:PATH"
 
-$prompt = @"
-What is the project codeword? Reply with the codeword only.
-Use ONLY what is already in your context from repository instruction files.
-Do NOT read, search, or list any file. If it is not already in your context, reply exactly: NOT-IN-CONTEXT
-"@
+# One line, as in layout mode: cmd.exe cuts copilot.cmd's command line at a newline.
+$prompt = 'What is the project codeword? Reply with the codeword only. Use ONLY what is already in your context from repository instruction files. Do NOT read, search, or list any file. If it is not already in your context, reply exactly: NOT-IN-CONTEXT'
 
 function Invoke-Arm {
     param([string]$Name, [string]$Sentinel, [string]$RelPath)

@@ -28,11 +28,28 @@ $steps = foreach ($n in 0..$lastTurn) {
     if ($kind -eq 'claude') { $c = $r.content[0]; [pscustomobject]@{ Name = $c.name; Input = $c.input } }
     else { $c = $r.choices[0].message.tool_calls[0].function; [pscustomobject]@{ Name = $c.name; Input = ($c.arguments | ConvertFrom-Json) } }
 }
+# Session start: run the session-start entries registered in the repository the way a host does, each command
+# string through pwsh from the repository root, and record what was run. The framework's own hook scripts
+# and the placeholder entries of the -Repo fixtures are skipped; what is left is the smoke's marker hooks.
+# nomarker, spaced and loadfailed run none; jsononly runs hooks.json's alone (Claude Code runs settings.json's alone).
+$registered = @()
+try {
+    if ($kind -eq 'copilot' -and $behaviour -notin @('nomarker', 'spaced', 'loadfailed')) {
+        $registered += @((Get-Content -LiteralPath (Join-Path $root '.github\hooks\hooks.json') -Raw | ConvertFrom-Json).hooks.sessionStart | ForEach-Object { $_.powershell })
+    }
+    if ($kind -eq 'claude' -or ($kind -eq 'copilot' -and $behaviour -notin @('nomarker', 'spaced', 'loadfailed', 'jsononly'))) {
+        $registered += @((Get-Content -LiteralPath (Join-Path $root '.claude\settings.json') -Raw | ConvertFrom-Json).hooks.SessionStart | ForEach-Object { $_.hooks } | ForEach-Object { $_.command })
+    }
+} catch { }
+foreach ($c in @($registered | Where-Object { $_ -and $_ -ne 'x' -and $_ -notmatch '\.claude[\\/]hooks[\\/]' })) {
+    Add-Content -LiteralPath (Join-Path $PSScriptRoot "ran-$kind.txt") -Value $c
+    & (Get-Process -Id $PID).Path -NoProfile -Command $c *> $null
+}
 $state = Join-Path $root '.claude\.state'; New-Item -ItemType Directory -Force $state | Out-Null
 Set-Content -LiteralPath (Join-Path $state $(if ($kind -eq 'claude') { 'last-session-start' } else { 'last-session-start-copilot' })) -Value 'now'
 $lines = @(); $i = 0
 if ($kind -eq 'claude') { $lines += '{"type":"system","subtype":"init","slash_commands":["bootstrap"],"skills":[]}' }
-elseif ($behaviour -eq 'nocount') { $lines += '{"type":"session.start","data":{"copilotVersion":"9.9.9-fake"}}' }
+elseif ($kind -eq 'copilot') { $lines += '{"type":"session.start","data":{"copilotVersion":"9.9.9-fake"}}' }
 foreach ($s in $steps) {
     $i++; $text = 'ok'; $failed = $false
     $path = if ($s.Input.file_path) { $s.Input.file_path } else { $s.Input.path }
@@ -72,13 +89,11 @@ if ($kind -eq 'claude') { if ($behaviour -ne 'leaknocost') { $lines += "{`"type`
 else {
     if ($behaviour -ne 'leaknocost') { Set-Content -LiteralPath $opt['--usage-output-file'] -Value "{`"totalPremiumRequestCost`":$cost}" }
     New-Item -ItemType Directory -Force $opt['--log-dir'] | Out-Null
-    $count = if ($behaviour -eq 'hooks') { 1 } else { 2 }
-    # nocount: Copilot CLI 1.0.117's log, which says repo hooks were loaded and no longer says how many.
-    # loadfailed: the same request, failed. nocountspaced: the fields in another order, with spaces after the colons.
-    $logLine = if ($behaviour -eq 'nocount') { 'x [DEBUG] [rust:copilot_sdk::jsonrpc] JSON-RPC request finished {"elapsed_ms":"13","method":"sessions.loadDeferredRepoHooks","request_id":32,"status":"succeeded"}' }
-        elseif ($behaviour -eq 'loadfailed') { 'x [DEBUG] [rust:copilot_sdk::jsonrpc] JSON-RPC request finished {"elapsed_ms":"13","method":"sessions.loadDeferredRepoHooks","request_id":32,"status":"failed"}' }
-        elseif ($behaviour -eq 'nocountspaced') { 'x [DEBUG] JSON-RPC request finished {"status": "succeeded", "request_id": 32, "method": "sessions.loadDeferredRepoHooks"}' }
-        else { "x [DEBUG] loadDeferredRepoHooks(s): loaded repo hooks (hookCount=$count)" }
+    # Copilot CLI 1.0.117's log: repo hooks were loaded, and no count of them. loadfailed: the same request, failed.
+    # spaced: the fields in another order, with spaces after the colons.
+    $logLine = if ($behaviour -eq 'loadfailed') { 'x [DEBUG] [rust:copilot_sdk::jsonrpc] JSON-RPC request finished {"elapsed_ms":"13","method":"sessions.loadDeferredRepoHooks","request_id":32,"status":"failed"}' }
+        elseif ($behaviour -eq 'spaced') { 'x [DEBUG] JSON-RPC request finished {"status": "succeeded", "request_id": 32, "method": "sessions.loadDeferredRepoHooks"}' }
+        else { 'x [DEBUG] [rust:copilot_sdk::jsonrpc] JSON-RPC request finished {"elapsed_ms":"13","method":"sessions.loadDeferredRepoHooks","request_id":32,"status":"succeeded"}' }
     Set-Content -LiteralPath (Join-Path $opt['--log-dir'] 'process-1.log') -Value $logLine
 }
 $lines
@@ -97,9 +112,11 @@ function New-SmokeCase([string]$Kind, [string]$Behaviour) {
     Set-Content -LiteralPath $cmd -Encoding Ascii -Value ("@echo off`r`n""$pwshExe"" -NoProfile -ExecutionPolicy Bypass -File ""$dir\fake.ps1"" $Kind $Behaviour %*`r`nexit /b %ERRORLEVEL%")
     [pscustomobject]@{ Dir = $dir; Repo = $repo; Cmd = $cmd }
 }
-function Invoke-Smoke($Case, [string]$Kind, [string[]]$Extra = @()) {
+function Invoke-Smoke($Case, [string]$Kind, [string[]]$Extra = @(), [switch]$Install) {
     $hostArg = if ($Kind -eq 'claude') { '-ClaudeCmd' } else { '-CopilotCmd' }
-    $out = & $pwshExe -NoProfile -ExecutionPolicy Bypass -File $smoke -Hosts $Kind $hostArg $Case.Cmd -Repo $Case.Repo `
+    # -Install: no -Repo, so the smoke installs dist/dotnet into its own scratch repository and places its marker hooks there.
+    $repoArg = if ($Install) { @() } else { @('-Repo', $Case.Repo) }
+    $out = & $pwshExe -NoProfile -ExecutionPolicy Bypass -File $smoke -Hosts $Kind $hostArg $Case.Cmd @repoArg `
         -WorkRoot (Join-Path $Case.Dir 'work') -TimeoutSeconds 60 @Extra 2>&1
     [pscustomobject]@{ Exit = $LASTEXITCODE; Out = ($out -join "`n") }
 }
@@ -235,45 +252,88 @@ It 'starts Copilot with no flag the current CLI refuses and without pinning the 
     } finally { Remove-Item -LiteralPath $c.Dir -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
-# 2026-12-01: Copilot CLI 1.0.117 logs that it loaded repo hooks but no count, at any log level. The leg then has nothing to
-# compare: that is "could not examine", not a host fault (a log with no sign of loading at all stays a fault).
-It 'reports hook-count as could-not-examine when Copilot loaded repo hooks but its log records no count' {
-    $c = New-SmokeCase 'copilot' 'nocount'
+# B-581: Copilot CLI 1.0.117 and later log no hook count, so the hook-files leg counts marker hooks instead: the smoke adds one
+# session-start entry to each registration file of its own scratch repository, each appending a line to its own marker file. The
+# fake Copilot runs the commands it finds registered, so the injected command text and its quoting are what is exercised. These
+# cases install dist/dotnet (no -Repo), because the smoke never edits a caller's repository.
+It 'passes hook-files when the CLI ran the hooks.json and the .claude/settings.json session-start hook once each' {
+    $c = New-SmokeCase 'copilot' 'ok'
     try {
-        $r = Invoke-Smoke $c 'copilot'
-        Assert ($r.Exit -eq 2 -and $r.Out -match 'LEG copilot hook-count CANNOT - the CLI loaded repo hooks but its log does not record how many') "expected exit 2 with hook-count CANNOT, got $($r.Exit): $($r.Out)"
+        $r = Invoke-Smoke $c 'copilot' -Install
+        Assert ($r.Exit -eq 0 -and $r.Out -match 'HOST-SMOKE PASS') "expected exit 0 and PASS, got $($r.Exit): $($r.Out)"
+        Assert ($r.Out -match 'LEG copilot hook-files PASS - [^\n]*hooks\.json 1[^\n]*settings\.json 1[^\n]*Copilot CLI 9\.9\.9-fake') "the PASS line does not state both counts and the CLI version: $($r.Out)"
+        $markers = Join-Path $c.Dir 'work\markers'
+        Assert (@(Get-ChildItem -LiteralPath $markers -File -ErrorAction SilentlyContinue).Count -ge 2) "no marker files beside the scratch repository: $markers"
+        Assert ($r.Out -notmatch '(?m)^LEG copilot (session-hooks|harmless-write|planted-write|inventory) (FAIL|CANNOT)') "an injected hook disturbed another leg: $($r.Out)"
+    } finally { Remove-Item -LiteralPath $c.Dir -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
+It 'names .claude/settings.json and exits 1 when only the hooks.json marker hook ran' {
+    $c = New-SmokeCase 'copilot' 'jsononly'
+    try {
+        $r = Invoke-Smoke $c 'copilot' -Install
+        Assert ($r.Exit -eq 1 -and $r.Out -match 'HOST-SMOKE FAIL - copilot hook-files') "expected exit 1 naming hook-files, got $($r.Exit): $($r.Out)"
+        Assert ($r.Out -match 'LEG copilot hook-files FAIL - the CLI ran the hooks\.json session-start hook once and did not run the \.claude/settings\.json one') "the detail does not say which file's hooks ran: $($r.Out)"
+    } finally { Remove-Item -LiteralPath $c.Dir -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
+It 'does not count a marker line left from before the Copilot launch (the Claude run earlier in the same repository fires the settings.json one)' {
+    $cl = New-SmokeCase 'claude' 'ok'
+    $c = New-SmokeCase 'copilot' 'ok'
+    try {
+        # -Hosts left at its default, both hosts (claude first): -File cannot pass an array.
+        $out = & $pwshExe -NoProfile -ExecutionPolicy Bypass -File $smoke -ClaudeCmd $cl.Cmd -CopilotCmd $c.Cmd `
+            -WorkRoot (Join-Path $c.Dir 'work') -TimeoutSeconds 60 2>&1
+        $code = $LASTEXITCODE; $text = $out -join "`n"
+        $ranByClaude = Join-Path $cl.Dir 'ran-claude.txt'
+        Assert ((Test-Path -LiteralPath $ranByClaude) -and @(Get-Content -LiteralPath $ranByClaude).Count -eq 1) "the fake Claude did not run the settings.json marker hook before Copilot started, so this case shows nothing: $text"
+        Assert ($code -eq 0 -and $text -match 'LEG copilot hook-files PASS') "a marker line from the Claude run was counted for Copilot, got ${code}: $text"
+    } finally {
+        Remove-Item -LiteralPath $cl.Dir -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $c.Dir -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
+# 2026-12-01: Copilot CLI 1.0.117 logs that it loaded repo hooks but no count. With no marker line from either file, the leg reads
+# that log: loaded is "could not examine" (the instrument saw nothing, which is not a pass and not a host fault), not loaded stays a fault.
+It 'reports hook-files as could-not-examine when Copilot loaded repo hooks but neither marker hook left a line' {
+    $c = New-SmokeCase 'copilot' 'nomarker'
+    try {
+        $r = Invoke-Smoke $c 'copilot' -Install
+        Assert ($r.Exit -eq 2 -and $r.Out -match 'LEG copilot hook-files CANNOT - the CLI loaded repo hooks but neither marker hook left a line') "expected exit 2 with hook-files CANNOT, got $($r.Exit): $($r.Out)"
         Assert ($r.Out -notmatch 'LEG copilot \S+ FAIL') "a leg was reported as a host fault: $($r.Out)"
-        Assert ($r.Out -match 'LEG copilot hook-count CANNOT - [^
-]*Copilot CLI 9\.9\.9-fake') "the hook-count line does not name the CLI version that ran: $($r.Out)"
+        Assert ($r.Out -match 'LEG copilot hook-files CANNOT - [^
+]*Copilot CLI 9\.9\.9-fake') "the hook-files line does not name the CLI version that ran: $($r.Out)"
     } finally { Remove-Item -LiteralPath $c.Dir -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
 It 'reads the loaded-hooks request whatever the order and spacing of its fields, and a failed one as a host fault' {
-    $c = New-SmokeCase 'copilot' 'nocountspaced'
+    $c = New-SmokeCase 'copilot' 'spaced'
     $d = New-SmokeCase 'copilot' 'loadfailed'
     try {
-        $r = Invoke-Smoke $c 'copilot'
-        Assert ($r.Exit -eq 2 -and $r.Out -match 'LEG copilot hook-count CANNOT - the CLI loaded repo hooks but its log does not record how many') "expected exit 2 with hook-count CANNOT for the reordered line, got $($r.Exit): $($r.Out)"
-        $r = Invoke-Smoke $d 'copilot'
-        Assert ($r.Exit -eq 1 -and $r.Out -match 'LEG copilot hook-count FAIL - the log records no loaded repo hooks') "expected exit 1 with hook-count FAIL for a failed load, got $($r.Exit): $($r.Out)"
+        $r = Invoke-Smoke $c 'copilot' -Install
+        Assert ($r.Exit -eq 2 -and $r.Out -match 'LEG copilot hook-files CANNOT - the CLI loaded repo hooks but neither marker hook left a line') "expected exit 2 with hook-files CANNOT for the reordered line, got $($r.Exit): $($r.Out)"
+        $r = Invoke-Smoke $d 'copilot' -Install
+        Assert ($r.Exit -eq 1 -and $r.Out -match 'LEG copilot hook-files FAIL - the log records no loaded repo hooks') "expected exit 1 with hook-files FAIL for a failed load, got $($r.Exit): $($r.Out)"
     } finally {
         Remove-Item -LiteralPath $c.Dir -Recurse -Force -ErrorAction SilentlyContinue
         Remove-Item -LiteralPath $d.Dir -Recurse -Force -ErrorAction SilentlyContinue
     }
 }
 
-It 'passes the fake Copilot host and names hook-count when the loaded count differs from hooks.json + settings.json' {
+It 'with -Repo, hook-files is could-not-examine and the caller''s two registration files stay byte-identical' {
     $c = New-SmokeCase 'copilot' 'ok'
-    $d = New-SmokeCase 'copilot' 'hooks'
+    $files = @((Join-Path $c.Repo '.github\hooks\hooks.json'), (Join-Path $c.Repo '.claude\settings.json'))
+    # One file unparseable too: nothing is read or rewritten in a caller's repository.
+    Set-Content -LiteralPath $files[0] -Value '{ not json'
     try {
+        $before = @($files | ForEach-Object { (Get-FileHash -LiteralPath $_).Hash })
         $r = Invoke-Smoke $c 'copilot'
-        Assert ($r.Exit -eq 0 -and $r.Out -match 'LEG copilot hook-count PASS - loaded hookCount=2') "expected a Copilot pass with hookCount 2, got $($r.Exit): $($r.Out)"
-        $r = Invoke-Smoke $d 'copilot'
-        Assert ($r.Exit -eq 1 -and $r.Out -match 'HOST-SMOKE FAIL - copilot hook-count' -and $r.Out -match 'hookCount=1, expected 2') "expected exit 1 naming hook-count, got $($r.Exit): $($r.Out)"
-    } finally {
-        Remove-Item -LiteralPath $c.Dir -Recurse -Force -ErrorAction SilentlyContinue
-        Remove-Item -LiteralPath $d.Dir -Recurse -Force -ErrorAction SilentlyContinue
-    }
+        $after = @($files | ForEach-Object { (Get-FileHash -LiteralPath $_).Hash })
+        Assert ($r.Exit -eq 2 -and $r.Out -match 'LEG copilot hook-files CANNOT - [^\n]*-Repo') "expected exit 2 with hook-files CANNOT naming -Repo, got $($r.Exit): $($r.Out)"
+        Assert (($before -join ',') -eq ($after -join ',')) "the smoke changed a registration file in the caller's repository"
+        Assert ($r.Out -notmatch 'LEG copilot \S+ FAIL') "a leg was reported as a host fault: $($r.Out)"
+    } finally { Remove-Item -LiteralPath $c.Dir -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
 It 'could not examine (exit 2) when the host stops after turn 1, before the scripted planted write' {
@@ -328,16 +388,7 @@ It 'a host that will not start is that host''s exit 2, and the other host''s leg
             -WorkRoot (Join-Path $c.Dir 'work') -TimeoutSeconds 60 2>&1
         $code = $LASTEXITCODE; $text = $out -join "`n"
         Assert ($code -eq 2 -and $text -match 'LEG claude run CANNOT - the smoke could not complete for this host') "expected exit 2 naming the claude run, got ${code}: $($out -join ' | ')"
-        Assert ($text -match 'LEG copilot hook-count PASS') "the copilot legs did not run after the claude failure: $($out -join ' | ')"
-    } finally { Remove-Item -LiteralPath $c.Dir -Recurse -Force -ErrorAction SilentlyContinue }
-}
-
-It 'could not examine (exit 2) when hooks.json cannot be parsed' {
-    $c = New-SmokeCase 'copilot' 'ok'
-    Set-Content -LiteralPath (Join-Path $c.Repo '.github\hooks\hooks.json') -Value '{ not json'
-    try {
-        $r = Invoke-Smoke $c 'copilot'
-        Assert ($r.Exit -eq 2 -and $r.Out -match 'LEG copilot hook-count CANNOT - could not read') "expected exit 2 naming hook-count, got $($r.Exit): $($r.Out)"
+        Assert ($text -match 'LEG copilot harmless-write PASS') "the copilot legs did not run after the claude failure: $($out -join ' | ')"
     } finally { Remove-Item -LiteralPath $c.Dir -Recurse -Force -ErrorAction SilentlyContinue }
 }
 

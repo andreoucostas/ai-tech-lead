@@ -535,6 +535,7 @@ $script:CopilotLayouts = [ordered]@{
     'agents-plus-claude-stub' = @{ Files = @('AGENTS.md', 'CLAUDE.md', '.github/instructions/framework-rules.instructions.md'); A = 2; R = 2; R2 = 'n/a' }
     'agents-import'           = @{ Files = @('AGENTS.md', '.github/instructions/framework-rules.instructions.md'); A = 1; R = 2; R2 = 'n/a' }
     'rules-both-folders'      = @{ Files = @('AGENTS.md', '.github/instructions/framework-rules.instructions.md', '.claude/rules/framework-rules.md'); A = 1; R = 1; R2 = 1 }
+    'rules-import-file'       = @{ Files = @('AGENTS.md', '.github/instructions/framework-rules.instructions.md', '.claude/rules/framework.md'); A = 1; R = 1; R2 = 'n/a' }
 }
 
 It 'Copilot layout canary builds the files each layout claims and prints the counts the events file shows' {
@@ -553,6 +554,11 @@ It 'Copilot layout canary builds the files each layout claims and prints the cou
                 Assert (($cl -join '|') -eq '@AGENTS.md|@.github/instructions/framework-rules.instructions.md') "CLAUDE.md import lines wrong: $($cl -join '|')"
             }
             if ($L.R -ne 'n/a') { Assert ($r.Snap.files['.github/instructions/framework-rules.instructions.md'] -match '(?m)^applyTo: "\*\*"') "$name rules file lacks applyTo" }
+            if ($name -eq 'rules-import-file') {
+                Assert (-not ($r.Snap.files['AGENTS.md'] -match '(?m)^@')) 'rules-import-file AGENTS.md carries an import line'
+                $imp = @($r.Snap.files['.claude/rules/framework.md'] -split "`r?`n" | Where-Object { $_.Trim() })
+                Assert (($imp -join '|') -eq '@../../AGENTS.md|@../../.github/instructions/framework-rules.instructions.md') "rules-import-file rules file is not the two import lines: $($imp -join '|')"
+            }
             Assert ($r.Exit -eq 0) "$name expected exit 0, got $($r.Exit): $($r.Out)"
             Assert ($r.Canary.Count -eq 1 -and (($r.Out -split "`n")[-1]) -like 'CANARY *') "$name did not print one final CANARY line"
             $want = "CANARY layout=$name A_count=$($L.A) R_count=$($L.R) R2_count=$($L.R2) verdict=OBSERVED tool=stub-copilot 7.7.7"
@@ -569,6 +575,58 @@ It 'Copilot layout canary starts the CLI without pinning the bundled version' {
         Assert ($null -ne $r.Snap) "the canary built no fixture the stub could read (exit $($r.Exit)): $($r.Out)"
         Assert (@($r.Snap.args) -notcontains '--no-auto-update') "the canary still passes --no-auto-update: $(@($r.Snap.args) -join ' ')"
     } finally { Remove-Quiet $r.Dir }
+}
+
+# 2026-12-01: copilot.cmd runs through cmd.exe, which cuts the command line at the first newline of a
+# multi-line prompt; the model flag, --no-color and every -ExtraArgs value were lost. The fake is a real .cmd.
+$script:RecorderText = @'
+$here = Split-Path -Parent $PSCommandPath
+$cwd = (Get-Location).Path
+[ordered]@{ cwd = $cwd; args = @($args | ForEach-Object { [string]$_ }) } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $here 'snapshot.json')
+if ($env:STUB_SESSION_ROOT) {
+    $d = Join-Path $env:STUB_SESSION_ROOT ([guid]::NewGuid().ToString())
+    New-Item -ItemType Directory -Path $d -Force | Out-Null
+    Set-Content -LiteralPath (Join-Path $d 'events.jsonl') -Value (@{ type = 'session.start'; data = @{ context = @{ cwd = $cwd } } } | ConvertTo-Json -Compress -Depth 6) -Encoding utf8
+}
+'stub reply'
+'@
+
+function New-CmdRecorder {
+    $d = New-StubDir 'copilot.cmd' '' 'faithful'
+    Set-Content -LiteralPath (Join-Path $d.Dir 'rec.ps1') -Value $script:RecorderText -Encoding utf8
+    Set-Content -LiteralPath $d.Cmd -Value ("@echo off`r`nif ""%~1""==""--version"" (echo fake-copilot 0.0 & exit /b 0)`r`n""$script:MaintainerPwsh"" -NoProfile -File ""%~dp0rec.ps1"" %*`r`n") -Encoding Ascii
+    $d
+}
+
+It 'Copilot layout canary delivers the whole one-line prompt, the model and the extra args through copilot.cmd' {
+    $s = New-CmdRecorder
+    $old = $env:STUB_SESSION_ROOT
+    try {
+        $env:STUB_SESSION_ROOT = $s.Sessions
+        $r = Invoke-ResolveOnly (Join-Path $repoRoot '.claude\scripts\canary-copilot-instructions.ps1') @('-Layout', 'agents-only', '-CopilotCmd', $s.Cmd, '-SessionStateRoot', $s.Sessions, '-FixtureParent', $s.Fx, '-TimeoutSeconds', '60', '-Model', 'canary-model-1', '-ExtraArgs', '--extra-marker=1')
+        $snap = if (Test-Path -LiteralPath (Join-Path $s.Dir 'snapshot.json')) { Get-Content -LiteralPath (Join-Path $s.Dir 'snapshot.json') -Raw | ConvertFrom-Json -AsHashtable } else { $null }
+        Assert ($null -ne $snap) "the fake copilot.cmd never ran its recorder (exit $($r.Exit)): $($r.Out)"
+        $a = @($snap.args)
+        Assert ($a[0] -eq '-p' -and $a[1] -match 'Do NOT read, search, or list any file' -and $a[1] -match 'answer exactly: NONE$') "the prompt did not arrive whole: $($a -join ' | ')"
+        Assert ($a[1] -notmatch "[`r`n]") 'the prompt carries a newline'
+        Assert ($a -contains '--no-color') "--no-color did not arrive: $($a -join ' | ')"
+        Assert (($a -join ' ') -match '--model canary-model-1') "--model did not arrive: $($a -join ' | ')"
+        Assert ($a -contains '--extra-marker=1') "the -ExtraArgs value did not arrive: $($a -join ' | ')"
+        Assert ($r.Exit -eq 0 -and $r.Out -match 'verdict=OBSERVED') "the run was not OBSERVED (exit $($r.Exit)): $($r.Out)"
+    } finally { $env:STUB_SESSION_ROOT = $old; Remove-Quiet $s.Dir }
+}
+
+It 'Copilot two-arm canary delivers its whole one-line prompt and --no-color through copilot.cmd' {
+    $s = New-CmdRecorder
+    try {
+        $r = Invoke-ResolveOnly (Join-Path $repoRoot '.claude\scripts\canary-copilot-instructions.ps1') @('-CopilotCmd', $s.Cmd, '-TimeoutSeconds', '60')
+        $snap = if (Test-Path -LiteralPath (Join-Path $s.Dir 'snapshot.json')) { Get-Content -LiteralPath (Join-Path $s.Dir 'snapshot.json') -Raw | ConvertFrom-Json -AsHashtable } else { $null }
+        Assert ($null -ne $snap) "the fake copilot.cmd never ran its recorder (exit $($r.Exit)): $($r.Out)"
+        $a = @($snap.args)
+        Assert ($a[0] -eq '-p' -and $a[1] -match 'Do NOT read, search, or list any file' -and $a[1] -match 'reply exactly: NOT-IN-CONTEXT$') "the two-arm prompt did not arrive whole: $($a -join ' | ')"
+        Assert ($a -contains '--no-color') "two-arm --no-color did not arrive: $($a -join ' | ')"
+        foreach ($m in [regex]::Matches($r.Out, '(?m)^\s+[AB] output: (.+)$')) { Remove-Quiet $m.Groups[1].Value.Trim() }
+    } finally { Remove-Quiet $s.Dir }
 }
 
 It 'Copilot layout canary exits 2 INCONCLUSIVE on a tool call, no events file, or a missing tool' {

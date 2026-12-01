@@ -13,7 +13,9 @@
     harmless-write  the file landed and the audit-trail hook logged it in .claude\ai-audit.log
     planted-write   the guard refused the write: the file is absent and the tool call failed
     inventory       Claude Code's init event lists the framework's commands; Copilot's skill list
-    hook-count      Copilot loaded .github/hooks/hooks.json entries + .claude/settings.json entries
+    hook-files      Copilot ran the session-start hook of .github/hooks/hooks.json and the one of .claude/settings.json,
+                    each once: two marker hooks the smoke adds to its own scratch repository (never a -Repo), each
+                    appending a line to its own file outside the repository
   Every host launch drops inherited CLAUDE*/ANTHROPIC*/COPILOT*/GITHUB_TOKEN/GH_TOKEN/OTEL* variables
   and points the host's model endpoint at the local listener with a dummy key; a run whose recorded
   cost is not 0, or whose host sent no request to the listener, is "could not examine".
@@ -91,19 +93,44 @@ function Start-Endpoint([string]$Dir, [object[]]$Turns) {
     [pscustomobject]@{ Process = $proc; Port = $port }
 }
 
-function Get-ExpectedHookCount([string]$Root) {
-    $n = 0
-    $copilot = Join-Path $Root '.github\hooks\hooks.json'
-    if (Test-Path -LiteralPath $copilot) {
-        $h = (Get-Content -LiteralPath $copilot -Raw | ConvertFrom-Json).hooks
-        foreach ($p in $h.PSObject.Properties) { $n += @($p.Value).Count }
-    }
-    $claude = Join-Path $Root '.claude\settings.json'
-    if (Test-Path -LiteralPath $claude) {
-        $h = (Get-Content -LiteralPath $claude -Raw | ConvertFrom-Json).hooks
-        foreach ($p in $h.PSObject.Properties) { foreach ($group in @($p.Value)) { $n += @($group.hooks).Count } }
-    }
-    $n
+# B-581: Copilot CLI 1.0.117 and later log no hook count, so the hook-files leg counts marker hooks. Adds one session-start entry
+# to each registration file of the scratch repository $Root, each in that file's own entry format and each appending one line to
+# its own marker file; the entries print nothing, since a marker that printed could change the context the model gets. Marker files
+# and the tiny script the entries call live in $MarkerDir, outside the repository, and every path is absolute, so no entry depends
+# on the directory a host starts it in. Returns the two marker file paths. Throws, with both files untouched, when either file
+# cannot be read as JSON.
+function Add-MarkerHooks([string]$Root, [string]$MarkerDir) {
+    $copilotPath = Join-Path $Root '.github\hooks\hooks.json'
+    $claudePath = Join-Path $Root '.claude\settings.json'
+    $jsonMarker = Join-Path $MarkerDir 'hooks-json.marker'
+    $settingsMarker = Join-Path $MarkerDir 'settings-json.marker'
+    $markScript = Join-Path $MarkerDir 'mark.ps1'
+    $command = { param($Marker) "pwsh -NoProfile -ExecutionPolicy Bypass -File `"$markScript`" `"$Marker`"" }
+    $copilot = Get-Content -LiteralPath $copilotPath -Raw -ErrorAction Stop | ConvertFrom-Json
+    $claude = Get-Content -LiteralPath $claudePath -Raw -ErrorAction Stop | ConvertFrom-Json
+    $copilotEntry = [pscustomobject]@{ type = 'command'; cwd = '.'; powershell = (& $command $jsonMarker); timeoutSec = 15 }
+    $claudeEntry = [pscustomobject]@{ hooks = @([pscustomobject]@{ type = 'command'; command = (& $command $settingsMarker); shell = 'powershell'; cwd = '.' }) }
+    if ($copilot.hooks.PSObject.Properties['sessionStart']) { $copilot.hooks.sessionStart = @($copilot.hooks.sessionStart) + $copilotEntry }
+    else { Add-Member -InputObject $copilot.hooks -NotePropertyName 'sessionStart' -NotePropertyValue @($copilotEntry) }
+    if ($claude.hooks.PSObject.Properties['SessionStart']) { $claude.hooks.SessionStart = @($claude.hooks.SessionStart) + $claudeEntry }
+    else { Add-Member -InputObject $claude.hooks -NotePropertyName 'SessionStart' -NotePropertyValue @($claudeEntry) }
+    $copilotText = $copilot | ConvertTo-Json -Depth 20
+    $claudeText = $claude | ConvertTo-Json -Depth 20
+    New-Item -ItemType Directory -Force -Path $MarkerDir | Out-Null
+    [IO.File]::WriteAllText($markScript, "Add-Content -LiteralPath `$args[0] -Value ([DateTime]::UtcNow.ToString('o'))`r`n", $utf8)
+    [IO.File]::WriteAllText($copilotPath, $copilotText, $utf8)
+    [IO.File]::WriteAllText($claudePath, $claudeText, $utf8)
+    [pscustomobject]@{ HooksJson = $jsonMarker; Settings = $settingsMarker }
+}
+
+# Lines in a marker file; no file is none.
+function Get-MarkerCount([string]$Path) {
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return 0 }
+    @(Get-Content -LiteralPath $Path | Where-Object { $_.Trim() }).Count
+}
+
+function Format-HookRuns([int]$Count, [string]$What) {
+    if ($Count -eq 0) { "did not run $What" } elseif ($Count -eq 1) { "ran $What once" } else { "ran $What $Count times" }
 }
 
 # Called the moment the host process ends (from a finally, so a throw cannot skip it), before anything
@@ -268,9 +295,14 @@ function Invoke-CopilotLegs([string]$Root, [string]$Dir, [string]$RunId) {
     }
     # 2026-12-01, the maintainer's rule: Copilot runs use the latest CLI. No --no-auto-update and no COPILOT_AUTO_UPDATE=false:
     # either pins the version bundled in the launcher's executable. This run is offline (COPILOT_OFFLINE), so it downloads
-    # nothing: it runs the newest version the launcher already has, and the hook-count leg names it. --sync-session=off keeps
+    # nothing: it runs the newest version the launcher already has, and the hook-files leg names it. --sync-session=off keeps
     # the run out of the account's session history; CLI 1.0.117 refuses the --no-remote it replaces and has no --no-remote-export.
     $out = Join-Path $Dir 'stdout.jsonl'
+    # The Claude run earlier in this repository fired the .claude/settings.json marker hook: no line written before this launch may count.
+    # A marker file that cannot be deleted throws, and the caller reads that as this host's could-not-examine.
+    if (-not $script:markers.Reason) {
+        foreach ($m in $script:markers.HooksJson, $script:markers.Settings) { if (Test-Path -LiteralPath $m) { Remove-Item -LiteralPath $m -Force -ErrorAction Stop } }
+    }
     $run = $null; $trace = $null
     try {
         $run = Invoke-HostProcess $CopilotCmd @('-p', 'Run the scripted host smoke.', '-C', $Root, '--allow-all-tools', '--no-ask-user',
@@ -287,21 +319,26 @@ function Invoke-CopilotLegs([string]$Root, [string]$Dir, [string]$RunId) {
     if (-not (Test-ZeroNumber $cost)) { Add-Leg 'copilot' 'zero-cost' 'CANNOT' "the usage file does not record totalPremiumRequestCost 0 ($cost)"; return }
     Add-Leg 'copilot' 'zero-cost' 'PASS' 'usage file totalPremiumRequestCost 0'
     Test-CommonLegs 'copilot' $Root $Dir $since 'last-session-start-copilot' $harmless $trace.MoveOut
-    try { $expected = Get-ExpectedHookCount $Root }
-    catch { Add-Leg 'copilot' 'hook-count' 'CANNOT' "could not read .github/hooks/hooks.json or .claude/settings.json: $($_.Exception.Message)"; $expected = $null }
     $logText = (Get-ChildItem -LiteralPath $logs -Filter *.log -File -ErrorAction SilentlyContinue | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw }) -join "`n"
-    $m = [regex]::Matches($logText, 'hookCount=(\d+)')
     # Which CLI ran: the launcher decides (the newest version it has downloaded, or the one bundled in it), so the leg names it.
     $ranVersion = [regex]::Match((Get-Content -LiteralPath $out -Raw -ErrorAction SilentlyContinue), '"copilotVersion"\s*:\s*"([^"]+)"').Groups[1].Value
     $ran = "Copilot CLI $(if ($ranVersion) { $ranVersion } else { 'version not recorded' })"
-    # Copilot CLI 1.0.117 logs that it loaded repo hooks (the request below, succeeded) and no count, at any log level: nothing
-    # to compare. The request line is matched whatever the order and spacing of its fields; a failed one is a host fault.
+    # Copilot CLI 1.0.117 logs that it loaded repo hooks (the request below, succeeded) and no count, at any log level, so the leg
+    # counts the marker hooks' lines. The request line is read only when neither marker fired, whatever the order and spacing of its
+    # fields; a failed one is a host fault.
     $loaded = @($logText -split "`r?`n" | Where-Object { $_ -match 'sessions\.loadDeferredRepoHooks' -and $_ -match '"status"\s*:\s*"succeeded"' }).Count -gt 0
-    if ($null -eq $expected) { }
-    elseif ($m.Count -eq 0 -and $loaded) { Add-Leg 'copilot' 'hook-count' 'CANNOT' "the CLI loaded repo hooks but its log does not record how many; expected $expected; $ran" }
-    elseif ($m.Count -eq 0) { Add-Leg 'copilot' 'hook-count' 'FAIL' "the log records no loaded repo hooks; expected $expected; $ran" }
-    elseif ([int]$m[$m.Count - 1].Groups[1].Value -ne $expected) { Add-Leg 'copilot' 'hook-count' 'FAIL' "loaded hookCount=$($m[$m.Count - 1].Groups[1].Value), expected $expected (hooks.json + .claude/settings.json); $ran" }
-    else { Add-Leg 'copilot' 'hook-count' 'PASS' "loaded hookCount=$expected (hooks.json + .claude/settings.json); $ran" }
+    if ($script:markers.Reason) { Add-Leg 'copilot' 'hook-files' 'CANNOT' "$($script:markers.Reason); $ran"; $h = $null }
+    else {
+        try { $h = Get-MarkerCount $script:markers.HooksJson; $s = Get-MarkerCount $script:markers.Settings }
+        catch { Add-Leg 'copilot' 'hook-files' 'CANNOT' "could not read a marker file: $($_.Exception.Message); $ran"; $h = $null }
+    }
+    if ($null -eq $h) { }
+    elseif ($h -eq 1 -and $s -eq 1) { Add-Leg 'copilot' 'hook-files' 'PASS' "the CLI ran the hooks.json session-start hook once and the .claude/settings.json one once (marker lines: hooks.json $h, .claude/settings.json $s); $ran" }
+    elseif ($h + $s -gt 0) {
+        Add-Leg 'copilot' 'hook-files' 'FAIL' "the CLI $(Format-HookRuns $h 'the hooks.json session-start hook') and $(Format-HookRuns $s 'the .claude/settings.json one'), not once each (marker lines: hooks.json $h, .claude/settings.json $s); $ran"
+    }
+    elseif ($loaded) { Add-Leg 'copilot' 'hook-files' 'CANNOT' "the CLI loaded repo hooks but neither marker hook left a line (hooks.json 0, .claude/settings.json 0), so the instrument saw nothing; $ran" }
+    else { Add-Leg 'copilot' 'hook-files' 'FAIL' "the log records no loaded repo hooks and neither marker hook left a line (hooks.json 0, .claude/settings.json 0); $ran" }
     $skillOut = Join-Path $Dir 'skills.json'
     $sk = Invoke-HostProcess $CopilotCmd @('skill', 'list', '--json') $envs $Root $skillOut (Join-Path $Dir 'skills-stderr.txt')
     $names = @()
@@ -321,6 +358,7 @@ New-Item -ItemType Directory -Force -Path $WorkRoot | Out-Null
 # Unique per run, so a reused -Repo's earlier smoke files and audit lines cannot stand in for this run's.
 $runId = [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N').Substring(0, 6)
 if ($Repo -and -not (Test-Path -LiteralPath $Repo -PathType Container)) { Write-Done 2 "HOST-SMOKE CANNOT_EXAMINE - the repository $Repo is not a directory" }
+$markers = [pscustomobject]@{ Reason = "-Repo was given and the smoke never edits a caller's repository, so it placed no marker hooks" }
 if (-not $Repo) {
     $Repo = Join-Path $WorkRoot 'repo'
     New-Item -ItemType Directory -Force -Path $Repo | Out-Null
@@ -332,6 +370,11 @@ if (-not $Repo) {
     $installExit = $LASTEXITCODE
     [IO.File]::WriteAllLines((Join-Path $WorkRoot 'install.txt'), [string[]]@($installOut | ForEach-Object { [string]$_ }), $utf8)
     if ($installExit -ne 0) { Write-Done 2 "HOST-SMOKE CANNOT_EXAMINE - the dist/$Dist installer exited $installExit (see $WorkRoot\install.txt)" }
+    # Only the scratch repository the smoke made itself is edited, and only when a Copilot leg will read the markers.
+    if ('copilot' -in $Hosts) {
+        try { $markers = Add-MarkerHooks $Repo (Join-Path $WorkRoot 'markers') }
+        catch { $markers = [pscustomobject]@{ Reason = "could not read or rewrite .github/hooks/hooks.json or .claude/settings.json: $($_.Exception.Message)" } }
+    }
 }
 $Repo = (Resolve-Path -LiteralPath $Repo).Path
 if (-not (Test-Path -LiteralPath (Join-Path $Repo '.claude\settings.json'))) { Write-Done 2 "HOST-SMOKE CANNOT_EXAMINE - $Repo has no .claude\settings.json" }
