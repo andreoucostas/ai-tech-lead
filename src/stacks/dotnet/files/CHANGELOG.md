@@ -4,6 +4,17 @@
 > **your** repo, and what (if anything) you need to do.
 > Architecture decisions you record live in `docs/architecture-decisions.md`.
 
+## 0.99.3 — Unreleased
+
+**What you must do**
+
+- Nothing: this release has no migration step.
+
+**What your developers will see**
+
+- Saying "go ahead" early no longer skips the plan. When a request itself ends with a go-ahead ("Add a refund endpoint ... Go ahead."), the agent used to treat that as approval and build straight away, with no plan, no questions and no design options. It now posts the plan, with its options where the change has them, and waits; in the measured runs it also said the go-ahead had come with the request. When the go-ahead comes with your answers to the agent's questions, it builds in that turn if your answers left no design choice open, and shows the remaining options and waits if one is still open (this part was measured on Claude Code only). Measured on one .NET repository: before the change the agent built at once in 9 of 9 Claude Code runs and 3 of 3 live Copilot CLI sessions; after it, it stopped in 12 of 12 and 3 of 3. Where a choice was still open after the answers, of 3 runs one showed the options and waited, one built the other of two options it had already shown without asking again, and one built a design it had never shown; the agent decides what counts as still open, so read the plan it posts before it builds. Not measured in VS Code.
+- This release does not change one thing seen on Copilot CLI while measuring: asked for a small refactor of three classes, with no go-ahead in the request, the agent skipped the plan as a trivial change in 3 of 3 live sessions. On Copilot, ask for the plan by name where you want one.
+
 ## 0.99.2 — 2026-11-28
 
 **What you must do**
