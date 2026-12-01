@@ -1,6 +1,6 @@
 ---
 name: convention-check
-description: Read-only audit of in-scope files against AGENTS.md conventions, using profile rules only when repository evidence establishes them. Returns structured findings; used by `/review` and ad-hoc audits.
+description: Audit of in-scope files against AGENTS.md conventions, using profile rules only when repository evidence establishes them. Returns structured findings; used by `/review` and ad-hoc audits.
 tools: Read, Grep, Glob, PowerShell
 model: inherit
 omitClaudeMd: true

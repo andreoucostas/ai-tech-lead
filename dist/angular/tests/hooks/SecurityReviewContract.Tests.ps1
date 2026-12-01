@@ -121,4 +121,32 @@ It 'the Copilot auditor tells the agent that only /security-gate writes the regi
     Assert ($count -eq 1) "Copilot agent findings-note appears $count times (expected exactly one)"
 }
 
+It 'every reviewer wrapper declares the same read, search, execute tool list and no reviewer text says read-only' {
+    $toolLine = 'tools: ["read", "search", "execute"]'
+    $names = 'bloat-radar', 'convention-check', 'debt-radar', 'security-auditor', 'solid-check', 'test-critic'
+    foreach ($n in $names) {
+        $wrapper = [IO.File]::ReadAllText((Join-Path $root ".github\agents\$n.agent.md"))
+        $front = ($wrapper -split '\r?\n---\r?\n', 3)[0] -split '\r?\n'
+        $hits = @($front | Where-Object { $_ -ceq $toolLine }).Count
+        Assert ($hits -eq 1) "$n wrapper frontmatter has $hits lines equal to: $toolLine (expected exactly one)"
+        Assert ((@($front | Where-Object { $_ -match '^tools:' }).Count) -eq 1) "$n wrapper declares more than one tools: line"
+    }
+    $files = @($names | ForEach-Object { Join-Path $root ".github\agents\$_.agent.md" }) +
+        @($names | ForEach-Object { Join-Path $root ".claude\agents\$_.md" } | Where-Object { Test-Path $_ })
+    foreach ($f in $files) {
+        $desc = @([IO.File]::ReadAllText($f) -split '\r?\n' | Where-Object { $_ -match '^description:' })
+        foreach ($d in $desc) {
+            Assert ($d -notmatch '(?i)read-only|does not modify files') "$([IO.Path]::GetFileName($f)) description still calls the reviewer read-only"
+        }
+    }
+    $review = [IO.File]::ReadAllText((Join-Path $root '.claude\commands\review.md')) -split '\r?\n' | Where-Object { $_ -match '^description:' }
+    Assert ("$review" -notmatch '(?i)read-only') 'review command description still says read-only auditors'
+    $skill = [IO.File]::ReadAllText((Join-Path $root '.agents\skills\review\SKILL.md')) -split '\r?\n' | Where-Object { $_ -match '^description:' }
+    Assert ("$skill" -notmatch '(?i)read-only') 'review skill description still says read-only auditors'
+    $slide = Join-Path $root 'presentation\framework-technical.html'
+    if (Test-Path $slide) {
+        Assert (-not ([IO.File]::ReadAllText($slide) -match 'structured read-only pass')) 'framework-technical slide still calls /review a read-only pass'
+    }
+}
+
 exit (Write-TestSummary 'SecurityReviewContract.Tests')

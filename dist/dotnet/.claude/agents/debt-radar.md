@@ -1,6 +1,6 @@
 ---
 name: debt-radar
-description: Runs inside /review, which supplies the scope bundle it requires. Surfaces TECH_DEBT.md entries touching the changed files, with severity/effort and trojan-horse fit (debt that fits the change); read-only.
+description: Runs inside /review, which supplies the scope bundle it requires. Surfaces TECH_DEBT.md entries touching the changed files, with severity/effort and trojan-horse fit (debt that fits the change).
 tools: Read, Grep, PowerShell
 model: inherit
 omitClaudeMd: true

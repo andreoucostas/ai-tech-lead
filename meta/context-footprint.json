@@ -13,8 +13,8 @@
       "static.claude": [
         {
           "path": ".claude/agents/bloat-radar.md#frontmatter",
-          "chars": 389,
-          "tok": 97
+          "chars": 444,
+          "tok": 111
         },
         {
           "path": ".claude/agents/bootstrap-pass.md#frontmatter",
@@ -23,28 +23,28 @@
         },
         {
           "path": ".claude/agents/convention-check.md#frontmatter",
-          "chars": 313,
-          "tok": 78
+          "chars": 303,
+          "tok": 76
         },
         {
           "path": ".claude/agents/debt-radar.md#frontmatter",
-          "chars": 308,
-          "tok": 77
+          "chars": 297,
+          "tok": 74
         },
         {
           "path": ".claude/agents/security-auditor.md#frontmatter",
-          "chars": 274,
-          "tok": 68
+          "chars": 264,
+          "tok": 66
         },
         {
           "path": ".claude/agents/solid-check.md#frontmatter",
-          "chars": 375,
-          "tok": 94
+          "chars": 349,
+          "tok": 87
         },
         {
           "path": ".claude/agents/test-critic.md#frontmatter",
-          "chars": 313,
-          "tok": 78
+          "chars": 303,
+          "tok": 76
         },
         {
           "path": ".claude/commands/address-comments.md#frontmatter",
@@ -98,8 +98,8 @@
         },
         {
           "path": ".claude/commands/review.md#frontmatter",
-          "chars": 427,
-          "tok": 107
+          "chars": 471,
+          "tok": 118
         },
         {
           "path": ".claude/commands/security-gate.md#frontmatter",
@@ -462,8 +462,8 @@
       "static.claude": [
         {
           "path": ".claude/agents/bloat-radar.md#frontmatter",
-          "chars": 398,
-          "tok": 100
+          "chars": 453,
+          "tok": 113
         },
         {
           "path": ".claude/agents/bootstrap-pass.md#frontmatter",
@@ -472,28 +472,28 @@
         },
         {
           "path": ".claude/agents/convention-check.md#frontmatter",
-          "chars": 313,
-          "tok": 78
+          "chars": 303,
+          "tok": 76
         },
         {
           "path": ".claude/agents/debt-radar.md#frontmatter",
-          "chars": 308,
-          "tok": 77
+          "chars": 297,
+          "tok": 74
         },
         {
           "path": ".claude/agents/security-auditor.md#frontmatter",
-          "chars": 270,
-          "tok": 68
+          "chars": 260,
+          "tok": 65
         },
         {
           "path": ".claude/agents/solid-check.md#frontmatter",
-          "chars": 386,
-          "tok": 96
+          "chars": 360,
+          "tok": 90
         },
         {
           "path": ".claude/agents/test-critic.md#frontmatter",
-          "chars": 318,
-          "tok": 80
+          "chars": 308,
+          "tok": 77
         },
         {
           "path": ".claude/commands/address-comments.md#frontmatter",
@@ -547,8 +547,8 @@
         },
         {
           "path": ".claude/commands/review.md#frontmatter",
-          "chars": 427,
-          "tok": 107
+          "chars": 471,
+          "tok": 118
         },
         {
           "path": ".claude/commands/security-gate.md#frontmatter",
@@ -881,8 +881,8 @@
       "static.claude": [
         {
           "path": ".claude/agents/bloat-radar.md#frontmatter",
-          "chars": 414,
-          "tok": 104
+          "chars": 469,
+          "tok": 117
         },
         {
           "path": ".claude/agents/bootstrap-pass.md#frontmatter",
@@ -891,28 +891,28 @@
         },
         {
           "path": ".claude/agents/convention-check.md#frontmatter",
-          "chars": 313,
-          "tok": 78
+          "chars": 303,
+          "tok": 76
         },
         {
           "path": ".claude/agents/debt-radar.md#frontmatter",
-          "chars": 308,
-          "tok": 77
-        },
-        {
-          "path": ".claude/agents/security-auditor.md#frontmatter",
           "chars": 297,
           "tok": 74
         },
         {
+          "path": ".claude/agents/security-auditor.md#frontmatter",
+          "chars": 287,
+          "tok": 72
+        },
+        {
           "path": ".claude/agents/solid-check.md#frontmatter",
-          "chars": 424,
-          "tok": 106
+          "chars": 398,
+          "tok": 100
         },
         {
           "path": ".claude/agents/test-critic.md#frontmatter",
-          "chars": 322,
-          "tok": 80
+          "chars": 312,
+          "tok": 78
         },
         {
           "path": ".claude/commands/address-comments.md#frontmatter",
@@ -966,8 +966,8 @@
         },
         {
           "path": ".claude/commands/review.md#frontmatter",
-          "chars": 427,
-          "tok": 107
+          "chars": 471,
+          "tok": 118
         },
         {
           "path": ".claude/commands/security-gate.md#frontmatter",
@@ -1329,24 +1329,24 @@
   },
   "derived": {
     "dotnet": {
-      "static.claude.chars": 37084,
-      "static.claude.tok": 9271,
+      "static.claude.chars": 37116,
+      "static.claude.tok": 9279,
       "static.copilot.chars": 25042,
       "static.copilot.tok": 6260,
       "prompt.max.chars": 3993,
       "prompt.max.tok": 998
     },
     "angular": {
-      "static.claude.chars": 34500,
-      "static.claude.tok": 8625,
+      "static.claude.chars": 34532,
+      "static.claude.tok": 8633,
       "static.copilot.chars": 24932,
       "static.copilot.tok": 6233,
       "prompt.max.chars": 3796,
       "prompt.max.tok": 949
     },
     "monorepo": {
-      "static.claude.chars": 40729,
-      "static.claude.tok": 10182,
+      "static.claude.chars": 40761,
+      "static.claude.tok": 10190,
       "static.copilot.chars": 27829,
       "static.copilot.tok": 6957,
       "prompt.max.chars": 4408,
