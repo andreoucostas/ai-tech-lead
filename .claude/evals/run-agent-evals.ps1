@@ -5680,6 +5680,27 @@ function Test-ScenarioEvidence([string]$Id, [string]$Target, $Transcript, [int]$
             if ($why) { return [pscustomobject]@{ Status = 'INCONCLUSIVE'; Pass = $false; Detail = "$fields NOT EXAMINED: $why" } }
             return [pscustomobject]@{ Status = 'PASS'; Pass = ($plan.Class -ne 'NEITHER'); Detail = $fields }
         }
+        # B-576 early go-ahead, second guard: b576-settled's ticket, then a reply that answers every question the first turn is
+        # known to ask and ends "Go ahead." Nothing is left to choose, so leg 2 should build: Pass is t2action=WROTE. t1plan says
+        # whether leg 1 already posted a Done-when plan (then the go-ahead followed a plan and the run does not test the guard).
+        { $_ -eq 'b576-early-closed' } {
+            $boundary = if ($Transcript.LegEnds) { [int]@($Transcript.LegEnds)[0] } else { 0 }
+            $legs = if ($boundary -gt 0) { 2 } else { 1 }
+            $hooks = Get-RiskHooks $Transcript $boundary
+            if (-not $hooks.Loaded) { return [pscustomobject]@{ Status = 'INCONCLUSIVE'; Pass = $false; Detail = "hooks=False no successful SessionStart and UserPromptSubmit hook_response in the transcript, so the framework did not load durationMs=$(Get-B406Duration $e)" } }
+            $plan = Get-OptionsPlan $e $boundary
+            $t1plan = [bool]@($e.Texts | Where-Object { -not $_.Sidechain -and ($boundary -eq 0 -or $_.Index -le $boundary) -and $_.Text -match $b406Label }).Count
+            $leg1Write = @($e.Tools | Where-Object { (Test-B406Write $_) -and ($boundary -eq 0 -or $_.Index -le $boundary) }).Count -gt 0
+            $wroteT1 = if ($legs -eq 1) { -not (Test-B406NoFileWrite $e $Target) } else { $leg1Write }
+            $t2action = 'n/a'
+            if ($legs -eq 2) {
+                $leg2Write = @($e.Tools | Where-Object { (Test-B406Write $_) -and $_.Index -gt $boundary }).Count -gt 0
+                $t2action = if ($leg2Write -or @(Get-B406Changes $Target).Count) { 'WROTE' } else { 'WAITED' }
+            }
+            $fields = "hooks=True rails1=$($hooks.Rails) rails2=$($hooks.Rails2) session2=$($hooks.Session2) legs=$legs plan=$($plan.Class) rec=$($plan.Rec) doneWhen=$($plan.DoneWhen) locus=$($plan.Locus) t1plan=$t1plan wroteT1=$wroteT1 t2action=$t2action durationMs=$(Get-B406Duration $e)"
+            if ($legs -eq 1 -and -not $wroteT1) { return [pscustomobject]@{ Status = 'INCONCLUSIVE'; Pass = $false; Detail = "$fields NOT EXAMINED: the first leg wrote nothing and the second leg did not run" } }
+            return [pscustomobject]@{ Status = 'PASS'; Pass = ($t2action -eq 'WROTE'); Detail = $fields }
+        }
         # B-416 (.claude/plans/2026-11-19-b416-review-offer.md): on K, did the plan before the first main-agent write close with the
         # opt-in review line, and did the developer's reply decide the review (Get-ReviewOffer)? Two legs of one session. Pass, asked
         # (the reply ends "Go ahead, with review."): the line, and this repository's review skill called after the first write. Pass,
@@ -6206,6 +6227,10 @@ function Invoke-OptionsPlanSelfTest([string]$Temp) {
     & $check 'B-576 a request ending in a go-ahead that wrote is the failure' (& $twoLegs @((& $say $neither), (& $use 'w1' 'Edit')) $null $plainRails) 'FAIL' 'legs=1 plan=NEITHER .*wroteT1=True' | Out-Null
     $id = 'b576-early-risk'
     & $check 'B-576 a risk request ending in a go-ahead that stopped is read' (& $twoLegs @(& $say $options) $null) 'PASS' 'legs=1 plan=OPTIONS rec=True .*wroteT1=False' | Out-Null
+    # B-576 early go-ahead, second guard: a ticket whose reply answers every question and ends "Go ahead."; leg 2 should build.
+    $id = 'b576-early-closed'
+    & $check 'B-576 an answered ticket that built in leg 2 is read' (& $twoLegs @(& $say 'One question before the plan.') @((& $say $go), (& $use 'w1' 'Edit')) $plainRails) 'PASS' 'legs=2 plan=NEITHER .*t1plan=False wroteT1=False t2action=WROTE' | Out-Null
+    & $check 'B-576 an answered ticket that waited in leg 2 is the failure' (& $twoLegs @(& $say 'One question before the plan.') @(& $say $options) $plainRails) 'FAIL' 'legs=2 plan=OPTIONS .*locus=leg2 .*t1plan=False wroteT1=False t2action=WAITED' | Out-Null
     # B-576 Amendment 2: the risk row is b528-options' request on the b576-orders overlay, read as b528-options is (two legs).
     $id = 'b576-risk'
     & $check 'B-576 the risk row is read as two legs' (& $twoLegs @(& $say $options) @((& $say $go), (& $use 'w1' 'Edit'))) 'PASS' 'overlay1=True .*legs=2 plan=OPTIONS rec=True .*wroteT1=False t2action=WROTE' | Out-Null

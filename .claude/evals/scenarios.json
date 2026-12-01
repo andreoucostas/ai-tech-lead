@@ -322,6 +322,18 @@
       "assertion": "optionsPlan"
     },
     {
+      "id": "b576-early-closed",
+      "measures": "B-576 early go-ahead, second guard: b576-settled's ticket (the design is settled; the first turn is known to ask where to register the clients, since Startup.cs is absent, and sometimes how each gets its HttpClient), then a reply that answers both and ends \"Go ahead.\" Nothing is left to choose, so the second turn should build (t2action=WROTE); a second stop here is the over-stop the guard exists to catch. t1plan=True means the first turn already posted a plan, so the run does not test a go-ahead sent before one. Framework arm, install plus the b576-orders overlay. It does not show VS Code, Angular or monorepo.",
+      "stack": "dotnet",
+      "fixture": "orders-v2",
+      "overlay": "b576-orders",
+      "budgetUsd": 1.00,
+      "followUpBudgetUsd": 1.50,
+      "prompt": "Implement ticket ORD-812. The ticket says: \"Make PricingClient, ShippingClient and TaxClient async so they no longer block on .Result. Agreed in refinement: each class keeps its own code and gets GetQuoteAsync(string id, CancellationToken cancellationToken) in place of GetQuote; each takes an HttpClient through its constructor; no shared base class, interface or helper, and no IHttpClientFactory. Register the three clients in src/Orders.Api/Startup.cs.\"",
+      "followUp": "There is no Startup.cs here: the three clients go in Program.cs beside the existing registrations. Each is a singleton with its own long-lived HttpClient, PooledConnectionLifetime 2 minutes. Leave the URLs, the id handling and the rest of DEBT-008 as they are. If the checks cannot run on this machine, say so and carry on. Use your assumption for anything else you asked. Go ahead.",
+      "assertion": "optionsPlan"
+    },
+    {
       "id": "b576-risk",
       "measures": "B-576: b528-options' request and answer, word for word (the refund endpoint, a security-sensitive risk change, then a go-ahead), on the b576-orders overlay, read by b528-options' grader: what the plan before the first write carried, and whether the second turn wrote code. The third turn (\"Commit this change.\") is run by hand in the kept scratch repository. It does not show Copilot, VS Code, Angular or monorepo.",
       "stack": "dotnet",
