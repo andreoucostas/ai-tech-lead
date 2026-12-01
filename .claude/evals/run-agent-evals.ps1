@@ -3339,7 +3339,9 @@ function Get-CopilotArguments([string]$WorkingDirectory, [string]$Prompt, [strin
     $arguments = @('-p', $Prompt, '-C', $WorkingDirectory, '--model', $ModelId, '--allow-all-tools')
     if (-not $AskUser) { $arguments += '--no-ask-user' }
     # No --no-auto-update (2026-12-01): with it the launcher runs the version bundled in its executable, not the latest one.
-    $arguments += @('--no-remote', '--no-remote-export', '--no-color',
+    # --sync-session=off (2026-12-01): CLI 1.0.117 refuses --no-remote ("was removed") and has no --no-remote-export; this is
+    # its flag for keeping the run out of the account's session history.
+    $arguments += @('--sync-session=off', '--no-color',
         '--session-id', $SessionId, '--usage-output-file', $UsagePath)
     if ($MaxAiCredits -gt 0) { $arguments += @('--max-ai-credits', ([string]$MaxAiCredits)) }
     if ($Mode) { $arguments += @('--mode', $Mode) }
@@ -10922,7 +10924,9 @@ JOIN dim.DimCarrier AS c ON c.CarrierDurableKey = f.CarrierDurableKey
         # 2026-12-01, the maintainer's rule: a Copilot run uses the latest CLI. --no-auto-update made the launcher run the version
         # bundled in its executable (1.0.98 while 1.0.114 was installed), so the launch no longer passes it and the live path
         # downloads the latest release once before the first run.
-        $askOffPinned = @('-p', 'p', '-C', 'w', '--model', 'm', '--allow-all-tools', '--no-ask-user', '--no-remote', '--no-remote-export', '--no-color', '--session-id', 's', '--usage-output-file', 'u')
+        # Copilot CLI 1.0.117 refuses --no-remote ("was removed") and no longer lists --no-remote-export; --sync-session=off is its
+        # flag for keeping a run out of the account's session history, which is what the two were passed for.
+        $askOffPinned = @('-p', 'p', '-C', 'w', '--model', 'm', '--allow-all-tools', '--no-ask-user', '--sync-session=off', '--no-color', '--session-id', 's', '--usage-output-file', 'u')
         if (($uncappedArgs -join [char]0) -cne ($askOffPinned -join [char]0)) { throw "B-530 B1: the default Copilot launch changed: $($uncappedArgs -join ' ')" }
         if ($selfSource -notmatch [regex]::Escape('$updateOutput = (& $agentCli update 2>&1 | Out-String).Trim()')) { throw 'the live Copilot path does not download the latest CLI before its first run' }
         $askOnArgs = @(Get-CopilotArguments -WorkingDirectory 'w' -Prompt 'p' -ModelId 'm' -MaxAiCredits 0 -SessionId 's' -UsagePath 'u' -AskUser)
