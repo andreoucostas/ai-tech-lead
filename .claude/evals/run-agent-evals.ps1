@@ -3338,7 +3338,8 @@ function Invoke-ClaudeDialogRun([string]$WorkingDirectory, [string]$Prompt, [str
 function Get-CopilotArguments([string]$WorkingDirectory, [string]$Prompt, [string]$ModelId, [int]$MaxAiCredits, [string]$SessionId, [string]$UsagePath, [string]$Mode, [switch]$AskUser) {
     $arguments = @('-p', $Prompt, '-C', $WorkingDirectory, '--model', $ModelId, '--allow-all-tools')
     if (-not $AskUser) { $arguments += '--no-ask-user' }
-    $arguments += @('--no-remote', '--no-remote-export', '--no-color', '--no-auto-update',
+    # No --no-auto-update (2026-12-01): with it the launcher runs the version bundled in its executable, not the latest one.
+    $arguments += @('--no-remote', '--no-remote-export', '--no-color',
         '--session-id', $SessionId, '--usage-output-file', $UsagePath)
     if ($MaxAiCredits -gt 0) { $arguments += @('--max-ai-credits', ([string]$MaxAiCredits)) }
     if ($Mode) { $arguments += @('--mode', $Mode) }
@@ -10918,8 +10919,12 @@ JOIN dim.DimCarrier AS c ON c.CarrierDurableKey = f.CarrierDurableKey
         if ((Get-CopilotLegTwoMode 'plan' 'interactive') -cne 'interactive' -or (Get-CopilotLegTwoMode 'plan' '') -cne 'plan' -or (Get-CopilotLegTwoMode '' '') -cne '') { throw 'B-528: the second leg''s Copilot mode is not -CopilotFollowUpMode, else -CopilotMode' }
         Write-Output 'PASS: B-528 -CopilotMode adds exactly --mode <mode> to the first Copilot leg and, unless -CopilotFollowUpMode names another, to the second; without it the launch is unchanged'
         # B-530 B1: -CopilotAskUser leaves the CLI's ask_user tool on by dropping only --no-ask-user; without it the launch is today's, byte for byte.
-        $askOffPinned = @('-p', 'p', '-C', 'w', '--model', 'm', '--allow-all-tools', '--no-ask-user', '--no-remote', '--no-remote-export', '--no-color', '--no-auto-update', '--session-id', 's', '--usage-output-file', 'u')
+        # 2026-12-01, the maintainer's rule: a Copilot run uses the latest CLI. --no-auto-update made the launcher run the version
+        # bundled in its executable (1.0.98 while 1.0.114 was installed), so the launch no longer passes it and the live path
+        # downloads the latest release once before the first run.
+        $askOffPinned = @('-p', 'p', '-C', 'w', '--model', 'm', '--allow-all-tools', '--no-ask-user', '--no-remote', '--no-remote-export', '--no-color', '--session-id', 's', '--usage-output-file', 'u')
         if (($uncappedArgs -join [char]0) -cne ($askOffPinned -join [char]0)) { throw "B-530 B1: the default Copilot launch changed: $($uncappedArgs -join ' ')" }
+        if ($selfSource -notmatch [regex]::Escape('$updateOutput = (& $agentCli update 2>&1 | Out-String).Trim()')) { throw 'the live Copilot path does not download the latest CLI before its first run' }
         $askOnArgs = @(Get-CopilotArguments -WorkingDirectory 'w' -Prompt 'p' -ModelId 'm' -MaxAiCredits 0 -SessionId 's' -UsagePath 'u' -AskUser)
         if (($askOnArgs -join [char]0) -cne (@($askOffPinned | Where-Object { $_ -cne '--no-ask-user' }) -join [char]0)) { throw "B-530 B1: -AskUser did not drop exactly --no-ask-user: $($askOnArgs -join ' ')" }
         $askLaunches = [regex]::Matches($selfSource, '(?m)^\s*\$run2? = Invoke-CopilotProcess [^\r\n]* -AskUser:\$CopilotAskUser -Mode ').Count
@@ -11659,6 +11664,13 @@ if (@($selected | Where-Object assertion -eq 'urlInstall').Count) {
     }
 }
 $frameworkCommit =(git -C $repo rev-parse HEAD | Out-String).Trim()
+# The maintainer's rule (in chat 2026-12-01): a Copilot run uses the latest CLI. `copilot update` downloads it once here, after every
+# refusal above and before the first run; the launch leaves auto-update on (Get-CopilotArguments), so every run of the batch starts
+# that version and each row's copilotCli= says which. A release during the batch would show as a change in that field.
+if ($Executor -eq 'copilot') {
+    $updateOutput = (& $agentCli update 2>&1 | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0) { throw "copilot update failed (exit $LASTEXITCODE), so the latest CLI is not confirmed: $updateOutput" }
+}
 $hostVersion = (& $agentCli --version | Out-String).Trim()
 # `copilot --version` also prints an update notice; keep the first line only.
 if ($Executor -eq 'copilot') { $hostVersion = [string](@($hostVersion -split "`r?`n" | Where-Object { $_.Trim() } | Select-Object -First 1)).Trim() }
