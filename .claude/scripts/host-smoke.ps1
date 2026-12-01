@@ -264,13 +264,16 @@ function Invoke-CopilotLegs([string]$Root, [string]$Dir, [string]$RunId) {
         COPILOT_OFFLINE = 'true'; COPILOT_HOME = $home2; COPILOT_PROVIDER_BASE_URL = "http://127.0.0.1:$($ep.Port)/v1"
         COPILOT_PROVIDER_TYPE = 'openai'; COPILOT_PROVIDER_API_KEY = 'dummy-local-test'; COPILOT_MODEL = 'scripted-model'
         COPILOT_PROVIDER_MAX_PROMPT_TOKENS = '100000'; COPILOT_PROVIDER_MAX_OUTPUT_TOKENS = '4000'
-        COPILOT_AUTO_UPDATE = 'false'; GITHUB_COPILOT_PROMPT_MODE_REPO_HOOKS = 'true'
+        GITHUB_COPILOT_PROMPT_MODE_REPO_HOOKS = 'true'
     }
+    # 2026-12-01, the maintainer's rule: Copilot runs use the latest CLI. No --no-auto-update and no COPILOT_AUTO_UPDATE=false:
+    # either makes the launcher run the version bundled in its executable. --sync-session=off keeps the run out of the account's
+    # session history; CLI 1.0.117 refuses the --no-remote it replaces ("was removed") and has no --no-remote-export.
     $out = Join-Path $Dir 'stdout.jsonl'
     $run = $null; $trace = $null
     try {
         $run = Invoke-HostProcess $CopilotCmd @('-p', 'Run the scripted host smoke.', '-C', $Root, '--allow-all-tools', '--no-ask-user',
-            '--no-remote', '--no-remote-export', '--no-color', '--no-auto-update', '--output-format', 'json', '--log-dir', $logs, '--log-level', 'debug',
+            '--sync-session=off', '--no-color', '--output-format', 'json', '--log-dir', $logs, '--log-level', 'debug',
             '--usage-output-file', $usage) $envs $Root $out (Join-Path $Dir 'stderr.txt')
     } finally {
         try { $ep.Process.Kill() } catch { }
@@ -288,6 +291,8 @@ function Invoke-CopilotLegs([string]$Root, [string]$Dir, [string]$RunId) {
     $logText = (Get-ChildItem -LiteralPath $logs -Filter *.log -File -ErrorAction SilentlyContinue | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw }) -join "`n"
     $m = [regex]::Matches($logText, 'hookCount=(\d+)')
     if ($null -eq $expected) { }
+    # Copilot CLI 1.0.117 logs that it loaded repo hooks (the request below succeeds) and no count, at any log level: nothing to compare.
+    elseif ($m.Count -eq 0 -and $logText -match '"method":"sessions\.loadDeferredRepoHooks"[^\r\n]*"status":"succeeded"') { Add-Leg 'copilot' 'hook-count' 'CANNOT' "the CLI loaded repo hooks but its log does not record how many; expected $expected" }
     elseif ($m.Count -eq 0) { Add-Leg 'copilot' 'hook-count' 'FAIL' "the log records no loaded repo hooks; expected $expected" }
     elseif ([int]$m[$m.Count - 1].Groups[1].Value -ne $expected) { Add-Leg 'copilot' 'hook-count' 'FAIL' "loaded hookCount=$($m[$m.Count - 1].Groups[1].Value), expected $expected (hooks.json + .claude/settings.json)" }
     else { Add-Leg 'copilot' 'hook-count' 'PASS' "loaded hookCount=$expected (hooks.json + .claude/settings.json)" }

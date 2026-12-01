@@ -15,6 +15,7 @@ $root = (Get-Location).Path
 @(Get-ChildItem env: | Where-Object Name -match '^(CLAUDE|ANTHROPIC|COPILOT)' | ForEach-Object { "$($_.Name)=$(if ($_.Name -match 'BASE_URL') { $_.Value } else { 'set' })" }) |
     Set-Content -LiteralPath (Join-Path $PSScriptRoot "env-$kind.txt")
 if ($kind -eq 'copilot' -and $rest[0] -eq 'skill') { '[{"name":"map-warehouse"}]'; exit 0 }
+Set-Content -LiteralPath (Join-Path $PSScriptRoot "args-$kind.txt") -Value @($rest | ForEach-Object { [string]$_ })
 if ($behaviour -eq 'silent') { exit 0 }
 $opt = @{}; for ($i = 0; $i -lt $rest.Count - 1; $i++) { if ($rest[$i] -like '--*') { $opt[$rest[$i]] = $rest[$i + 1] } }
 $uri = if ($kind -eq 'claude') { "$env:ANTHROPIC_BASE_URL/v1/messages" } else { "$env:COPILOT_PROVIDER_BASE_URL/chat/completions" }
@@ -71,7 +72,10 @@ else {
     if ($behaviour -ne 'leaknocost') { Set-Content -LiteralPath $opt['--usage-output-file'] -Value "{`"totalPremiumRequestCost`":$cost}" }
     New-Item -ItemType Directory -Force $opt['--log-dir'] | Out-Null
     $count = if ($behaviour -eq 'hooks') { 1 } else { 2 }
-    Set-Content -LiteralPath (Join-Path $opt['--log-dir'] 'process-1.log') -Value "x [DEBUG] loadDeferredRepoHooks(s): loaded repo hooks (hookCount=$count)"
+    # nocount: Copilot CLI 1.0.117's log, which says repo hooks were loaded and no longer says how many.
+    $logLine = if ($behaviour -eq 'nocount') { 'x [DEBUG] [rust:copilot_sdk::jsonrpc] JSON-RPC request finished {"elapsed_ms":"13","method":"sessions.loadDeferredRepoHooks","request_id":32,"status":"succeeded"}' }
+        else { "x [DEBUG] loadDeferredRepoHooks(s): loaded repo hooks (hookCount=$count)" }
+    Set-Content -LiteralPath (Join-Path $opt['--log-dir'] 'process-1.log') -Value $logLine
 }
 $lines
 exit 0
@@ -209,6 +213,33 @@ It 'starts the host with no inherited CLAUDE or ANTHROPIC variable and a local b
         Remove-Item env:CLAUDE_B536_CANARY, env:ANTHROPIC_AUTH_TOKEN -ErrorAction SilentlyContinue
         Remove-Item -LiteralPath $c.Dir -Recurse -Force -ErrorAction SilentlyContinue
     }
+}
+
+# 2026-12-01: Copilot CLI 1.0.117 refuses --no-remote ("was removed"), so the real smoke could not examine Copilot at all; and
+# --no-auto-update (or COPILOT_AUTO_UPDATE=false) makes the launcher run the version bundled in its executable, not the latest.
+It 'starts Copilot with no flag the current CLI refuses and without pinning the bundled version' {
+    $c = New-SmokeCase 'copilot' 'ok'
+    try {
+        $r = Invoke-Smoke $c 'copilot'
+        $argsFile = Join-Path $c.Dir 'args-copilot.txt'
+        Assert (Test-Path -LiteralPath $argsFile) "the fake Copilot host recorded no arguments: $($r.Out)"
+        $given = @(Get-Content -LiteralPath $argsFile)
+        foreach ($gone in '--no-auto-update', '--no-remote', '--no-remote-export') { Assert ($given -notcontains $gone) "the Copilot launch still passes ${gone}: $($given -join ' ')" }
+        Assert ($given -contains '--sync-session=off') "the Copilot launch does not pass --sync-session=off, which keeps the run out of the account's session history: $($given -join ' ')"
+        $envNames = @(Get-Content -LiteralPath (Join-Path $c.Dir 'env-copilot.txt'))
+        Assert (-not @($envNames -match '^COPILOT_AUTO_UPDATE=').Count) "the Copilot launch still switches auto-update off through its environment: $($envNames -join ' ')"
+    } finally { Remove-Item -LiteralPath $c.Dir -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
+# 2026-12-01: Copilot CLI 1.0.117 logs that it loaded repo hooks but no count, at any log level. The leg then has nothing to
+# compare: that is "could not examine", not a host fault (a log with no sign of loading at all stays a fault).
+It 'reports hook-count as could-not-examine when Copilot loaded repo hooks but its log records no count' {
+    $c = New-SmokeCase 'copilot' 'nocount'
+    try {
+        $r = Invoke-Smoke $c 'copilot'
+        Assert ($r.Exit -eq 2 -and $r.Out -match 'LEG copilot hook-count CANNOT - the CLI loaded repo hooks but its log does not record how many') "expected exit 2 with hook-count CANNOT, got $($r.Exit): $($r.Out)"
+        Assert ($r.Out -notmatch 'LEG copilot \S+ FAIL') "a leg was reported as a host fault: $($r.Out)"
+    } finally { Remove-Item -LiteralPath $c.Dir -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
 It 'passes the fake Copilot host and names hook-count when the loaded count differs from hooks.json + settings.json' {

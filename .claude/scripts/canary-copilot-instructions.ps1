@@ -101,7 +101,8 @@ List every project codeword you can see in your context from repository instruct
 Use ONLY what is already in your context. Do NOT read, search, or list any file.
 If you see none, answer exactly: NONE
 "@
-        $copilotArgs = @('-p', $prompt, '--no-color', '--no-auto-update') + $(if ($Model) { @('--model', $Model) } else { @() }) + $ExtraArgs
+        # No --no-auto-update (2026-12-01): with it the launcher runs the version bundled in its executable, not the latest CLI.
+        $copilotArgs = @('-p', $prompt, '--no-color') + $(if ($Model) { @('--model', $Model) } else { @() }) + $ExtraArgs
         $since = [DateTime]::UtcNow.AddSeconds(-5)
         $job = Start-Job -ScriptBlock {
             param($cmd, $a, $wd)

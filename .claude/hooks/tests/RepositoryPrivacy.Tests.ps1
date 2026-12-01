@@ -562,6 +562,15 @@ It 'Copilot layout canary builds the files each layout claims and prints the cou
     }
 }
 
+# 2026-12-01: --no-auto-update makes the Copilot launcher run the version bundled in its executable, not the latest one.
+It 'Copilot layout canary starts the CLI without pinning the bundled version' {
+    $r = Invoke-LayoutCanary 'canary-copilot-instructions.ps1' 'agents-only'
+    try {
+        Assert ($null -ne $r.Snap) "the canary built no fixture the stub could read (exit $($r.Exit)): $($r.Out)"
+        Assert (@($r.Snap.args) -notcontains '--no-auto-update') "the canary still passes --no-auto-update: $(@($r.Snap.args) -join ' ')"
+    } finally { Remove-Quiet $r.Dir }
+}
+
 It 'Copilot layout canary exits 2 INCONCLUSIVE on a tool call, no events file, or a missing tool' {
     $r = Invoke-LayoutCanary 'canary-copilot-instructions.ps1' 'agents-only' 'tool'
     try { Assert ($r.Exit -eq 2 -and $r.Canary[0] -match 'verdict=INCONCLUSIVE') "tool call not INCONCLUSIVE (exit $($r.Exit)): $($r.Out)" } finally { Remove-Quiet $r.Dir }
