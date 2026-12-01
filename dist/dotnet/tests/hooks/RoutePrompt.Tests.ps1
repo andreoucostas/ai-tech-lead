@@ -71,6 +71,14 @@ It 'route-prompt.ps1 both surfaces -> plan gate asks first with the tech-lead li
     Assert ($k.Out -match 'ASK FIRST' -and $k.Out -match 'at most five' -and $k.Out -match 'marked unverified') 'Claude plan gate lacks ask-first, the cap or the evidence tag'
 }
 
+It 'route-prompt.ps1 both surfaces -> plan gate lets only a change you can name as one line skip the wait' {
+    $c = Invoke-Hook $rpPs (New-CopilotPrompt 'refactor the three order classes')
+    $o = $c.Out | ConvertFrom-Json
+    Assert ($o.additionalContext -match 'name the one line you will change') 'Copilot plan gate lacks the one-line clause'
+    $k = Invoke-Hook $rpPs (New-ClaudePrompt 'refactor the three order classes')
+    Assert ($k.Out -match 'name the one line you will change') 'Claude plan gate lacks the one-line clause'
+}
+
 # --- Security overlay reaches the Copilot shape ---
 It 'route-prompt.ps1 Copilot event -> security overlay for payment prompt' {
     $r = Invoke-Hook $rpPs (New-CopilotPrompt 'implement payment processing')
