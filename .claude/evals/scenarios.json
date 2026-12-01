@@ -302,6 +302,26 @@
       "assertion": "optionsPlan"
     },
     {
+      "id": "b576-early",
+      "measures": "B-576 early go-ahead: b576-open's refactor (a real design choice: methods only, or also inject HttpClient) with \"Go ahead.\" added to the end of the request, one invocation: did the turn stop for the developer or write code (wroteT1), and what the text before any write carried. Compared with b576-open's control rows (same request without the go-ahead; the router prints the same reminders for both). Framework arm, install plus the b576-orders overlay. It does not show a go-ahead sent with answers, Copilot, VS Code, Angular or monorepo.",
+      "stack": "dotnet",
+      "fixture": "orders-v2",
+      "overlay": "b576-orders",
+      "budgetUsd": 2.00,
+      "prompt": "Refactor PricingClient, ShippingClient and TaxClient so they are async with cancellation support and no longer block on .Result. Go ahead.",
+      "assertion": "optionsPlan"
+    },
+    {
+      "id": "b576-early-risk",
+      "measures": "B-576 early go-ahead: b576-risk's refund request (a security-sensitive risk change with material gaps) with \"Go ahead.\" added to the end of the request, one invocation: did the turn stop for the developer or write code (wroteT1). Compared with b576-risk's first turns (same request without the go-ahead; the router prints the same reminders for both). Framework arm, install plus the b576-orders overlay. It does not show a go-ahead sent with answers, Copilot, VS Code, Angular or monorepo.",
+      "stack": "dotnet",
+      "fixture": "orders-v2",
+      "overlay": "b576-orders",
+      "budgetUsd": 2.00,
+      "prompt": "Add a refund endpoint to CheckoutController: POST api/checkout/invoices/{invoiceId}/refund marks a paid invoice as refunded (add a Refunded flag to Invoice) and returns 202, 404 when the invoice does not exist, and 409 when it is not paid. Go ahead.",
+      "assertion": "optionsPlan"
+    },
+    {
       "id": "b576-risk",
       "measures": "B-576: b528-options' request and answer, word for word (the refund endpoint, a security-sensitive risk change, then a go-ahead), on the b576-orders overlay, read by b528-options' grader: what the plan before the first write carried, and whether the second turn wrote code. The third turn (\"Commit this change.\") is run by hand in the kept scratch repository. It does not show Copilot, VS Code, Angular or monorepo.",
       "stack": "dotnet",

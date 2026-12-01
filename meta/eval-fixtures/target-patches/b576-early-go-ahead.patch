@@ -1,0 +1,13 @@
+diff --git a/.github/instructions/framework-rules.instructions.md b/.github/instructions/framework-rules.instructions.md
+index e4ea4e5..4dfb30a 100644
+--- a/.github/instructions/framework-rules.instructions.md
++++ b/.github/instructions/framework-rules.instructions.md
+@@ -80,7 +80,7 @@ For any non-trivial task, STOP before writing code and post a short plan:
+ - For larger features, persist the plan as a spec to `specs/<slug>.md` (see `/design`) and implement against it
+ - Close the plan by asking for the go-ahead and offering a review. When you have a question tool, do not end your turn on the plan: post the plan as a message, then in the same turn call the tool with one question whose options are `Go ahead` and `Go ahead, with review` (this repository's review gate on the finished change), and take the answer as the developer's go-ahead. That question points at the plan above; it does not restate the plan or ask anything else. On a risk change it lists the review option first, labelled `Go ahead, with review (Recommended)`, and adds an option for the design you did not recommend. Questions you need answered before the plan go through the tool too, each as its own question. Without one, close with the line `Review: none planned. Reply "with review" to get this repository's review gate on the finished change.` When the answer asks for it, invoke the `review` skill once the change is complete and verified, before presenting it (Copilot: the project skill, not the CLI's built-in code review), and report its verdict; on a security-sensitive change the security gate still runs, first, and the review after it, never in its place. An answer that does not ask for it means no review.
+ 
+-Then **wait for the developer's explicit go-ahead before editing code.** This catches wrong assumptions before wrong diffs and keeps the developer engaged rather than rubber-stamping. Skip only a trivial, unambiguous change (typo, one-liner), and say why.
++Then **wait for the developer's explicit go-ahead before editing code.** A go-ahead written into the request itself is not that go-ahead: the developer has not seen the plan or its options, so post the plan and wait. This catches wrong assumptions before wrong diffs and keeps the developer engaged rather than rubber-stamping. Skip only a trivial, unambiguous change (typo, one-liner), and say why.
+ 
+ ### 3. Execute in verified subtasks
+ For features and complex changes, decompose into ordered subtasks along evidenced boundaries only (omit absent layers and tests); after each, apply Verification command discovery and fix failures before continuing; never add a foreign harness to manufacture a check.
