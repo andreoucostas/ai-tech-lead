@@ -618,6 +618,34 @@ WSD-107's (a result built on a premise the project's records name as false) is n
 
 ---
 
+## Report #20 — options put to developers without the reasoning and findings behind them
+
+| | |
+|---|---|
+| **Date received** | 2026-12-01 |
+| **Stack / repo shape** | not captured |
+| **Framework installed** | not captured |
+| **Host / IDE** | not captured; the model not captured |
+| **What misfired** | Relayed by the maintainer, in the maintainer's words, not the developers': "When we are giving options to the developers, we are not including our reasoning and findings. That means the developer can't make a proper decision and has to stop and ask more questions." No example, workflow or count is captured |
+| **What fired** | not captured; the framework puts options to a developer in the plan's design choices and go-ahead question, in the questions before work starts and in the set-up questions |
+| **What got ignored** | not captured; carrier §2's stand-alone question bullet (added for report #11) asks for what was found and what each answer changes (inferred to apply) |
+| **Hook noise** | not captured |
+| **Token pain** | not captured |
+| **Reporter** | the maintainer, in chat, relaying feedback from the field |
+
+**The maintainer's direction at intake.** "Context needs to be executive in comm style and provide an option for more
+of an explanation."
+
+**Epistemic status.** A summary with no instance behind it in the record: which options, in which workflow, on which
+host and version, and whether the agent's reasoning was written and cut by the host's question dialog or never written,
+are all not captured. Third report of this family after #11 and #18.
+
+**Outcome:** no change to the tree; filed as B-578, to design and measure before any text ships. Decisions indexed on
+the subject, read at intake: WSD-134's reopen trigger (developers report the dialog hiding the plan, or plans approved
+unread) and WSD-136's (reviews running on changes that did not need one) are **not met** by this report as worded.
+
+---
+
 ## Intake gaps (a finding in its own right)
 
 Reports arrive as a sentence or two about one defect, and most table fields go uncaptured.
