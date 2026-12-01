@@ -2,6 +2,8 @@
 
 **Status, 2026-12-01:** design only, nothing built. Written by an Opus session from five readers' maps of the repository, attacked by two fresh sessions whose twelve findings are folded in (last section), and read by the main session. Questions 1 to 11 in section 10 are the maintainer's; slices S0 to S2 can be built before the VS Code check, the switch (S3) cannot.
 
+**The maintainer's answers, in chat 2026-12-01 (WSD-158); they win over the text below.** Question 1: "Delete claude.md, review what's there and whether moving it makes sense rather than blindly moving it. The move should be in line with the framework." So row C's fold under `## Notes moved from CLAUDE.md` (sections 3.2, 3.3, 3.5 M2 and the tests that pin it) is withdrawn: a team's lines are reviewed and placed where the framework keeps that kind of content, a step for the agent or developer running the update, to be designed and attacked before it is built; the file is kept until that step is done. Question 5 and gate G2: "Raise the supported version": the Claude Code floor rises to 2.1.332 in the same release, with no measurement of older versions. Acceptance, added: "if we are removing things ensure th updater will actually be able to remove them.", so the removal counts as done only when real updates from installs made by released versions (section 7.5) show the file gone. The release is 1.0.0 (WSD-157).
+
 Repository root: `C:\TEMP\AIdrivenDev\ai-tech-lead`. Paths below are relative to it unless they are absolute. "READ" means the file was opened, or the command run, while this design was written or reviewed. "INFERRED" means it follows from what was read but was not run.
 
 **Read for this design:**
