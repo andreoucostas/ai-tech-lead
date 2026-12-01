@@ -267,8 +267,9 @@ function Invoke-CopilotLegs([string]$Root, [string]$Dir, [string]$RunId) {
         GITHUB_COPILOT_PROMPT_MODE_REPO_HOOKS = 'true'
     }
     # 2026-12-01, the maintainer's rule: Copilot runs use the latest CLI. No --no-auto-update and no COPILOT_AUTO_UPDATE=false:
-    # either makes the launcher run the version bundled in its executable. --sync-session=off keeps the run out of the account's
-    # session history; CLI 1.0.117 refuses the --no-remote it replaces ("was removed") and has no --no-remote-export.
+    # either pins the version bundled in the launcher's executable. This run is offline (COPILOT_OFFLINE), so it downloads
+    # nothing: it runs the newest version the launcher already has, and the hook-count leg names it. --sync-session=off keeps
+    # the run out of the account's session history; CLI 1.0.117 refuses the --no-remote it replaces and has no --no-remote-export.
     $out = Join-Path $Dir 'stdout.jsonl'
     $run = $null; $trace = $null
     try {
@@ -290,12 +291,17 @@ function Invoke-CopilotLegs([string]$Root, [string]$Dir, [string]$RunId) {
     catch { Add-Leg 'copilot' 'hook-count' 'CANNOT' "could not read .github/hooks/hooks.json or .claude/settings.json: $($_.Exception.Message)"; $expected = $null }
     $logText = (Get-ChildItem -LiteralPath $logs -Filter *.log -File -ErrorAction SilentlyContinue | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw }) -join "`n"
     $m = [regex]::Matches($logText, 'hookCount=(\d+)')
+    # Which CLI ran: the launcher decides (the newest version it has downloaded, or the one bundled in it), so the leg names it.
+    $ranVersion = [regex]::Match((Get-Content -LiteralPath $out -Raw -ErrorAction SilentlyContinue), '"copilotVersion"\s*:\s*"([^"]+)"').Groups[1].Value
+    $ran = "Copilot CLI $(if ($ranVersion) { $ranVersion } else { 'version not recorded' })"
+    # Copilot CLI 1.0.117 logs that it loaded repo hooks (the request below, succeeded) and no count, at any log level: nothing
+    # to compare. The request line is matched whatever the order and spacing of its fields; a failed one is a host fault.
+    $loaded = @($logText -split "`r?`n" | Where-Object { $_ -match 'sessions\.loadDeferredRepoHooks' -and $_ -match '"status"\s*:\s*"succeeded"' }).Count -gt 0
     if ($null -eq $expected) { }
-    # Copilot CLI 1.0.117 logs that it loaded repo hooks (the request below succeeds) and no count, at any log level: nothing to compare.
-    elseif ($m.Count -eq 0 -and $logText -match '"method":"sessions\.loadDeferredRepoHooks"[^\r\n]*"status":"succeeded"') { Add-Leg 'copilot' 'hook-count' 'CANNOT' "the CLI loaded repo hooks but its log does not record how many; expected $expected" }
-    elseif ($m.Count -eq 0) { Add-Leg 'copilot' 'hook-count' 'FAIL' "the log records no loaded repo hooks; expected $expected" }
-    elseif ([int]$m[$m.Count - 1].Groups[1].Value -ne $expected) { Add-Leg 'copilot' 'hook-count' 'FAIL' "loaded hookCount=$($m[$m.Count - 1].Groups[1].Value), expected $expected (hooks.json + .claude/settings.json)" }
-    else { Add-Leg 'copilot' 'hook-count' 'PASS' "loaded hookCount=$expected (hooks.json + .claude/settings.json)" }
+    elseif ($m.Count -eq 0 -and $loaded) { Add-Leg 'copilot' 'hook-count' 'CANNOT' "the CLI loaded repo hooks but its log does not record how many; expected $expected; $ran" }
+    elseif ($m.Count -eq 0) { Add-Leg 'copilot' 'hook-count' 'FAIL' "the log records no loaded repo hooks; expected $expected; $ran" }
+    elseif ([int]$m[$m.Count - 1].Groups[1].Value -ne $expected) { Add-Leg 'copilot' 'hook-count' 'FAIL' "loaded hookCount=$($m[$m.Count - 1].Groups[1].Value), expected $expected (hooks.json + .claude/settings.json); $ran" }
+    else { Add-Leg 'copilot' 'hook-count' 'PASS' "loaded hookCount=$expected (hooks.json + .claude/settings.json); $ran" }
     $skillOut = Join-Path $Dir 'skills.json'
     $sk = Invoke-HostProcess $CopilotCmd @('skill', 'list', '--json') $envs $Root $skillOut (Join-Path $Dir 'skills-stderr.txt')
     $names = @()

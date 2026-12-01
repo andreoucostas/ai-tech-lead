@@ -32,6 +32,7 @@ $state = Join-Path $root '.claude\.state'; New-Item -ItemType Directory -Force $
 Set-Content -LiteralPath (Join-Path $state $(if ($kind -eq 'claude') { 'last-session-start' } else { 'last-session-start-copilot' })) -Value 'now'
 $lines = @(); $i = 0
 if ($kind -eq 'claude') { $lines += '{"type":"system","subtype":"init","slash_commands":["bootstrap"],"skills":[]}' }
+elseif ($behaviour -eq 'nocount') { $lines += '{"type":"session.start","data":{"copilotVersion":"9.9.9-fake"}}' }
 foreach ($s in $steps) {
     $i++; $text = 'ok'; $failed = $false
     $path = if ($s.Input.file_path) { $s.Input.file_path } else { $s.Input.path }
@@ -73,7 +74,10 @@ else {
     New-Item -ItemType Directory -Force $opt['--log-dir'] | Out-Null
     $count = if ($behaviour -eq 'hooks') { 1 } else { 2 }
     # nocount: Copilot CLI 1.0.117's log, which says repo hooks were loaded and no longer says how many.
+    # loadfailed: the same request, failed. nocountspaced: the fields in another order, with spaces after the colons.
     $logLine = if ($behaviour -eq 'nocount') { 'x [DEBUG] [rust:copilot_sdk::jsonrpc] JSON-RPC request finished {"elapsed_ms":"13","method":"sessions.loadDeferredRepoHooks","request_id":32,"status":"succeeded"}' }
+        elseif ($behaviour -eq 'loadfailed') { 'x [DEBUG] [rust:copilot_sdk::jsonrpc] JSON-RPC request finished {"elapsed_ms":"13","method":"sessions.loadDeferredRepoHooks","request_id":32,"status":"failed"}' }
+        elseif ($behaviour -eq 'nocountspaced') { 'x [DEBUG] JSON-RPC request finished {"status": "succeeded", "request_id": 32, "method": "sessions.loadDeferredRepoHooks"}' }
         else { "x [DEBUG] loadDeferredRepoHooks(s): loaded repo hooks (hookCount=$count)" }
     Set-Content -LiteralPath (Join-Path $opt['--log-dir'] 'process-1.log') -Value $logLine
 }
@@ -239,7 +243,23 @@ It 'reports hook-count as could-not-examine when Copilot loaded repo hooks but i
         $r = Invoke-Smoke $c 'copilot'
         Assert ($r.Exit -eq 2 -and $r.Out -match 'LEG copilot hook-count CANNOT - the CLI loaded repo hooks but its log does not record how many') "expected exit 2 with hook-count CANNOT, got $($r.Exit): $($r.Out)"
         Assert ($r.Out -notmatch 'LEG copilot \S+ FAIL') "a leg was reported as a host fault: $($r.Out)"
+        Assert ($r.Out -match 'LEG copilot hook-count CANNOT - [^
+]*Copilot CLI 9\.9\.9-fake') "the hook-count line does not name the CLI version that ran: $($r.Out)"
     } finally { Remove-Item -LiteralPath $c.Dir -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
+It 'reads the loaded-hooks request whatever the order and spacing of its fields, and a failed one as a host fault' {
+    $c = New-SmokeCase 'copilot' 'nocountspaced'
+    $d = New-SmokeCase 'copilot' 'loadfailed'
+    try {
+        $r = Invoke-Smoke $c 'copilot'
+        Assert ($r.Exit -eq 2 -and $r.Out -match 'LEG copilot hook-count CANNOT - the CLI loaded repo hooks but its log does not record how many') "expected exit 2 with hook-count CANNOT for the reordered line, got $($r.Exit): $($r.Out)"
+        $r = Invoke-Smoke $d 'copilot'
+        Assert ($r.Exit -eq 1 -and $r.Out -match 'LEG copilot hook-count FAIL - the log records no loaded repo hooks') "expected exit 1 with hook-count FAIL for a failed load, got $($r.Exit): $($r.Out)"
+    } finally {
+        Remove-Item -LiteralPath $c.Dir -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $d.Dir -Recurse -Force -ErrorAction SilentlyContinue
+    }
 }
 
 It 'passes the fake Copilot host and names hook-count when the loaded count differs from hooks.json + settings.json' {
