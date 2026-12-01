@@ -751,6 +751,49 @@ It '0.95.0 ledger contains every released digest of the renamed security-review 
     Assert-TaggedDigestCompleteness $observations (Get-LedgerDigestMap $ledger)
 }
 
+# An update removes a file the product stopped shipping only when the ledger names it. Walk every release from v0.76.0 (49
+# tags, three ls-tree calls each, under ten seconds; the same floor the old Boy Scout line case above uses).
+# A path a release shipped, absent from today's dist, and neither in the ledger nor on the kept list below is left in every
+# existing install without anyone having decided so.
+$keptOnPurpose = @{
+    'LICENSES/ai-tech-lead-MIT.txt' = 'dropped in 0.96.0 and left in installs on purpose: an existing licence copy is consumer-owned and deleting it needs new deletion authority (commit 573aa91c, "Rejected: deleting existing licence copies")'
+    'scripts/install.sh' = 'the bash installer of 0.82.0 and older: an installer is run from the product and never copied into a team''s repository (an install made today holds no scripts/install.ps1 either), so no install holds it and there is nothing to remove'
+}
+
+It 'every path a release shipped and the product no longer ships is retired in the ledger or kept on purpose' {
+    $ledger = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes((Join-Path $repoRoot 'src/core/framework-retirements.json'))).TrimStart([char]0xFEFF) | ConvertFrom-Json
+    $named = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
+    foreach ($entry in @($ledger.retirements)) { [void]$named.Add([string]$entry.path) }
+    # The special keys that name a path outside retirements[]: the retired Copilot instructions file.
+    foreach ($key in 'retired-copilot-instructions') { if ($null -ne $ledger.$key -and $ledger.$key.path) { [void]$named.Add([string]$ledger.$key.path) } }
+    Assert ($named.Count -gt 0) 'the ledger names no path'
+
+    $tagResult = Invoke-GitBytes @('tag', '--list', 'v*')
+    Assert ($tagResult.Exit -eq 0) "could not examine release tags: $($tagResult.Error)"
+    $tags = @([Text.Encoding]::UTF8.GetString($tagResult.Bytes) -split "`r?`n" | Where-Object { $_ -match '^v(\d+\.\d+\.\d+)$' -and [version]$Matches[1] -ge [version]'0.76.0' } |
+        Sort-Object { [version]$_.Substring(1) })
+    # A checkout without tags has shown nothing; say so rather than pass.
+    Assert ($tags.Count -ge 48 -and $tags[0] -ceq 'v0.76.0') "could not examine: release tags from v0.76.0 are missing (found $($tags.Count), expected at least 48); fetch tags before running"
+
+    $problems = @()
+    foreach ($stack in 'dotnet', 'angular', 'monorepo') {
+        $last = @{}   # path -> newest tag that shipped it
+        foreach ($tag in $tags) {
+            $tree = Invoke-GitBytes @('ls-tree', '-r', '--name-only', $tag, '--', "dist/$stack")
+            Assert ($tree.Exit -eq 0) "could not enumerate $tag dist/$stack`: $($tree.Error)"
+            $listing = @([Text.Encoding]::UTF8.GetString($tree.Bytes) -split "`r?`n" | Where-Object { $_.Length -gt 0 })
+            Assert ($listing.Count -gt 0) "could not examine: $tag has no dist/$stack tree"
+            foreach ($line in $listing) { $last[$line.Substring("dist/$stack/".Length)] = $tag }
+        }
+        foreach ($path in ($last.Keys | Sort-Object)) {
+            if (Test-Path -LiteralPath (Join-Path $repoRoot "dist/$stack/$path") -PathType Leaf) { continue }
+            if ($named.Contains($path) -or $keptOnPurpose.ContainsKey($path)) { continue }
+            $problems += "dist/$stack/$path (last shipped in $($last[$path]))"
+        }
+    }
+    Assert ($problems.Count -eq 0) ("shipped, no longer shipped, and neither retired in the ledger nor kept on purpose: " + ($problems -join '; '))
+}
+
 It 'raw Git capture preserves binary bytes and nonzero stderr' {
     $objects = Join-Path ([IO.Path]::GetTempPath()) ('b215-objects-' + [guid]::NewGuid().ToString('N'))
     $blobPath = Join-Path ([IO.Path]::GetTempPath()) ('b215-binary-' + [guid]::NewGuid().ToString('N') + '.bin')
