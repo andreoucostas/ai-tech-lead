@@ -178,6 +178,11 @@ $approvalOpen = '^\W*(?:(?:yes|ok|okay|go ahead|proceed|looks good|approved|lgtm
 $approvalRest = '\b(?:and|then|now|please|sure|thanks|go ahead|proceed|continue|carry on|do\s+(?:it|that|this)|(?:implement|apply|execute|build|start)\s+(?:it|that|this|the\s+plan|the\s+changes|as\s+planned))\b'
 if ($lc -match $approvalOpen -and (($lc -replace $approvalOpen, '') -replace $approvalRest, ' ') -notmatch '\w') { $intent = '' }
 
+# A change asked for in plain words ("Change X so that ...", "Address ORD-812 ...") matches no workflow above. It is
+# still a change to code, so it gets the plan gate (and no workflow rails) when the request opens with a change verb.
+$changeOpen = "^\W*(?:(?:hi|hey|hello)\b[^,.!?\n]{0,40}[,.!]\W*)?(?:(?:$politeOpener)\W+)*(make|change|update|modify|remove|delete|migrate|wire|integrate|introduce|address|convert|replace|move|switch|upgrade|port)\b"
+if ([string]::IsNullOrEmpty($intent) -and $routeEligible -and $lc -match $changeOpen) { $intent = 'change' }
+
 # Security overlay fires IN ADDITION to any workflow intent -- it is not an
 # exclusive intent, so a security-relevant feature still gets the feature rails.
 # @stack:sensitive-regex
@@ -193,7 +198,7 @@ if (-not [string]::IsNullOrEmpty($intent)) {
     $parts.Add($railsExecutionSafety)
     $parts.Add('')
 
-    if ($intent -in @('fix','feature','refactor','test')) {
+    if ($intent -in @('fix','feature','refactor','test','change')) {
         $parts.Add($railsPlanGate)
     }
 

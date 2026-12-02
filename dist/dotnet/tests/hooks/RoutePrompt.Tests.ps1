@@ -402,4 +402,39 @@ It 'session-start.ps1 Copilot initialPrompt -> its rails after the preload, queu
     } finally { Remove-Item -LiteralPath $fixture.Dir -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
+# --- A change asked for in plain words gets the `change` intent: plan gate, no workflow rails ---
+function Get-RouteContext { param($Surface, $Prompt)
+    if ($Surface -eq 'Claude') { return (Invoke-Hook $rpPs (New-ClaudePrompt $Prompt)).Out }
+    $o = (Invoke-Hook $rpPs (New-CopilotPrompt $Prompt)).Out
+    if ([string]::IsNullOrWhiteSpace($o)) { return '' }
+    return ($o | ConvertFrom-Json).additionalContext
+}
+It 'route-prompt.ps1 both surfaces -> a plain-worded multi-file change routes as change with the plan gate and no workflow rails' {
+    foreach ($prompt in 'Change PricingClient, ShippingClient and TaxClient so they are async, and update their callers.', 'Address ORD-812: orders over the limit are accepted.') {
+        foreach ($surface in 'Claude', 'Copilot') {
+            $ctx = Get-RouteContext $surface $prompt
+            Assert ($ctx -match 'Routed intent: `change`') "$surface '$prompt': change intent header missing"
+            Assert ($ctx -match 'Plan gate' -and $ctx -match 'ASK FIRST') "$surface '$prompt': plan gate missing"
+            Assert ($ctx -notmatch 'Diagnose root cause first' -and $ctx -notmatch 'Design check first' -and $ctx -notmatch 'green baseline') "$surface '$prompt': fix/feature/refactor rails present"
+        }
+    }
+}
+It 'route-prompt.ps1 both surfaces -> a polite plain-worded change routes the same' {
+    foreach ($surface in 'Claude', 'Copilot') {
+        $ctx = Get-RouteContext $surface 'Could you update the retry count in PaymentsClient to 5'
+        Assert ($ctx -match 'Routed intent: `change`' -and $ctx -match 'Plan gate') "$surface polite form not routed as change"
+    }
+}
+It 'route-prompt.ps1 both surfaces -> questions, approvals and requests that already route are not turned into change' {
+    foreach ($surface in 'Claude', 'Copilot') {
+        foreach ($silent in 'What does the build do?', 'yes, go ahead', 'Should we move this to another project?') {
+            Assert ((Get-RouteContext $surface $silent) -notmatch 'Routed intent') "$surface '$silent' was routed"
+        }
+        foreach ($case in @(@('Refactor the order classes', 'refactor'), @('Add an endpoint for refunds', 'feature'), @('Fix the crash on startup', 'fix'))) {
+            $ctx = Get-RouteContext $surface $case[0]
+            Assert ($ctx -match ('Routed intent: `' + $case[1] + '`') -and $ctx -notmatch 'Routed intent: `change`') "$surface '$($case[0])' no longer routes as $($case[1])"
+        }
+    }
+}
+
 exit (Write-TestSummary 'RoutePrompt.Tests (surface shapes)')
