@@ -125,6 +125,12 @@ function New-EvalRepo([string]$Path, [ValidateSet('dotnet','dotnet-notest','angu
         $env:DOTNET_NOLOGO = '1'
         try {
             $output = dotnet new sln -n Orders -o $Path 2>&1 | Out-String
+            # B-590: with .NET SDK 10 as the newest SDK, `dotnet new sln` writes Orders.slnx; the fixture is Orders.sln, so ask for that format.
+            $slnx = Join-Path $Path 'Orders.slnx'
+            if ($LASTEXITCODE -eq 0 -and -not (Test-Path -LiteralPath $solution -PathType Leaf) -and (Test-Path -LiteralPath $slnx -PathType Leaf)) {
+                Remove-Item -LiteralPath $slnx -Force
+                $output = dotnet new sln -n Orders -o $Path --format sln 2>&1 | Out-String
+            }
             if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $solution -PathType Leaf)) { throw "${Stack}: dotnet new sln failed (exit $LASTEXITCODE):`n$output" }
             $projects = @(Get-ChildItem -LiteralPath (Join-Path $Path 'src'), (Join-Path $Path 'tests') -Recurse -File -Filter '*.csproj' | ForEach-Object { $_.FullName })
             [Array]::Sort($projects, [StringComparer]::Ordinal)
