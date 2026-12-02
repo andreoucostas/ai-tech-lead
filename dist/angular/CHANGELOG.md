@@ -19,6 +19,8 @@
 - Claude Code 2.1.332 is now the oldest version the framework supports; the documents said 2.1.141. Run `claude --version`, and update Claude Code if it is older. `docs/enforcement-surfaces.md` (Supported hosts) and the README state the new floor.
 - A change you ask for in plain words now gets the plan-first reminder, like a feature or a fix. A request that opens with change, update, make, modify, remove, delete, migrate, wire, integrate, introduce, replace, move, switch, upgrade, port or convert, or that opens "Address" a ticket, used to match no workflow, so the agent could change files before any plan; now it asks or plans first, and a change it can name as one line is still made directly. The reminder adds no workflow checklist for these requests. Two costs: an answer of yours that opens with one of those verbs gets the reminder again, and so does a non-code request that opens with one.
 
+- On GitHub Copilot, the agent now asks for the go-ahead in its reply, under the plan, and you answer by typing "go ahead" or "go ahead, with review". Before, it asked through the question dialog, and the dialog could open with no plan shown. Claude Code keeps its question dialog.
+
 ## 0.99.2 — 2026-11-28
 
 **What you must do**

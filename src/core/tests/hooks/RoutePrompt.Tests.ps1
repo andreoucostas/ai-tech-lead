@@ -79,6 +79,14 @@ It 'route-prompt.ps1 both surfaces -> plan gate lets only a change you can name 
     Assert ($k.Out -match 'name the one line you will change') 'Claude plan gate lacks the one-line clause'
 }
 
+It 'route-prompt.ps1 both surfaces -> plan gate tells Copilot to ask for the go-ahead in the reply text, not the question tool' {
+    $c = Invoke-Hook $rpPs (New-CopilotPrompt 'refactor the three order classes')
+    $o = $c.Out | ConvertFrom-Json
+    Assert ($o.additionalContext -match 'On Copilot, ask for the go-ahead in your reply''s text under the plan, not through the question tool\. Then WAIT') 'Copilot plan gate lacks the text go-ahead sentence'
+    $k = Invoke-Hook $rpPs (New-ClaudePrompt 'refactor the three order classes')
+    Assert ($k.Out -match 'On Copilot, ask for the go-ahead in your reply''s text under the plan, not through the question tool\. Then WAIT') 'Claude plan gate lacks the text go-ahead sentence'
+}
+
 # --- Security overlay reaches the Copilot shape ---
 It 'route-prompt.ps1 Copilot event -> security overlay for payment prompt' {
     $r = Invoke-Hook $rpPs (New-CopilotPrompt 'implement payment processing')

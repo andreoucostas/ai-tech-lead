@@ -158,8 +158,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 17794,
-          "tok": 4448
+          "chars": 17986,
+          "tok": 4496
         },
         {
           "path": "AGENTS.md",
@@ -175,8 +175,8 @@
       "static.copilot": [
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 17794,
-          "tok": 4448
+          "chars": 17986,
+          "tok": 4496
         },
         {
           "path": "AGENTS.md",
@@ -276,18 +276,18 @@
         },
         {
           "path": "fixture/route-prompt/intent/feature",
-          "chars": 2984,
-          "tok": 746
+          "chars": 3085,
+          "tok": 771
         },
         {
           "path": "fixture/route-prompt/intent/fix",
-          "chars": 2723,
-          "tok": 681
+          "chars": 2824,
+          "tok": 706
         },
         {
           "path": "fixture/route-prompt/intent/refactor",
-          "chars": 2881,
-          "tok": 720
+          "chars": 2982,
+          "tok": 746
         },
         {
           "path": "fixture/route-prompt/intent/review",
@@ -296,8 +296,8 @@
         },
         {
           "path": "fixture/route-prompt/intent/test",
-          "chars": 2387,
-          "tok": 597
+          "chars": 2488,
+          "tok": 622
         },
         {
           "path": "fixture/route-prompt/security-only",
@@ -306,8 +306,8 @@
         },
         {
           "path": "fixture/route-prompt/worst/fix-security",
-          "chars": 4076,
-          "tok": 1019
+          "chars": 4177,
+          "tok": 1044
         }
       ],
       "ondemand-info": [
@@ -592,8 +592,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 16930,
-          "tok": 4232
+          "chars": 17122,
+          "tok": 4280
         },
         {
           "path": "AGENTS.md",
@@ -609,8 +609,8 @@
       "static.copilot": [
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 16930,
-          "tok": 4232
+          "chars": 17122,
+          "tok": 4280
         },
         {
           "path": "AGENTS.md",
@@ -710,18 +710,18 @@
         },
         {
           "path": "fixture/route-prompt/intent/feature",
-          "chars": 3017,
-          "tok": 754
+          "chars": 3118,
+          "tok": 780
         },
         {
           "path": "fixture/route-prompt/intent/fix",
-          "chars": 2723,
-          "tok": 681
+          "chars": 2824,
+          "tok": 706
         },
         {
           "path": "fixture/route-prompt/intent/refactor",
-          "chars": 2888,
-          "tok": 722
+          "chars": 2989,
+          "tok": 747
         },
         {
           "path": "fixture/route-prompt/intent/review",
@@ -730,8 +730,8 @@
         },
         {
           "path": "fixture/route-prompt/intent/test",
-          "chars": 2387,
-          "tok": 597
+          "chars": 2488,
+          "tok": 622
         },
         {
           "path": "fixture/route-prompt/security-only",
@@ -740,8 +740,8 @@
         },
         {
           "path": "fixture/route-prompt/worst/fix-security",
-          "chars": 3879,
-          "tok": 970
+          "chars": 3980,
+          "tok": 995
         }
       ],
       "ondemand-info": [
@@ -1026,8 +1026,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 18535,
-          "tok": 4634
+          "chars": 18727,
+          "tok": 4682
         },
         {
           "path": "AGENTS.md",
@@ -1043,8 +1043,8 @@
       "static.copilot": [
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 18535,
-          "tok": 4634
+          "chars": 18727,
+          "tok": 4682
         },
         {
           "path": "AGENTS.md",
@@ -1144,18 +1144,18 @@
         },
         {
           "path": "fixture/route-prompt/intent/feature",
-          "chars": 3047,
-          "tok": 762
+          "chars": 3148,
+          "tok": 787
         },
         {
           "path": "fixture/route-prompt/intent/fix",
-          "chars": 2723,
-          "tok": 681
+          "chars": 2824,
+          "tok": 706
         },
         {
           "path": "fixture/route-prompt/intent/refactor",
-          "chars": 2888,
-          "tok": 722
+          "chars": 2989,
+          "tok": 747
         },
         {
           "path": "fixture/route-prompt/intent/review",
@@ -1164,8 +1164,8 @@
         },
         {
           "path": "fixture/route-prompt/intent/test",
-          "chars": 2387,
-          "tok": 597
+          "chars": 2488,
+          "tok": 622
         },
         {
           "path": "fixture/route-prompt/security-only",
@@ -1174,8 +1174,8 @@
         },
         {
           "path": "fixture/route-prompt/worst/fix-security",
-          "chars": 4491,
-          "tok": 1123
+          "chars": 4592,
+          "tok": 1148
         }
       ],
       "ondemand-info": [
@@ -1329,30 +1329,30 @@
   },
   "derived": {
     "dotnet": {
-      "static.claude.chars": 37201,
-      "static.claude.tok": 9300,
-      "static.copilot.chars": 25127,
-      "static.copilot.tok": 6282,
-      "prompt.max.chars": 4076,
-      "prompt.max.tok": 1019
+      "static.claude.chars": 37393,
+      "static.claude.tok": 9348,
+      "static.copilot.chars": 25319,
+      "static.copilot.tok": 6330,
+      "prompt.max.chars": 4177,
+      "prompt.max.tok": 1044
     },
     "angular": {
-      "static.claude.chars": 34617,
-      "static.claude.tok": 8654,
-      "static.copilot.chars": 25017,
-      "static.copilot.tok": 6254,
-      "prompt.max.chars": 3879,
-      "prompt.max.tok": 970
+      "static.claude.chars": 34809,
+      "static.claude.tok": 8702,
+      "static.copilot.chars": 25209,
+      "static.copilot.tok": 6302,
+      "prompt.max.chars": 3980,
+      "prompt.max.tok": 995
     },
     "monorepo": {
-      "static.claude.chars": 40846,
-      "static.claude.tok": 10212,
-      "static.copilot.chars": 27914,
-      "static.copilot.tok": 6978,
-      "prompt.max.chars": 4491,
-      "prompt.max.tok": 1123
+      "static.claude.chars": 41038,
+      "static.claude.tok": 10260,
+      "static.copilot.chars": 28106,
+      "static.copilot.tok": 7026,
+      "prompt.max.chars": 4592,
+      "prompt.max.tok": 1148
     },
-    "monorepo-claude-ratio-permille": 1098
+    "monorepo-claude-ratio-permille": 1097
   },
   "_notes": [
     "Claude frontmatter is a stable over-approximation of harness injection.",
