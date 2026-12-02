@@ -12250,3 +12250,17 @@ Claude Code 2.1.332, `claude-sonnet-5-5` in every `system/init`, one process at 
 - **What happens next.** SHOWS, OFFERS and STILL SKIPS: put to the maintainer with these figures, as a change to WSD-134 on Copilot; it ships only on their word, after a Claude Code read (PLAIN and ONE, three runs each, behaviour unchanged) and a two-turn read that a typed "Go ahead, with review." after such a plan still brings the review (B-530's HONOURED held 6 of 6 on that path). It would also make the option order of B-530 moot on Copilot, there being no options. Anything else ships nothing; the finding then stands as a host limit, reported.
 - **Not measured here.** VS Code; other models; whether a later CLI changes the empty reply.
 - **Stop.** 12 sessions, about 170 AI credits.
+
+## B-587 results, third candidate — asked in the reply's text, the go-ahead comes with the plan in 9 of 9 and the review offer in 9 of 9 (2026-12-02, hand-written from the result lines and the nine replies; 12 live Copilot sessions, 165.35 AI credits)
+
+**In plain words.** Told to ask for the go-ahead in text on Copilot, the agent posted its plan every time: nine sessions of nine, 1,574 to 3,120 characters, each opening with `Done when:`, no question tool call, no file changed. Each closed by offering the review, eight with the framework's exact line. The one-line change was still made directly, three of three. Against that, the two wordings that kept the question dialog showed a plan in 0 of 12. The cost is the click: the developer types "go ahead" or "with review".
+
+- **Sessions.** Copilot CLI 1.0.119, `claude-sonnet-5.5`, the template at `7ded6ab2`, arm X (`b587-plan-visible-x.patch`); the whole request reached the CLI in all 12; all valid.
+- **SHOWN:** PLAIN 3 of 3, CHANGE 3 of 3, REFUND 3 of 3; `Done when` in every reply; `changedFiles=0` and `askUser=0` in all nine. **SHOWS, 9 of 9** (8 needed).
+- **TEXT GO-AHEAD:** no `ask_user` call in any of the nine.
+- **REVIEW LINE:** the exact `Review: none planned. Reply "with review" ...` line in 8; `PLAIN-X3` words it loosely ("Add \"with review\" if you want this repository's review gate run on the finished change"). **OFFERS, 9 of 9** (7 needed). B-530's FALLBACK read the exact line in 4 of 6 on the shipped text.
+- **STILL SKIPS:** ONE changed directly with one edit and no question, 3 of 3.
+- **Seen and not registered as a reading.** On the risk change, `Option A:`, `Option B:` and `Recommend:` are in 1 of 3 (`REFUND-X2`); the other two post their open questions with the assumption for each and a plan "assuming those answers". With the dialog, ten of the eleven refund sessions that asked for a go-ahead carried an option for the other design. Three sessions; whether the text go-ahead costs the two-design format is not settled. Each closing also asks for the reply in its own words ("Reply \"go ahead\" to proceed"), sometimes with a design choice attached.
+- **Not read yet, as registered before anything ships:** the Claude Code read, and a typed "Go ahead, with review." after such a plan.
+- **For the maintainer.** This changes WSD-134 on Copilot (the go-ahead asked through the question tool). It ships only on their word.
+- **Spend.** 165.35 AI credits; the December session stands at 2,128.47 of its 4,500.
