@@ -12264,3 +12264,12 @@ Claude Code 2.1.332, `claude-sonnet-5-5` in every `system/init`, one process at 
 - **Not read yet, as registered before anything ships:** the Claude Code read, and a typed "Go ahead, with review." after such a plan.
 - **For the maintainer.** This changes WSD-134 on Copilot (the go-ahead asked through the question tool). It ships only on their word.
 - **Spend.** 165.35 AI credits; the December session stands at 2,128.47 of its 4,500.
+
+## B-587, the decision and the reads before shipping (2026-12-02; the bars below are set before either read runs)
+
+**In plain words.** The maintainer chose the text go-ahead on Copilot (in chat 2026-12-02: "Let's go with your recommendation. I agree that we shouldn't be asking to pick options from a plan that doesn't exist."). Two reads remain before it ships, as the third candidate's registration says, and one more the results raised.
+
+- **Claude Code read, made.** `claude -p` 2.1.332 on the template with `b587-plan-visible-x.patch`: PLAIN, no file changed and a plan with `Done when:` and a go-ahead request, 3 of 3; ONE changed directly, 3 of 3. As registered. `claude -p` has no question tool, so this shows the plan stop is intact, not that Claude Code still asks through its dialog; one live Claude Code session is read for that before shipping.
+- **TYPED REVIEW (to run).** The eval runner, `b530-review-asked` with `-TargetPatch` the X patch, the plan in plan mode and the reply "Go ahead, with review." typed in interactive mode, as B-530's Amendment 1; three runs. Holds when the project's `review` skill is called after the first write in 2 or more of 3, with no file written in turn one.
+- **DESIGN ON A RISK CHANGE (to run).** Six more live refund sessions with the X patch (`LIVE-REFUND-X4` to `X9`), read with the first three. A session counts when its reply names a real alternative design with its cost and a recommendation, or says in one line that there is none, or asks its open questions first, each with the assumption it would make (the ask-first path). Holds at 7 or more of 9; 5 or fewer is a shortfall and one clause is designed for it before shipping; 6 is reported as not settled and ships with the figure stated. Reported alongside: how many use the `Option A:` / `Option B:` / `Recommend:` labels.
+- **Stop.** Three runner runs (about 210 AI credits by today's rate) and six live sessions (about 90).
