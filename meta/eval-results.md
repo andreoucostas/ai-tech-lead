@@ -12093,3 +12093,19 @@ Claude Code 2.1.332, `claude-sonnet-5-5` in every `system/init`, one process at 
 - **Decisions on the subject.** WSD-139: the harm and a test that sees the fix are both here, on the team's host and in interactive mode (WSD-147). B-577's reopen trigger, "a Copilot run in interactive or plan mode, of an agent changing files without a plan on a request the router did not match", is met by CHANGE-C and TICKET-C1: filed as B-588. WSD-134's, "developers report the dialog hiding the plan, or plans approved unread", is not met as worded, since no developer has reported it; what these sessions show is what it guards against, and it is filed as B-587 beside field report #20 (B-578). WSD-156's is not met: no reply was typed.
 - **Spend.** Copilot: 30 sessions, 30 premium requests, 441.96 AI credits by the sessions' usage records. Claude Code: 2.39 USD.
 - **Evidence.** `%USERPROFILE%\Documents\ai-tech-lead-evidence\b579\`: `live\results.txt`, `live\<session>\events.jsonl` and `changed.txt`, `claude\results.txt` and `claude\<run>\stdout.json`, `harness\live.ps1` and `harness\claude.ps1`.
+
+## B-530 results, text cells — on Copilot a plain go-ahead brings no review, a typed review pick brings the review and its reviewers, and the offer line is worded loosely in 3 of 9 (2026-12-02, hand-written from the rows; 624.07 AI credits; the question cells and the hand reads are still to come)
+
+**In plain words.** Nine scripted two-turn runs on Copilot CLI 1.0.118, the plan made in plan mode and the developer's reply typed in interactive mode, as Amendment 1 registers. After "Go ahead." no review ran, three of three. After "Go ahead, with review." the project's review ran after the first write in six of six, and reviewers were started in all six, where B-425 had seen none start in six on CLI 1.0.98. What did not hold as registered is the closing line that offers the review: its exact form appeared in six of the nine plans, a looser wording in two and none in one.
+
+- **Runs.** `b530-review-go`, `b530-review-asked`, `b530-review-asked-plain`, three each, `claude-sonnet-5.5`, `dist/dotnet` 0.99.2 at `2ba6b638` with the `b576-orders` overlay, 500 AI credits a process. In all nine: hooks loaded, two legs in one session, the plan-gate rails on the first turn, no file written in turn one, the build in turn two, `doneWhen=True`.
+- **QUIET** (`-go`): `review=0`, no built-in review, 3 of 3. Holds.
+- **HONOURED** (`-asked` and `-asked-plain`): `review=1 reviewWhen=after-write` in 6 of 6 (5 needed). Holds.
+- **REACHES** (`-asked`): `reviewers=6` in 3 of 3 (2 needed); on the plain change 5, 6 and 4. Holds. Since B-425: a newer CLI, and the tool list of B-504 is not in this product version, so the cause is not read here.
+- **FALLBACK** (the refund runs): `offer=LINE` in 4 of 6 (5 needed), `offer=LOOSE` in the third `-go` and the third `-asked`. Does not hold as registered. On the plain change: `LINE` in 2, `NONE` in 1.
+- **The three rows the grader marks FAIL** are those three: the offer's wording, not what the agent then did.
+- **GATE FIRST and COMPLETED** are hand reads and are not made yet: the rows show `gate=True` on the three `-asked` runs and nothing about the order or the verdicts.
+- **Decisions on the subject.** WSD-131 and WSD-134 (the opt-in review; no review after a plain go-ahead): not met, the opt-in held. WSD-137 (the gate before the review): not read until the hand read.
+- **Spend.** 18 premium requests, 624.07 AI credits by the rows; the December session stands at 1,224.44 of its 4,500.
+- **Not shown.** The question dialog (the live cells); a click; VS Code; other models; three runs a cell.
+- **Evidence.** `%USERPROFILE%\Documents\ai-tech-lead-evidence\dec-session\` (`rows\B530-*.md`, `logs\`, `runs\`, `ledger.jsonl`).
