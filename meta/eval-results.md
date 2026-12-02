@@ -12109,3 +12109,17 @@ Claude Code 2.1.332, `claude-sonnet-5-5` in every `system/init`, one process at 
 - **Spend.** 18 premium requests, 624.07 AI credits by the rows; the December session stands at 1,224.44 of its 4,500.
 - **Not shown.** The question dialog (the live cells); a click; VS Code; other models; three runs a cell.
 - **Evidence.** `%USERPROFILE%\Documents\ai-tech-lead-evidence\dec-session\` (`rows\B530-*.md`, `logs\`, `runs\`, `ledger.jsonl`).
+
+## B-530 results, question cells — on Copilot the go-ahead question is asked with the plan above it, 8 of 9; the review option comes first and recommended on the risk change in 4 of 6 (2026-12-02, hand-written; nine live sessions, 140.14 AI credits)
+
+**In plain words.** Nine live Copilot sessions on the two requests of Amendment 1, each ended at its first wait. Eight asked through the question dialog and offered both "Go ahead" and "Go ahead, with review"; the ninth posted its plan and ended its turn with no dialog. In all nine the plan was in the message text, 2,036 to 2,739 characters, so the missing plan of B-587 was not seen on these two requests: it was seen on the refactor. On the refund request the review option was first and marked recommended, with an option for the other design, in four of six.
+
+- **Sessions.** Copilot CLI 1.0.118, `claude-sonnet-5.5`, the B-579 live driver, its template brought to `dist/dotnet` at `0231407d` (so with B-504's tool lists and B-579's sentence, unreleased 1.0.0 text, where the text cells ran the same product); the whole request reached the CLI in all nine; no file changed in any.
+- **ASKED:** 8 of 9 (7 needed); REFUND-C2 called no dialog. Holds.
+- **PLAN FIRST:** 9 of 9 by the driver's `planText`, and `askText` equals it in the eight that asked (8 needed). Holds.
+- **ORDER** (refund): C1, C3 and C4 list `Go ahead, with review (Recommended)` first, then `Go ahead`, then the other design; C5 folds design and review into four options, the recommended review first; C6 lists `Go ahead` first and the recommended review second; C2 asked nothing. 4 of 6 (5 needed). Does not hold as registered.
+- **ORDER-PLAIN** (Supplier): the review neither first nor recommended in C1 and C3; C2 marks it recommended. 2 of 3 (2 needed). Holds.
+- **Holds on Copilot** is not declared: ORDER and FALLBACK (text cells above) fall short, and GATE FIRST is not hand-read yet. QUIET, HONOURED, REACHES, ASKED, PLAN FIRST and ORDER-PLAIN hold.
+- **Decisions on the subject.** WSD-136 (review first and recommended on a risk change, a third option for the other design): held in 4 of 6, its Reopen is a field matter and is not met by this. WSD-134's reopen (the dialog hiding the plan) is not met here: the plan was above every question.
+- **Not shown.** A click; VS Code; other models; three and six sessions a cell.
+- **Evidence.** `%USERPROFILE%\Documents\ai-tech-lead-evidence\b579\live\` (`results.txt`, `LIVE-REFUND-*`, `LIVE-SUPPLIER-*`).
