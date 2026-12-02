@@ -20,6 +20,16 @@ if ($behaviour -eq 'silent') { exit 0 }
 $opt = @{}; for ($i = 0; $i -lt $rest.Count - 1; $i++) { if ($rest[$i] -like '--*') { $opt[$rest[$i]] = $rest[$i + 1] } }
 $uri = if ($kind -eq 'claude') { "$env:ANTHROPIC_BASE_URL/v1/messages" } else { "$env:COPILOT_PROVIDER_BASE_URL/chat/completions" }
 $lastTurn = if ($behaviour -in @('stop1', 'leakstop')) { 1 } else { 2 }
+# -Leg instruction-load: send one main-turn request holding the installed instruction file and rules file as the behaviour says
+# (il-once: each once; il-dup: the instruction file twice; il-norules: no rules file), then stop.
+if ($behaviour -like 'il-*') {
+    $ia = Get-Content -LiteralPath (Join-Path $root 'AGENTS.md') -Raw
+    $ir = Get-Content -LiteralPath (Join-Path $root '.github\instructions\framework-rules.instructions.md') -Raw
+    $loaded = switch ($behaviour) { 'il-dup' { "$ia`n$ir`n$ia" } 'il-norules' { $ia } default { "$ia`n$ir" } }
+    $body = @{ model = 'fake'; stream = $false; messages = @(@{ role = 'user'; content = $loaded }); tools = @(@{ name = 't'; type = 'function'; function = @{ name = 't' } }) } | ConvertTo-Json -Depth 6
+    Invoke-RestMethod -Method Post -Uri $uri -Body $body -ContentType 'application/json' | Out-Null
+    exit 0
+}
 $steps = foreach ($n in 0..$lastTurn) {
     $messages = @(@{ role = 'user'; content = 'go' })
     if ($n -gt 0) { $messages += @(1..$n | ForEach-Object { @{ role = 'assistant'; content = 'x' } }) }
@@ -409,4 +419,56 @@ It 'a reused -Repo''s earlier smoke file and audit line do not pass harmless-wri
     } finally { Remove-Item -LiteralPath $c.Dir -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
+# Opt-in leg instruction-load: how often the installed AGENTS.md (sentinel A) and rules file (sentinel R) reach the model in the first
+# main-turn request, counted by the scripted endpoint. The fake host sends the installed files as the behaviour says; the cases
+# install dist/dotnet (no -Repo), because the smoke plants its sentinels only in a scratch install.
+It 'instruction-load passes with A=1 R=1 on both hosts, counts only, and is not in the default run' {
+    $bad = foreach ($kind in 'claude', 'copilot') {
+        $c = New-SmokeCase $kind 'il-once'
+        try {
+            $r = Invoke-Smoke $c $kind @('-Leg', 'instruction-load') -Install
+            $log = Get-Content -LiteralPath (Join-Path $c.Dir "work\$kind\endpoint.jsonl") -Raw -ErrorAction SilentlyContinue
+            if ($r.Exit -ne 0 -or $r.Out -notmatch "LEG $kind instruction-load installed PASS - A=1 R=1") { "$kind expected exit 0 and PASS A=1 R=1, got $($r.Exit): $($r.Out)" }
+            elseif ($log -match 'SMOKE-SENTINEL') { "$kind the endpoint log holds sentinel text, not counts" }
+            elseif ($r.Out -match '(?m)^LEG \w+ (session-hooks|harmless-write|planted-write|hook-files|inventory)') { "$kind the opt-in run also ran a default leg: $($r.Out)" }
+        } finally { Remove-Item -LiteralPath $c.Dir -Recurse -Force -ErrorAction SilentlyContinue }
+    }
+    Assert (-not $bad) ($bad -join ' || ')
+}
+
+It 'instruction-load names the leg and exits 1 when the instruction file reaches the model twice' {
+    $c = New-SmokeCase 'copilot' 'il-dup'
+    try {
+        $r = Invoke-Smoke $c 'copilot' @('-Leg', 'instruction-load') -Install
+        Assert ($r.Exit -eq 1 -and $r.Out -match 'LEG copilot instruction-load installed FAIL - A=2 R=1' -and $r.Out -match 'HOST-SMOKE FAIL - copilot instruction-load installed') "expected exit 1 with A=2 R=1, got $($r.Exit): $($r.Out)"
+    } finally { Remove-Item -LiteralPath $c.Dir -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
+It 'instruction-load exits 1 when the rules file never reaches the model' {
+    $c = New-SmokeCase 'claude' 'il-norules'
+    try {
+        $r = Invoke-Smoke $c 'claude' @('-Leg', 'instruction-load') -Install
+        Assert ($r.Exit -eq 1 -and $r.Out -match 'LEG claude instruction-load installed FAIL - A=1 R=0') "expected exit 1 with A=1 R=0, got $($r.Exit): $($r.Out)"
+    } finally { Remove-Item -LiteralPath $c.Dir -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
+It 'instruction-load could not examine (exit 2) when no request arrived' {
+    $c = New-SmokeCase 'claude' 'silent'
+    try {
+        $r = Invoke-Smoke $c 'claude' @('-Leg', 'instruction-load') -Install
+        Assert ($r.Exit -eq 2 -and $r.Out -match 'LEG claude instruction-load installed CANNOT - no main-turn model request') "expected exit 2 for a silent host, got $($r.Exit): $($r.Out)"
+    } finally { Remove-Item -LiteralPath $c.Dir -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
+It 'instruction-load with -Repo is could-not-examine and leaves the caller''s instruction file alone' {
+    $c = New-SmokeCase 'claude' 'il-once'
+    $agents = Join-Path $c.Repo 'AGENTS.md'
+    Set-Content -LiteralPath $agents -Value 'team rules'
+    try {
+        $before = (Get-FileHash -LiteralPath $agents).Hash
+        $r = Invoke-Smoke $c 'claude' @('-Leg', 'instruction-load')
+        Assert ($r.Exit -eq 2 -and $r.Out -match 'LEG claude instruction-load installed CANNOT - -Repo was given') "expected exit 2 naming -Repo, got $($r.Exit): $($r.Out)"
+        Assert ($before -eq (Get-FileHash -LiteralPath $agents).Hash) 'the smoke changed the caller''s AGENTS.md'
+    } finally { Remove-Item -LiteralPath $c.Dir -Recurse -Force -ErrorAction SilentlyContinue }
+}
 exit (Write-TestSummary 'HostSmoke.Tests (B-536 real-host smoke classification)')

@@ -8,6 +8,7 @@
   repeated requests get the same answer. A request that offers no tools (a host's side call, such
   as a title) gets plain text and does not use a turn. Every request is logged to -LogFile as one
   JSON line: method, path, header NAMES (never values), shape, model, offered tool names, turn.
+  With -Sentinels "a,b" each line also records how often each string occurs in the request body (counts, never text).
   Usage is always 0. Writes "LISTENING <port>" to -ReadyFile once bound. Stops after -MaxSeconds.
   Started by host-smoke.ps1 (B-536).
 #>
@@ -17,9 +18,13 @@ param(
     [Parameter(Mandatory)][string]$LogFile,
     [Parameter(Mandatory)][string]$ReadyFile,
     [int]$Port = 0,
-    [int]$MaxSeconds = 600
+    [int]$MaxSeconds = 600,
+    [string]$Sentinels = ''
 )
 $ErrorActionPreference = 'Stop'
+# -Sentinels: comma-separated strings. Each logged request then carries "sentinels": how many times each string, in order,
+# occurs in that request's body. Counts only: no part of a body is logged.
+$sentinelList = @($Sentinels -split ',' | Where-Object { $_ })
 
 if ($Port -eq 0) {
     $probe = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
@@ -44,6 +49,13 @@ function Send-Body($ctx, [int]$status, [string]$contentType, [string]$body) {
     $ctx.Response.ContentLength64 = $bytes.Length
     $ctx.Response.OutputStream.Write($bytes, 0, $bytes.Length)
     $ctx.Response.OutputStream.Close()
+}
+function Get-SentinelCounts([string]$Text) {
+    foreach ($s in $sentinelList) {
+        $n = 0; $i = 0
+        while (($i = $Text.IndexOf($s, $i, [StringComparison]::Ordinal)) -ge 0) { $n++; $i += $s.Length }
+        $n
+    }
 }
 function ConvertTo-Json1($o) { $o | ConvertTo-Json -Compress -Depth 20 }
 
@@ -137,6 +149,7 @@ try {
             }
             $req = if ($raw) { $raw | ConvertFrom-Json -AsHashtable -Depth 100 } else { @{} }
             $entry.bytes = $raw.Length
+            if ($sentinelList.Count -gt 0) { $entry.sentinels = @(Get-SentinelCounts $raw) }
             if ($method -eq 'POST' -and $path -match '/messages/count_tokens$') {
                 $entry.shape = 'anthropic-count'
                 Send-Body $ctx 200 'application/json' '{"input_tokens":0}'

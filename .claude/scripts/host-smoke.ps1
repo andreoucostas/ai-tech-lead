@@ -16,6 +16,12 @@
     hook-files      Copilot ran the session-start hook of .github/hooks/hooks.json and the one of .claude/settings.json,
                     each once: two marker hooks the smoke adds to its own scratch repository (never a -Repo), each
                     appending a line to its own file outside the repository
+  Opt-in, never in the default run (on today's Copilot layout it is known to FAIL): -Leg instruction-load runs only
+  this leg, on a scratch install (a -Repo is never edited, so it is CANNOT there):
+    instruction-load  one sentinel line is planted in the installed AGENTS.md (A) and one in
+                    .github/instructions/framework-rules.instructions.md (R); one scripted text turn is played; the local
+                    endpoint counts each sentinel in the first main-turn request (counts only, no body is written anywhere).
+                    PASS A=1 R=1; FAIL when either is 0 or 2 or more; CANNOT when no such request arrived
   Every host launch drops inherited CLAUDE*/ANTHROPIC*/COPILOT*/GITHUB_TOKEN/GH_TOKEN/OTEL* variables
   and points the host's model endpoint at the local listener with a dummy key; a run whose recorded
   cost is not 0, or whose host sent no request to the listener, is "could not examine".
@@ -33,6 +39,7 @@ param(
     [ValidateSet('dotnet', 'angular', 'monorepo')][string]$Dist = 'dotnet',
     [string]$Repo,
     [string]$WorkRoot,
+    [ValidateSet('instruction-load')][string]$Leg,
     [int]$TimeoutSeconds = 240
 )
 $ErrorActionPreference = 'Stop'
@@ -78,13 +85,15 @@ function Invoke-HostProcess([string]$File, [string[]]$Arguments, [hashtable]$Env
     [pscustomobject]@{ Exit = $p.ExitCode; TimedOut = $false }
 }
 
-function Start-Endpoint([string]$Dir, [object[]]$Turns) {
+function Start-Endpoint([string]$Dir, [object[]]$Turns, [string[]]$Sentinels = @()) {
     $script = Join-Path $Dir 'script.json'
     [IO.File]::WriteAllText($script, (@{ turns = $Turns } | ConvertTo-Json -Depth 10), $utf8)
     $ready = Join-Path $Dir 'ready.txt'
-    $proc = Start-Process -FilePath $pwshExe -PassThru -WindowStyle Hidden -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass',
+    $epArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass',
         '-File', "`"$endpoint`"", '-ScriptFile', "`"$script`"", '-LogFile', "`"$(Join-Path $Dir 'endpoint.jsonl')`"",
         '-ReadyFile', "`"$ready`"", '-MaxSeconds', [string]($TimeoutSeconds + 60))
+    if ($Sentinels.Count -gt 0) { $epArgs += @('-Sentinels', "`"$($Sentinels -join ',')`"") }
+    $proc = Start-Process -FilePath $pwshExe -PassThru -WindowStyle Hidden -ArgumentList $epArgs
     $clock = [Diagnostics.Stopwatch]::StartNew()
     while (-not (Test-Path -LiteralPath $ready) -and $clock.Elapsed.TotalSeconds -lt 20 -and -not $proc.HasExited) { Start-Sleep -Milliseconds 100 }
     if (-not (Test-Path -LiteralPath $ready)) { try { $proc.Kill() } catch { }; return $null }
@@ -350,6 +359,51 @@ function Invoke-CopilotLegs([string]$Root, [string]$Dir, [string]$RunId) {
     else { Add-Leg 'copilot' 'inventory' 'FAIL' "skill list names $($names.Count) skills, without map-warehouse" }
 }
 
+# Opt-in leg (-Leg instruction-load): how often the installed instruction file (sentinel A) and rules file (sentinel R)
+# reach the model in the host's first main-turn request. The host's own program, the same local endpoint, one scripted text
+# turn; the endpoint counts the two sentinels per request and logs the counts only. The verdict names the cell, "installed":
+# the dist as the shipped installer lays it out.
+function Invoke-InstructionLoad([string]$HostName, [string]$Root, [string]$Dir) {
+    $leg = 'instruction-load installed'
+    if ($script:sentinels.Reason) { Add-Leg $HostName $leg 'CANNOT' $script:sentinels.Reason; return }
+    $ep = Start-Endpoint $Dir @(@{ text = 'Smoke done.' }) @($script:sentinels.A, $script:sentinels.R)
+    if (-not $ep) { Add-Leg $HostName $leg 'CANNOT' 'the local endpoint did not start'; return }
+    $out = Join-Path $Dir 'stdout.jsonl'
+    $base = "http://127.0.0.1:$($ep.Port)"
+    if ($HostName -eq 'claude') {
+        $envs = @{ ANTHROPIC_BASE_URL = $base; ANTHROPIC_API_KEY = 'dummy-local-test'; CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC = '1'
+            DISABLE_TELEMETRY = '1'; DISABLE_ERROR_REPORTING = '1'; DISABLE_AUTOUPDATER = '1'; CLAUDE_CONFIG_DIR = (Join-Path $Dir 'config') }
+        New-Item -ItemType Directory -Force -Path $envs.CLAUDE_CONFIG_DIR | Out-Null
+        $file = $ClaudeCmd
+        $hostArgs = @('-p', 'Run the scripted host smoke.', '--output-format', 'stream-json', '--verbose', '--setting-sources', 'project,local')
+    } else {
+        $envs = @{ COPILOT_OFFLINE = 'true'; COPILOT_HOME = (Join-Path $Dir 'home'); COPILOT_PROVIDER_BASE_URL = "$base/v1"; COPILOT_PROVIDER_TYPE = 'openai'
+            COPILOT_PROVIDER_API_KEY = 'dummy-local-test'; COPILOT_MODEL = 'scripted-model'; COPILOT_PROVIDER_MAX_PROMPT_TOKENS = '100000'
+            COPILOT_PROVIDER_MAX_OUTPUT_TOKENS = '4000'; GITHUB_COPILOT_PROMPT_MODE_REPO_HOOKS = 'true' }
+        New-Item -ItemType Directory -Force -Path $envs.COPILOT_HOME | Out-Null
+        $file = $CopilotCmd
+        $hostArgs = @('-p', 'Run the scripted host smoke.', '-C', $Root, '--allow-all-tools', '--no-ask-user', '--sync-session=off', '--no-color', '--output-format', 'json')
+    }
+    $run = $null
+    try { $run = Invoke-HostProcess $file $hostArgs $envs $Root $out (Join-Path $Dir 'stderr.txt') }
+    finally { try { $ep.Process.Kill() } catch { } }
+    if ($run.TimedOut) { Add-Leg $HostName $leg 'CANNOT' "the host did not finish within $TimeoutSeconds s"; return }
+    $log = @(Read-JsonLines (Join-Path $Dir 'endpoint.jsonl'))
+    $main = @($log | Where-Object { $_.shape -in @('anthropic', 'chat') -and $null -ne $_.turn -and $_.turn -ge 0 } | Sort-Object { [int]$_.seq } | Select-Object -First 1)
+    if ($main.Count -eq 0) { Add-Leg $HostName $leg 'CANNOT' "no main-turn model request reached the local endpoint (host exit $($run.Exit); $($log.Count) requests)"; return }
+    $counts = @($main[0].sentinels)
+    if ($counts.Count -ne 2) { Add-Leg $HostName $leg 'CANNOT' 'the endpoint recorded no sentinel counts for the first main-turn request'; return }
+    $a = [int]$counts[0]; $r = [int]$counts[1]
+    $ver = ''
+    if ($HostName -eq 'copilot') {
+        $v = [regex]::Match("$(Get-Content -LiteralPath $out -Raw -ErrorAction SilentlyContinue)", '"copilotVersion"\s*:\s*"([^"]+)"').Groups[1].Value
+        $ver = "; Copilot CLI $(if ($v) { $v } else { 'version not recorded' })"
+    }
+    $detail = "A=$a R=$r (AGENTS.md and the framework rules file, counted in the first main-turn request$ver)"
+    if ($a -eq 1 -and $r -eq 1) { Add-Leg $HostName $leg 'PASS' $detail }
+    else { Add-Leg $HostName $leg 'FAIL' "$detail; each must reach the model exactly once" }
+}
+
 # Setup: anything that throws here is the script failing to set up, never a host fault, so it ends as
 # "could not examine" (exit 2), not as the uncaught-error exit 1 that reads as a host misbehaving.
 try {
@@ -358,6 +412,7 @@ New-Item -ItemType Directory -Force -Path $WorkRoot | Out-Null
 # Unique per run, so a reused -Repo's earlier smoke files and audit lines cannot stand in for this run's.
 $runId = [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N').Substring(0, 6)
 if ($Repo -and -not (Test-Path -LiteralPath $Repo -PathType Container)) { Write-Done 2 "HOST-SMOKE CANNOT_EXAMINE - the repository $Repo is not a directory" }
+$sentinels = [pscustomobject]@{ Reason = "-Repo was given and the smoke never edits a caller's repository, so it planted no sentinels" }
 $markers = [pscustomobject]@{ Reason = "-Repo was given and the smoke never edits a caller's repository, so it placed no marker hooks" }
 if (-not $Repo) {
     $Repo = Join-Path $WorkRoot 'repo'
@@ -371,7 +426,14 @@ if (-not $Repo) {
     [IO.File]::WriteAllLines((Join-Path $WorkRoot 'install.txt'), [string[]]@($installOut | ForEach-Object { [string]$_ }), $utf8)
     if ($installExit -ne 0) { Write-Done 2 "HOST-SMOKE CANNOT_EXAMINE - the dist/$Dist installer exited $installExit (see $WorkRoot\install.txt)" }
     # Only the scratch repository the smoke made itself is edited, and only when a Copilot leg will read the markers.
-    if ('copilot' -in $Hosts) {
+    if ($Leg) {
+        try {
+            $sentinels = [pscustomobject]@{ Reason = $null; A = 'SMOKE-SENTINEL-A-' + [guid]::NewGuid().ToString('N').Substring(0, 12); R = 'SMOKE-SENTINEL-R-' + [guid]::NewGuid().ToString('N').Substring(0, 12) }
+            [IO.File]::AppendAllText((Join-Path $Repo 'AGENTS.md'), "`n$($sentinels.A)`n", $utf8)
+            [IO.File]::AppendAllText((Join-Path $Repo '.github\instructions\framework-rules.instructions.md'), "`n$($sentinels.R)`n", $utf8)
+        } catch { $sentinels = [pscustomobject]@{ Reason = "could not plant the sentinels in the installed AGENTS.md and rules file: $($_.Exception.Message)" } }
+    }
+    elseif ('copilot' -in $Hosts) {
         try { $markers = Add-MarkerHooks $Repo (Join-Path $WorkRoot 'markers') }
         catch { $markers = [pscustomobject]@{ Reason = "could not read or rewrite .github/hooks/hooks.json or .claude/settings.json: $($_.Exception.Message)" } }
     }
@@ -391,7 +453,8 @@ foreach ($h in $Hosts) {
         $dir = Join-Path $WorkRoot $h
         if (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir -Recurse -Force }
         New-Item -ItemType Directory -Force -Path $dir | Out-Null
-        if ($h -eq 'claude') { Invoke-ClaudeLegs $Repo $dir $runId } else { Invoke-CopilotLegs $Repo $dir $runId }
+        if ($Leg) { Invoke-InstructionLoad $h $Repo $dir }
+        elseif ($h -eq 'claude') { Invoke-ClaudeLegs $Repo $dir $runId } else { Invoke-CopilotLegs $Repo $dir $runId }
     } catch { Add-Leg $h 'run' 'CANNOT' "the smoke could not complete for this host: $($_.Exception.Message)" }
 }
 
