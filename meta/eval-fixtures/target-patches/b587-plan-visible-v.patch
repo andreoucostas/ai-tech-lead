@@ -1,0 +1,13 @@
+diff --git a/.claude/hooks/route-prompt.ps1 b/.claude/hooks/route-prompt.ps1
+index 4370f62..7b3ab1c 100644
+--- a/.claude/hooks/route-prompt.ps1
++++ b/.claude/hooks/route-prompt.ps1
+@@ -113,7 +113,7 @@ If this prompt does NOT actually touch a sensitive surface, say so and skip this
+ 
+ $railsPlanGate = @'
+ ## Plan gate (ask -> plan -> confirm)
+-Before writing code: if the request leaves a material gap, ASK FIRST — at most five tech-lead questions (who consumes this and what breaks for them; what fails and how you'd know in production; rollback; data that moves or changes shape; blast radius against the hazard list), each with the assumption you'd otherwise make — and post the plan only after the answers. Otherwise post the plan now (files to change, order of operations, how you'll verify), each assumption with the file, command or query that verified it or marked unverified. Do not guess past a material ambiguity to seem helpful. Then WAIT for the developer's explicit go-ahead before editing code. Skip the wait only for a trivial, unambiguous change (typo, one-liner): say that you're skipping it and why, and name the one line you will change; if you cannot name one line, it is not trivial.
++Before writing code: if the request leaves a material gap, ASK FIRST — at most five tech-lead questions (who consumes this and what breaks for them; what fails and how you'd know in production; rollback; data that moves or changes shape; blast radius against the hazard list), each with the assumption you'd otherwise make — and post the plan only after the answers. Otherwise post the plan now (files to change, order of operations, how you'll verify), each assumption with the file, command or query that verified it or marked unverified. Do not guess past a material ambiguity to seem helpful. The developer reads only your reply's text, never your reasoning: write the plan there, opening with `Done when:`, before any go-ahead question; a question about a plan they cannot see asks about nothing. Then WAIT for the developer's explicit go-ahead before editing code. Skip the wait only for a trivial, unambiguous change (typo, one-liner): say that you're skipping it and why, and name the one line you will change; if you cannot name one line, it is not trivial.
+ '@
+ 
+ $railsExecutionSafety = @'
