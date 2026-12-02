@@ -19,7 +19,7 @@ matrix below does not certify another row. After a host update, run the doctor a
 
 | Host | Required | Last checked |
 |---|---|---|
-| Claude Code | **2.1.141 or newer**, for its PowerShell tool and hook-shell settings; from 2.1.295 a write guard whose script is missing or times out also refuses the write | 2.1.312, 2026-11-21 |
+| Claude Code | **2.1.332 or newer**, the oldest version the instruction-file layout was measured on (it also has the PowerShell tool and hook-shell settings); from 2.1.295 a write guard whose script is missing or times out also refuses the write | 2.1.312, 2026-11-21 |
 | Copilot CLI | **1.0.72 or newer**: the vendor documents the end-of-turn event the Boy Scout nudge uses from 1.0.72, and 1.0.68 dropped post-write output. Repository hooks run only in a folder you have trusted | 1.0.98, 2026-11-14 |
 | VS Code, Copilot harness | **1.146.0 or newer**: 1.144.1 ran no repository hook in a folder VS Code trusts (see the next section); 1.145 was not checked | 1.146.0, 2026-11-14 |
 | VS Code, Local harness | None. Its hooks are a Preview and none of their controls is verified on a current version, so treat it as instruction-only; its repository hooks also wait for folder trust. VS Code removes this harness in February 2027 | not checked on a current version |
