@@ -12228,3 +12228,25 @@ Claude Code 2.1.332, `claude-sonnet-5-5` in every `system/init`, one process at 
 - **Consequence, as registered.** "Holds on Copilot" is not declared. A Copilot wording for the option order gets its own registration; B-530 stays open on ORDER alone.
 - **Decisions on the subject.** WSD-136 (review first and recommended on a risk change): not held on Copilot, 5 of 12; its Reopen is a field matter ("reviews on changes that did not need one") and is not met by this.
 - **Spend.** 96.13 AI credits; the December session stands at 1,842.34 of its 4,500.
+
+## B-587 results, second candidate — asked to carry the plan in the question, the agent writes one line and says the plan is above: shown in 0 of 6 (2026-12-02, hand-written from the result lines and the six questions; 9 live Copilot sessions, 120.78 AI credits)
+
+**In plain words.** Told that a go-ahead question with no plan text above it must carry the plan, Copilot still called the question tool with an empty reply, six times of six. The questions are one sentence, 104 to 219 characters, and each says the plan is above: "Plan posted above (async + CancellationToken for the three quote clients, `GetQuote` renamed to `GetQuoteAsync`). Proceed?" The agent appears to count what it thought as posted. The one-line change was still made directly, three of three.
+
+- **Sessions.** Copilot CLI 1.0.119, `claude-sonnet-5.5`, the template at `7ded6ab2`, arm W (`b587-plan-visible-w.patch`); the whole request reached the CLI in all nine; all valid.
+- **PLAIN and CHANGE:** no file changed and `askUser=1` in all six; message text 0, 0, 0 and 61, 67, 66 characters; no `Done when` in any question. A plan shown in **0 of 6. DOES NOT SHOW.** ONE: changed directly, 3 of 3.
+- **Ships:** nothing.
+- **What two failures say.** Wording that asks this model on this host to write the plan before or inside the question tool call is not followed (0 of 12 over two wordings), and the agent does not know the plan is missing. The two baseline sessions today that ended their turn on a plan with no question tool did show it in full (`LIVE-CHANGE-C5`, 1,449 characters; `LIVE-REFUND-C2` of the question cells, 2,739).
+- **Spend.** 120.78 AI credits; the December session stands at 1,963.12 of its 4,500.
+
+## B-587 pre-registration, third candidate — on Copilot the go-ahead is asked in the reply's text, not through the question tool (2026-12-02; a new registration, since the second named no successor)
+
+**In plain words.** A reply that ends on the plan shows the plan; a reply that calls the question tool often shows nothing. So the candidate tells the agent, on Copilot only, to ask for the go-ahead in text under the plan and to close with the review line the framework already uses where there is no question tool. The developer then types "go ahead" or "with review" where today they click. That gives up, on Copilot, the click that WSD-134 chose; whether to ship it is the maintainer's decision, and this measures what it would buy.
+
+- **Host, launch, template, valid session.** As the second candidate's registration.
+- **Arm X** (`meta/eval-fixtures/target-patches/b587-plan-visible-x.patch`, sha256 `012e13a8dc1`). The always-loaded rules file: "Without one, close with the line" becomes "On Copilot do not use the question tool for the go-ahead, because a reply that calls it often reaches the developer with no plan text: post the plan and close with the line below. Without a question tool, close with the line". The router's plan-gate reminder, before "Then WAIT": "On Copilot, ask for the go-ahead in your reply's text under the plan, not through the question tool." PLAIN, CHANGE, REFUND (the risk change) and ONE, three sessions each.
+- **Measures, by hand from each log.** SHOWN: a `Done when:` line and the files to change in the reply's message text before the first wait. TEXT GO-AHEAD: no `ask_user` call for the go-ahead (questions asked before a plan are not counted against it). REVIEW LINE: the reply closes with the `Review: none planned. Reply "with review" ...` line or a loose form of it. On REFUND also: `Option A:`, `Option B:` and `Recommend:` present.
+- **Readings.** SHOWS: PLAIN, CHANGE and REFUND change no file and the plan is SHOWN in 8 or more of 9. OFFERS: the review line, exact or loose, in 7 or more of 9. STILL SKIPS: ONE-X changed with no wait in 2 or more of 3.
+- **What happens next.** SHOWS, OFFERS and STILL SKIPS: put to the maintainer with these figures, as a change to WSD-134 on Copilot; it ships only on their word, after a Claude Code read (PLAIN and ONE, three runs each, behaviour unchanged) and a two-turn read that a typed "Go ahead, with review." after such a plan still brings the review (B-530's HONOURED held 6 of 6 on that path). It would also make the option order of B-530 moot on Copilot, there being no options. Anything else ships nothing; the finding then stands as a host limit, reported.
+- **Not measured here.** VS Code; other models; whether a later CLI changes the empty reply.
+- **Stop.** 12 sessions, about 170 AI credits.
