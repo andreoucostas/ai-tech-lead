@@ -11,7 +11,7 @@
 > preserved legacy changelogs: [`meta/changelogs/legacy-dotnet.md`](meta/changelogs/legacy-dotnet.md)
 > and [`meta/changelogs/legacy-angular.md`](meta/changelogs/legacy-angular.md).
 
-## 0.99.3 — Unreleased
+## 1.0.0 — Unreleased
 
 - **The plan may be skipped only for a change the agent can name as one line (B-579; guarded).** The rules file (section 2) and the router's plan-gate reminder (`route-prompt.ps1`) said to skip the plan for "a trivial, unambiguous change (typo, one-liner)"; in live Copilot CLI sessions the agent changed five files on a three-class refactor with no plan and called it small (skipped in 5 of 6 sessions). Both now add "name the one line you will change; if you cannot name one line, it is not trivial" (wording B, `meta/eval-fixtures/target-patches/b579-trivial-b.patch`). Measured (`meta/eval-results.md`, "B-579 results"): Copilot stopped for a go-ahead in 5 of the 6 sessions that carried the sentence (3 of 3 with wording B alone, 2 of 3 with B plus a clause that is not shipped) and still made a real one-line change directly, 3 of 3; Claude Code stopped with a plan 3 of 3 and made the one-line change directly 3 of 3. Known limit, seen in every Copilot session that stopped: the go-ahead question can arrive without the plan shown. `RoutePrompt.Tests.ps1` pins the clause on both surfaces. The consumer changelog line that said to ask for the plan by name is replaced.
 
