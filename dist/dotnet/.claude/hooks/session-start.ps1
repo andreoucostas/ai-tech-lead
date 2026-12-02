@@ -190,7 +190,8 @@ if (Test-Path -LiteralPath (Get-RepoPath 'CLAUDE.md')) {
 # › Agentic Workflow) remain the canonical
 # file-based routing definition. Hook firing and consumption are capability-specific; current VS Code
 # session-hook lifecycles are unverified. The full intent->workflow vocabulary lives in section 1.
-if (Test-Path -LiteralPath (Get-RepoPath 'CLAUDE.md')) {
+# Gated on the file it cites, not on CLAUDE.md: a repository whose Claude Code stub is absent still gets the reminder.
+if (Test-Path -LiteralPath (Get-RepoPath '.github/instructions/framework-rules.instructions.md')) {
     Write-Output '- **Workflow routing:** when a prompt clearly matches a workflow and the developer did not type a `/command`, self-classify and apply that workflow''s rails from the framework rules (`.github/instructions/framework-rules.instructions.md` › Agentic Workflow), section 1. State which workflow you concluded.'
 }
 

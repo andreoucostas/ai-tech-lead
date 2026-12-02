@@ -146,6 +146,7 @@ function New-FullRoot {
     $files = [ordered]@{
         'AGENTS.md' = "# Fixture`nBOOTSTRAP_PENDING`n"
         'CLAUDE.md' = "@AGENTS.md`n@.github/instructions/framework-rules.instructions.md`n"
+        '.github/instructions/framework-rules.instructions.md' = "# Verification Rules`n"
         'framework-ownership.json' = '{"paths":[{"path":"scripts/x.ps1","ownership":"framework-owned/overwritten"}]}'
         'tests/run.ps1' = "'x'`n"
         '.claude/framework-version.json' = '{"version":"9.9.9"}'

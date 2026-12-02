@@ -5,7 +5,7 @@
 #     that keeps the framework honest about its own invariants;
 #   - a consumer repo (invoked by docs-sync-check) — the same invariants hold after install.
 # Checks: version-stamp sync (AGENTS.md header == framework-version.json == CHANGELOG head),
-# instruction layout (CLAUDE.md is the stub importing AGENTS.md and the framework rules), UTF-8
+# instruction layout (CLAUDE.md, or .claude/rules/framework.md, imports AGENTS.md and the framework rules), UTF-8
 # BOM on framework .ps1 files, required PowerShell hook set, PS syntax of framework scripts, and
 # skills-directory policy.
 $ErrorActionPreference = 'Stop'
@@ -101,8 +101,27 @@ function Test-ImportLine($Lines, [string[]]$Import) {
     return [bool](@($Lines) | Where-Object { $Import -ccontains $_.Trim() } | Select-Object -First 1)
 }
 $layoutHelp = 'Move the project instructions into AGENTS.md and make CLAUDE.md the two-import stub (docs/upgrade-checklist.md).'
+# The retired mirror always opened with this banner; prose about generated files is the consumer's.
+function Test-AgentsFile($ag) {
+    $firstLine = @($ag | Where-Object { $_.Trim() -ne '' } | Select-Object -First 1)
+    if ($firstLine.Count -eq 1 -and $firstLine[0].TrimStart([char]0xFEFF).StartsWith('<!-- GENERATED FILE', [StringComparison]::Ordinal)) {
+        Fail "AGENTS.md still carries the retired generated-mirror banner. If it is the old mirror: $layoutHelp If you wrote this file, delete that first line."
+    } elseif (-not ($ag -ccontains '## Boy Scout Rule')) {
+        Fail "AGENTS.md is missing section '## Boy Scout Rule'."
+    } else { OK 'AGENTS.md is the project instruction file.' }
+}
+# The bridge, when present, is the other route: two import lines, compared after dropping a final CR (a CRLF checkout).
+$bridgeDelivers = $false
+if (Test-Path -LiteralPath (Get-RepoPath '.claude/rules/framework.md') -PathType Leaf) {
+    $bridgeLines = @(Get-Content -LiteralPath (Get-RepoPath '.claude/rules/framework.md') | ForEach-Object { $_.TrimEnd("`r") })
+    $bridgeDelivers = ($bridgeLines -ccontains '@../../AGENTS.md') -and ($bridgeLines -ccontains '@../../.github/instructions/framework-rules.instructions.md')
+}
 if (-not (Test-Path -LiteralPath (Get-RepoPath 'AGENTS.md') -PathType Leaf)) {
     Fail "AGENTS.md is missing. $layoutHelp"
+} elseif ($bridgeDelivers) {
+    # Claude Code reaches both files through .claude/rules/framework.md, so a CLAUDE.md is not needed for them.
+    OK '.claude/rules/framework.md imports AGENTS.md and the framework rules.'
+    Test-AgentsFile @(Get-Content -LiteralPath (Get-RepoPath 'AGENTS.md'))
 } elseif (-not (Test-Path -LiteralPath (Get-RepoPath 'CLAUDE.md') -PathType Leaf)) {
     Fail 'CLAUDE.md is missing - Claude Code needs it to import AGENTS.md and the framework rules.'
 } else {
@@ -116,13 +135,7 @@ if (-not (Test-Path -LiteralPath (Get-RepoPath 'AGENTS.md') -PathType Leaf)) {
     if (-not (Test-ImportLine $cl '@.github/instructions/framework-rules.instructions.md')) {
         Fail 'CLAUDE.md does not import .github/instructions/framework-rules.instructions.md - Claude Code would run without the framework rules.'
     } else { OK 'CLAUDE.md imports the framework rules.' }
-    # The retired mirror always opened with this banner; prose about generated files is the consumer's.
-    $firstLine = @($ag | Where-Object { $_.Trim() -ne '' } | Select-Object -First 1)
-    if ($firstLine.Count -eq 1 -and $firstLine[0].TrimStart([char]0xFEFF).StartsWith('<!-- GENERATED FILE', [StringComparison]::Ordinal)) {
-        Fail "AGENTS.md still carries the retired generated-mirror banner. If it is the old mirror: $layoutHelp If you wrote this file, delete that first line."
-    } elseif (-not ($ag -ccontains '## Boy Scout Rule')) {
-        Fail "AGENTS.md is missing section '## Boy Scout Rule'."
-    } else { OK 'AGENTS.md is the project instruction file.' }
+    Test-AgentsFile $ag
 }
 
 # --- 4. Framework .ps1 files carry a UTF-8 BOM (byte stability of shipped scripts) -------------

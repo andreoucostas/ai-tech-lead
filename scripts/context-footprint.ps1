@@ -149,9 +149,12 @@ function Invoke-HookFixture(
     if ($Hook -eq 'session-start') {
         [IO.File]::WriteAllText(
             (Join-Path $work 'CLAUDE.md'),
-            '# Fixture' + $lf + 'BOOTSTRAP_PENDING' + $lf,
+            '# Fixture' + $lf + 'BOOTSTRAP_PENDING' + $lf + '@.github/instructions/framework-rules.instructions.md' + $lf,
             $utf8
         )
+        # The workflow-routing reminder is gated on the carrier file it cites, so the fixture holds one, and CLAUDE.md imports it so that no migration pointer joins the measured preload.
+        [void][IO.Directory]::CreateDirectory((Join-Path $work '.github/instructions'))
+        [IO.File]::WriteAllText((Join-Path $work '.github/instructions/framework-rules.instructions.md'), '# Fixture' + $lf, $utf8)
         [IO.File]::WriteAllText(
             (Join-Path $work 'SECURITY_FINDINGS.md'),
             '| ID | Severity | Status | Found | Due |' + $lf +

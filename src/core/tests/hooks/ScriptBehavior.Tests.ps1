@@ -179,6 +179,29 @@ It 'template-checks names each instruction-layout defect and accepts CRLF' {
     }
 }
 
+$bridgeText = "@../../AGENTS.md`n@../../.github/instructions/framework-rules.instructions.md`n"
+It 'template-checks passes with the bridge and no CLAUDE.md, also as CRLF' {
+    foreach ($crlf in @($false, $true)) {
+        $root = TemplateFixture
+        try {
+            Remove-Item -LiteralPath (Join-Path $root CLAUDE.md) -Force
+            Put (Join-Path $root '.claude/rules/framework.md') $(if ($crlf) { $bridgeText -replace "`n", "`r`n" } else { $bridgeText })
+            $result = RunArg (Join-Path $root scripts/template-checks.ps1)
+            Assert ($result.Exit -eq 0) "crlf=$crlf bridge without CLAUDE.md should pass: $($result.Out)"
+        } finally { Remove-Item -Recurse -Force $root }
+    }
+}
+It 'template-checks still fails with neither a CLAUDE.md nor a complete bridge' {
+    $root = TemplateFixture
+    try {
+        Remove-Item -LiteralPath (Join-Path $root CLAUDE.md) -Force
+        Put (Join-Path $root '.claude/rules/framework.md') "@../../AGENTS.md`n"
+        $result = RunArg (Join-Path $root scripts/template-checks.ps1)
+        Assert ($result.Exit -eq 3) "exit=$($result.Exit): $($result.Out)"
+        Assert ($result.Out.Contains('CLAUDE.md is missing')) "finding absent: $($result.Out)"
+    } finally { Remove-Item -Recurse -Force $root }
+}
+
 It 'template-checks in a consumer repository checks only the scripts the ownership manifest lists' {
     $root = TemplateFixture
     try {

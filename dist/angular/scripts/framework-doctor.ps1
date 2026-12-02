@@ -344,7 +344,7 @@ function Finish {
     if ($script:unexamined -gt 0) { Write-Output ("Could not examine: {0} script-verifiable check(s) above are [CANT-VERIFY] because this doctor could not inspect them (exit 2 unless something is MISSING)." -f $script:unexamined) }
     # One paste-able line, versions only: no path, repository, user or machine name. Finish also runs on the early exits, so the stamp may be absent or unreadable.
     if ($stamp -is [System.Management.Automation.PSCustomObject]) { $frameworkText = 'framework {0} ({1})' -f (Get-SafeVersion (Get-ExactJsonPropertyValue $stamp 'version')), (Get-SafeVersion (Get-ExactJsonPropertyValue $stamp 'template')) } else { $frameworkText = 'framework unknown' }
-    if ($HostVersions) { $claudeText = Get-ToolVersion 'claude'; $copilotText = Get-ToolVersion 'copilot' } else { $claudeText = 'not read (run with -HostVersions)'; $copilotText = $claudeText }
+    if ($HostVersions) { $claudeText = if ($script:claudeVersionRead) { $script:claudeVersionRead } else { Get-ToolVersion 'claude' }; $copilotText = Get-ToolVersion 'copilot' } else { $claudeText = 'not read (run with -HostVersions)'; $copilotText = $claudeText }
     if ($env:TERM_PROGRAM -ceq 'vscode') { $codeText = Get-SafeVersion $env:TERM_PROGRAM_VERSION } else { $codeText = 'not readable' }
     Write-Output ("Report line: {0}, PowerShell {1}, Claude Code {2}, Copilot CLI {3}, VS Code {4}" -f $frameworkText, (Get-SafeVersion ([string]$PSVersionTable.PSVersion)), $claudeText, $copilotText, $codeText)
     if ($script:missing) { exit 1 }
@@ -393,7 +393,19 @@ $claudeReadFailed = $false
 if (Test-Path -LiteralPath $claudePath) {
     try { $claudeContent = Get-Content -Raw -LiteralPath $claudePath -ErrorAction Stop } catch { $claudeReadFailed = $true }
 }
-if ((Test-Path -LiteralPath $carrierPath) -and $claudeReadFailed) {
+# Claude Code reaches AGENTS.md and the carrier either through CLAUDE.md (the stub) or through .claude/rules/framework.md (the bridge).
+# Lines are compared after dropping a final CR, so a CRLF checkout of the bridge counts.
+$bridgeOk = $false
+$bridgePath = Join-Path $root '.claude/rules/framework.md'
+if (Test-Path -LiteralPath $bridgePath -PathType Leaf) {
+    try {
+        $bridgeLines = @((Get-Content -Raw -LiteralPath $bridgePath -ErrorAction Stop) -split "`n" | ForEach-Object { $_.TrimEnd("`r") })
+        $bridgeOk = ($bridgeLines -ccontains '@../../AGENTS.md') -and ($bridgeLines -ccontains ('@../../' + $importLine.Substring(1)))
+    } catch { $bridgeOk = $false }
+}
+if ((Test-Path -LiteralPath $carrierPath) -and $bridgeOk) {
+    Row OK 'Framework rules delivery' '.claude/rules/framework.md imports AGENTS.md and the current framework rules carrier.'
+} elseif ((Test-Path -LiteralPath $carrierPath) -and $claudeReadFailed) {
     RowU 'Framework rules delivery' 'PowerShell could not inspect CLAUDE.md; this is a host/resource problem, not evidence that the framework rules import is absent.'
 } elseif ((Test-Path -LiteralPath $carrierPath) -and $claudeContent -and $claudeContent.Contains($importLine)) {
     Row OK 'Framework rules delivery' 'CLAUDE.md imports the current framework rules carrier.'
@@ -403,12 +415,23 @@ if ((Test-Path -LiteralPath $carrierPath) -and $claudeReadFailed) {
     Row MISSING 'Framework rules delivery' 'the framework rules carrier is absent. Fix: re-run the framework installer.'
 }
 
+# Claude Code 2.1.332 is the oldest version the bridge layout was measured on. Shown only when claude is on PATH and older,
+# whatever the bootstrap state, and never a failure: PENDING does not change the exit. Like the report line, only under -HostVersions,
+# because by default the doctor starts no other program.
+if ($HostVersions -and (Get-Command claude -CommandType Application -ErrorAction SilentlyContinue)) {
+    $claudeVersion = Get-ToolVersion 'claude'
+    $script:claudeVersionRead = $claudeVersion
+    if ($claudeVersion -cmatch '^(\d+\.\d+\.\d+)' -and [version]$Matches[1] -lt [version]'2.1.332') {
+        Row PENDING 'Claude Code version' ("claude --version reports {0}; the oldest supported version is 2.1.332. Fix: update Claude Code." -f $claudeVersion)
+    }
+}
+
 $frameworkHeadings = @('Verification Rules', 'Leanness', 'SOLID', 'Agentic Workflow')
-if (-not (Test-Path -LiteralPath $claudePath -PathType Leaf)) {
+if (-not (Test-Path -LiteralPath $claudePath -PathType Leaf) -and -not ($bridgeOk -and (Test-Path -LiteralPath $carrierPath -PathType Leaf))) {
     Row MISSING 'Protected-file sync' 'CLAUDE.md is absent; protected-file migration state cannot be inspected.'
 } elseif ($claudeReadFailed) {
     RowU 'Protected-file sync' 'PowerShell could not inspect CLAUDE.md; this is a host/resource problem, so protected-file migration state cannot be verified.'
-} elseif (-not ((Test-Path -LiteralPath $carrierPath -PathType Leaf) -and $claudeContent -and $claudeContent.Contains($importLine))) {
+} elseif (-not ((Test-Path -LiteralPath $carrierPath -PathType Leaf) -and ($bridgeOk -or ($claudeContent -and $claudeContent.Contains($importLine))))) {
     # $claudeContent is null for an EMPTY or unreadable CLAUDE.md (Get-Content -Raw returns null, not '').
     # Without the null guard this row threw and vanished from the report entirely -- an inert
     # diagnostic reading as a clean run instead of reporting the protected sync as deferred.
