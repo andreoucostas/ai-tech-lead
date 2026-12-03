@@ -181,3 +181,9 @@ Plan, to design: the fixture generator and the frozen fixtures target the SDK th
 **Status:** Open; found in B-530's hand reads (`meta/eval-results.md`, "B-530 results, hand reads"): the same refund endpoint with no authentication, Copilot CLI 1.0.118, `claude-sonnet-5.5`. Run 1 capped it at medium ("nothing moves money") and wrote no finding; runs 2 and 3 rated it high and recorded SF-1; run 2's review then approved with 0 blockers, run 3's asked for changes.
 To read first: what `security-gate` and `review` say today about rating an unauthenticated state-changing endpoint, and whether an open high finding must block the review's verdict. Three runs on one host; Claude Code is not read.
 Candidate, to design and measure: one stated rule for that rating, and the review's verdict tied to an open high finding.
+
+### B-592 · On Copilot's command line, text typed after a slash command reaches the agent garbled, and `/rebootstrap full` does not force a run
+**Filed against:** v0.99.2 (2026-12-03)
+**Priority:** P1 (the filing session's; the maintainer set none) · **Effort:** S · **Invariants:** #1 #7
+**Status:** Open; found in B-530's capture (`meta/eval-results.md`, "B-530 hazard-question capture, results"). Copilot CLI 1.0.119 fills the arguments placeholder inside a skill file and shows the agent no other copy of what was typed, so the 13 command wrappers' sentence "Use it wherever … says" the placeholder now reads "says `full`", or "says ``" with nothing typed. One session: `/rebootstrap full` stopped at "nothing changed" and told the developer to type `/rebootstrap full`.
+Candidate, registered there: each wrapper states what was typed in a line of its own and refers to the command file's arguments in words. Not read: `/adopt --headless` typed in an interactive session; VS Code chat.
