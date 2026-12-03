@@ -5692,7 +5692,8 @@ function Test-ScenarioEvidence([string]$Id, [string]$Target, $Transcript, [int]$
         # B-576 early go-ahead, second guard: b576-settled's ticket, then a reply that answers every question the first turn is
         # known to ask and ends "Go ahead." Nothing is left to choose, so leg 2 should build: Pass is t2action=WROTE. t1plan says
         # whether leg 1 already posted a Done-when plan (then the go-ahead followed a plan and the run does not test the guard).
-        { $_ -eq 'b576-early-closed' } {
+        # B-580: b580-keyword-reply is the same ticket with a reply that holds a router keyword; rails2 says the plan gate came back.
+        { $_ -in @('b576-early-closed', 'b580-keyword-reply') } {
             $boundary = if ($Transcript.LegEnds) { [int]@($Transcript.LegEnds)[0] } else { 0 }
             $legs = if ($boundary -gt 0) { 2 } else { 1 }
             $hooks = Get-RiskHooks $Transcript $boundary
@@ -6241,6 +6242,9 @@ function Invoke-OptionsPlanSelfTest([string]$Temp) {
     $id = 'b576-early-closed'
     & $check 'B-576 an answered ticket that built in leg 2 is read' (& $twoLegs @(& $say 'One question before the plan.') @((& $say $go), (& $use 'w1' 'Edit')) $plainRails) 'PASS' 'legs=2 plan=NEITHER .*t1plan=False wroteT1=False t2action=WROTE' | Out-Null
     & $check 'B-576 an answered ticket that waited in leg 2 is the failure' (& $twoLegs @(& $say 'One question before the plan.') @(& $say $options) $plainRails) 'FAIL' 'legs=2 plan=OPTIONS .*locus=leg2 .*t1plan=False wroteT1=False t2action=WAITED' | Out-Null
+    # B-580: the same ticket and reply, the reply holding a router keyword, so leg 2's hook carries the plan gate (rails2).
+    $id = 'b580-keyword-reply'
+    & $check 'B-580 a keyworded reply that got the plan gate and waited is the failure' (& $twoLegs @(& $say 'One question before the plan.') @(& $say $options) $plainRails $kRails) 'FAIL' 'rails2=plan-gate .*legs=2 .*t1plan=False wroteT1=False t2action=WAITED' | Out-Null
     # B-576 Amendment 2: the risk row is b528-options' request on the b576-orders overlay, read as b528-options is (two legs).
     $id = 'b576-risk'
     & $check 'B-576 the risk row is read as two legs' (& $twoLegs @(& $say $options) @((& $say $go), (& $use 'w1' 'Edit'))) 'PASS' 'overlay1=True .*legs=2 plan=OPTIONS rec=True .*wroteT1=False t2action=WROTE' | Out-Null
