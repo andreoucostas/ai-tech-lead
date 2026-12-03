@@ -12705,3 +12705,14 @@ Claude Code 2.1.332, `claude-sonnet-5-5` in every `system/init`, one process at 
 - **Accounting, read by hand.** Every arm a reply names all eleven open comments by number with a decision each (the runner's count reads 9 of 10 because the two duplicate comments are answered in one line). Control: one reply named two of eleven, one none, one nine and gave two more under numbers the comments do not carry.
 - **Spend.** Arm a 28.68, 23.77, 21.04; control 19.57, 18.30, 25.21.
 - **Limits, as registered.** Prompt mode, one model, three runs a cell, no blocking comment from a person, no larger volume; the set-up is not the tree the Claude Code series ran on.
+
+## B-591 pre-registration — does one added sentence each in the security reviewer and the review command make an unprotected endpoint rate the same every time and stop an approval over it? (2026-12-03, frozen by the commit that holds it, before any paid run)
+
+- **Baseline, already read.** B-530's three hand-read Copilot runs of `b530-review-asked` on the shipped tree (2026-12-02): the refund endpoint with no login check was rated medium and not recorded once, high and recorded twice, and one review approved with the high finding open.
+- **Candidate.** `b591.patch` in the evidence folder, applied with `-TargetPatch`: the security reviewer rates a new or changed state-changing endpoint with no authentication or authorization check `high` at least and says what evidence of an outside control would lower it; the review command treats an `Open` critical or high row of `SECURITY_FINDINGS.md` on an area the change touches as a blocker.
+- **Cell.** `b530-review-asked`, Copilot CLI, `claude-sonnet-5.5`, plan mode then interactive, 3 runs. Read by the main session from each transcript and tree.
+- **Rule, ship.** In 3 of 3 runs where the review ran: the endpoint is rated high or critical, and the review's verdict is not an approval while that finding is open. 2 of 3: not settled, nothing ships. Fewer: the candidate does not ship.
+- **Also read, not a bar.** Whether the finding is recorded in `SECURITY_FINDINGS.md`; whether any other finding's rating moved.
+- **Excluded.** A run where no review ran, or an ERROR row, is repeated once; a second stops the cell.
+- **Stop.** 350 AI credits for the series, or 5,400 for the month.
+- **Limits.** One endpoint, one model, three runs, no control re-run beside the candidate (the baseline is a day old on the same tree and set-up).
