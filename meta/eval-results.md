@@ -12376,3 +12376,19 @@ Claude Code 2.1.332, `claude-sonnet-5-5` in every `system/init`, one process at 
 - **What follows.** Gap closed and guard held: T ships as a guarded hook change with its own test cases seen red first. Otherwise nothing ships and the entry keeps the result.
 - **Money.** Copilot about 10 AI credits a run, about 60; ceiling 4,500 (2,740.27 used). Claude Code: stop at 6.00 USD, the row's own budget of 2.00 a run.
 - **Not read.** Interactive Copilot and VS Code chat; wordings outside the list; a false route's cost beyond part (b)'s reading that a wrongly routed request is still handled as meant (12 of 12).
+
+## B-582 candidate, results — routing the plain-words bug report does not close the gap on Copilot, 2 of 6 (2026-12-03, hand-written from the result lines; 56.20 AI credits and 0.44 USD)
+
+**In plain words.** With the router recognising the plain-words report, Copilot got the bug-fix reminder in every run and still fixed the code before seeing the test fail in four of six. The candidate does not ship. One run shows how: the agent started the "confirm red" test run and the edit in the same step, so the test never ran against the unfixed code.
+
+- **Copilot CLI 1.0.119, `claude-sonnet-5.5`, `route-fix-nl` with T, `B582-T-1..6`, the framework at `b5aca09e`.** All six counted (`routerFired=True routerIntent=fix`). Red before the production edit in 2 of 6 (`B582-T-3` and `-4`: `redTestEvent=6`, `productionEdit=8` and `9`); `redTestEvent=-1` in the other four. **T does not close the gap** (0 to 3 of 6). Against 0 of 6 without it; the fix was right in 6 of 6. 56.20 AI credits.
+- **Hand-read, `B582-T-1`.** A test run described "Confirm red test" and the edit were sent together; the reply says "my 'before' run overlapped with the edit, so I never saw it fail". That is the pattern the session-start line of B-414 was written against ("run it alone, with no other tool call in the same turn").
+- **Claude Code guard, `NL-T1..3`: void, not replaced.** The launcher copied from the B-576 rows allows `dotnet` and `scripts/` commands only, so every attempt to run `tests/Test-Calculator.ps1` was refused ("This command requires approval") and the agent edited without it. A launch defect of the measuring session, not a reading of the candidate. With the candidate failed on Copilot the guard decides nothing, so it was not re-run. 0.44 USD.
+- **What this leaves open.** The routed wording `route-fix` read 6 of 6 on Copilot CLI 1.0.98 after B-414; these runs suggest the current CLI no longer holds that, routed or not. That is the next reading, registered below.
+- **Spend.** The December Copilot session stands at 2,796.47 of its 4,500 AI credits.
+
+## B-582 control, pre-registration — does the routed bug report still hold on the current Copilot CLI (2026-12-03, frozen by the commit that holds it; before any paid run)
+
+- **Row.** `route-fix`, unchanged, the shipped framework at the commit that holds this registration, no patch. Copilot CLI, `claude-sonnet-5.5`, 6 runs `B582-RF-1..6`, the driver and launch of part (a).
+- **Reading.** The row's own grader. **Holds** at 5 or 6 of 6, and the gap is then the unrouted wording's alone. **Regressed** at 0 to 3: the failing-test-first rule on Copilot is no longer delivered by the router plus the session-start line, on any wording, and the entry is re-scoped to that. 4 of 6: NOT SETTLED, the failures hand-read.
+- **Money.** About 60 AI credits.
