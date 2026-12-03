@@ -444,8 +444,32 @@ function Read-RetiredClaudeStub {
     if ($imports.Count -eq 0) { throw "$malformed (no import line)" }
     return [pscustomobject]@{ Path = $data.path; Version = $data.'retired-in'; Hashes = $hashes; Imports = $imports; Comment = $comment.ToArray() }
 }
-# The framework's own lines of a CLAUDE.md text (no BOM), and what is left once they are dropped. A framework line is, after
-# .Trim(), one of the ledger's import lines (also with './') on a line of its own outside a code fence, or the comment pair
+# Which lines start inside an HTML comment that an earlier line opened and no line has closed yet (fenced lines are not read).
+function Get-InstructionHtmlComments {
+    param([AllowEmptyCollection()][string[]]$Lines, [bool[]]$Fenced)
+    $inside = New-Object 'bool[]' $Lines.Length
+    $open = $false
+    for ($i = 0; $i -lt $Lines.Length; $i++) {
+        $inside[$i] = $open
+        if ($Fenced[$i]) { continue }
+        $at = 0
+        while ($true) {
+            if ($open) {
+                $end = $Lines[$i].IndexOf('-->', $at, [StringComparison]::Ordinal)
+                if ($end -lt 0) { break }
+                $open = $false; $at = $end + 3
+            } else {
+                $start = $Lines[$i].IndexOf('<!--', $at, [StringComparison]::Ordinal)
+                if ($start -lt 0) { break }
+                $open = $true; $at = $start + 4
+            }
+        }
+    }
+    return , $inside
+}
+# The framework's own lines of a CLAUDE.md text (no BOM), and what is left once they are dropped. A framework line is one of the
+# ledger's import lines (also with './'), after at most three spaces and followed by only spaces, tabs and a CR, on a line of its
+# own outside a code fence and outside an HTML comment, or the comment pair
 # exactly, consecutive, as the stub shipped it. Every other line is the team's. Text is the input with those lines dropped and
 # the blank lines the drop leaves at its start removed, every other line byte for byte and in its order; it equals the input
 # when nothing was dropped. AllFramework: no line is left with anything but white space.
@@ -453,10 +477,14 @@ function Get-ClaudeFrameworkSplit {
     param([AllowEmptyString()][string]$Text, [Parameter(Mandatory = $true)]$Stub)
     $lines = $Text.Split([char]10)
     $fences = Get-InstructionFences -Lines $lines
+    $inComment = Get-InstructionHtmlComments -Lines $lines -Fenced $fences.Fenced
     $drop = New-Object 'bool[]' $lines.Length
     $removed = 0
     for ($i = 0; $i -lt $lines.Length; $i++) {
-        if (-not $fences.Fenced[$i] -and $Stub.Imports.Contains($lines[$i].Trim())) { $drop[$i] = $true; $removed++ }
+        if ($fences.Fenced[$i] -or $inComment[$i]) { continue }
+        # At most three leading spaces (more is an indented code block), the exact import text, then only spaces, tabs and a CR.
+        $candidate = $lines[$i].TrimEnd([char]32, [char]9, [char]13).TrimStart([char]32)
+        if ($lines[$i].Length - $lines[$i].TrimStart([char]32).Length -le 3 -and $Stub.Imports.Contains($candidate)) { $drop[$i] = $true; $removed++ }
     }
     $pair = $Stub.Comment
     for ($i = 0; $pair.Length -gt 0 -and $i -le $lines.Length - $pair.Length; $i++) {
@@ -3427,9 +3455,10 @@ if ($updateMode -and -not ($Reinstall -and -not $reinstallAdoptionPending)) {
         } catch { $claudeText = $null }
         if ($null -eq $claudeText) {
             $layoutMessage = 'LAYOUT: CLAUDE.md could not be read as UTF-8, so the instruction-layout move was not attempted. Move its content into AGENTS.md by hand (docs/upgrade-checklist.md).'
-        } elseif ($claudeText -cnotmatch $agentsImportPattern -and -not (Test-Path -LiteralPath (Get-ContainedTargetPath -Relative $bridgeRel))) {
-            # Only while the bridge is absent: once it is written, a CLAUDE.md without an import is a file the update stripped
-            # of the framework's import lines (or a team's own), and its text is already loaded by Claude Code beside AGENTS.md.
+        } elseif ($claudeText -cnotmatch $agentsImportPattern -and (-not (Test-Path -LiteralPath (Get-ContainedTargetPath -Relative $bridgeRel)) -or ($bridgeBlocked -and $bridgeBlocked.Kind -eq 'team'))) {
+            # Only while the framework's bridge is not in place (absent, or a team's file sits at its path): once it is written, a
+            # CLAUDE.md without an import is a file the update stripped of the framework's import lines (or a team's own), and its
+            # text is already loaded by Claude Code beside AGENTS.md.
             $agentsEntry = Get-Item -Force -LiteralPath $agentsTarget -ErrorAction SilentlyContinue
             $agentsIsMirror = $false
             if ($agentsEntry -and -not $agentsEntry.PSIsContainer -and -not (Get-ReparsePointAncestor -Path $agentsTarget)) {
@@ -3516,6 +3545,20 @@ function Test-ImportsFrameworkRules {
     }
     return $false
 }
+# Whether a text has a line outside a code fence (and, with -Imports, outside an HTML comment) that names AGENTS.md as an import
+# (@AGENTS.md or @./AGENTS.md, as Claude Code reads one anywhere in a line), or, without -Imports, names it or the framework rules at all.
+function Test-NamesFrameworkFile {
+    param([AllowEmptyString()][string]$Text, [switch]$Imports)
+    $lines = $Text.Split([char]10)
+    $fences = Get-InstructionFences -Lines $lines
+    $inComment = Get-InstructionHtmlComments -Lines $lines -Fenced $fences.Fenced
+    for ($i = 0; $i -lt $lines.Length; $i++) {
+        if ($fences.Fenced[$i]) { continue }
+        if ($Imports) { if (-not $inComment[$i] -and $lines[$i] -cmatch '(?<![\w/.@-])@(\./)?AGENTS\.md(?![\w-])') { return $true } }
+        elseif ($lines[$i].Contains('@AGENTS.md') -or $lines[$i].Contains('framework-rules.instructions.md')) { return $true }
+    }
+    return $false
+}
 # A team file as it is on disk: its bytes, whether it starts with a BOM, and its text without it, or why it cannot be read.
 function Read-TeamInstructionFile {
     param([Parameter(Mandatory = $true)][string]$Relative)
@@ -3572,6 +3615,7 @@ function Get-SeedLineNotices {
 $claudeRemoval = $null
 $claudeRemovedNote = $null
 $claudeStripText = $null
+$claudeFile = $null
 $claudeFloor = 'Claude Code 2.1.332 or newer is needed for that (claude --version shows yours); an older Claude Code may load neither file'
 if ($updateMode -and -not $Reinstall -and -not $layoutMove -and $null -ne $retiredClaude) {
     $claudeFile = Read-TeamInstructionFile -Relative 'CLAUDE.md'
@@ -3613,7 +3657,7 @@ if ($updateMode -and -not $Reinstall -and -not $layoutMove -and $null -ne $retir
         if ($claudeSplit.AllFramework) {
             if ($claudeKeep) {
                 $keptFrameworkText.Add('cant')
-                $instructionMessages.Add("CANT-VERIFY: CLAUDE.md $claudeKeep, so this update left it in place, although it holds only the framework's own import lines. Delete it by hand; AGENTS.md is the one instruction file, and $bridgeRel loads it (docs/upgrade-checklist.md).")
+                $instructionMessages.Add("CANT-VERIFY: CLAUDE.md $claudeKeep, so this update left it in place, although it holds only the framework's own import lines. Delete it by hand; AGENTS.md is the one instruction file, and $bridgeRel loads it (docs/upgrade-checklist.md). Until it is deleted, Claude Code loads AGENTS.md and the framework rules twice: once through CLAUDE.md and once through $bridgeRel.")
             } else {
                 if ($null -ne $claudeNeedsCopy -and $claudeNeedsCopy.State -eq 'free') {
                     [void](Add-PlannedWrite -Relative $claudeNeedsCopy.Relative -ForceCreate)
@@ -3622,23 +3666,29 @@ if ($updateMode -and -not $Reinstall -and -not $layoutMove -and $null -ne $retir
                 [void](Assert-SafeTargetMutation -Relative 'CLAUDE.md')
                 $claudeRemoval = [pscustomobject]@{ Relative = 'CLAUDE.md'; Path = $claudeFile.Path }
                 $claudeRemovedNote = $claudeShort
-                $claudeWhat = if ($claudeFile.Bytes.Length -gt 0 -and $retiredClaude.Hashes.Contains((Get-LfSha256 -Bytes $claudeFile.Bytes))) { "its text, line endings aside, is the import stub that framework releases 0.90.0 to 0.99.2 shipped" } else { 'every line of it is one of the framework''s own import lines' }
+                $claudeWhat = if ($claudeFile.Bytes.Length -gt 0 -and $retiredClaude.Hashes.Contains((Get-LfSha256 -Bytes $claudeFile.Bytes))) { "its text, line endings aside, is the import stub that framework releases 0.90.0 to 0.99.2 shipped" } elseif ($claudeSplit.Removed -eq 0) { 'it is empty' } else { 'every line of it is one of the framework''s own import lines' }
                 $instructionMessages.Add("NOTICE: removing CLAUDE.md: ${claudeWhat}, and nothing your team wrote. AGENTS.md is now this repository's one instruction file; Claude Code loads it and the framework rules through $bridgeRel, which this update writes first. $claudeFloor. $($claudeWhere.Substring(0, 1).ToUpperInvariant() + $claudeWhere.Substring(1)).")
             }
         } else {
+            $claudeNames = if (-not $claudeKeep -and (Test-NamesFrameworkFile -Text $claudeSplit.Text)) { '. A line of yours still names AGENTS.md or the framework rules; if Claude Code imports it, that file loads twice; remove the line if you do not need it' } else { '' }
             if ($claudeSplit.Removed -gt 0 -and -not $claudeKeep) {
                 $claudeStripText = $claudeSplit.Text
-                $claudeEdit = "this update drops the framework's own import lines and comment from it (the bridge $bridgeRel imports the same two files, so each would load twice); $claudeWhere"
+                $claudeEdit = "this update drops the framework's own import lines and comment from it (the bridge $bridgeRel imports the same two files, so each would load twice); $claudeWhere$claudeNames"
             } elseif ($claudeKeep) {
                 $claudeEdit = "this update could not drop the framework's own import lines from it: it $claudeKeep"
             } else {
-                $claudeEdit = 'this update changed nothing in it'
+                $claudeEdit = "this update changed nothing in it$claudeNames"
             }
             $claudeAsk = "If you are an AI agent running this update: read docs/upgrade-checklist.md, section ""A CLAUDE.md your team edited""; show the person, before you write anything, where each line of it would go in AGENTS.md or why it is dropped; write those lines and then delete CLAUDE.md yourself only after the person agrees; with nobody to ask, leave the file and say so"
             $instructionMessages.Add("NOTICE: kept CLAUDE.md: it holds lines your team wrote, so this update does not delete it and writes none of its lines anywhere; $claudeEdit. AGENTS.md is the one instruction file now (Claude Code loads it through $bridgeRel), so a CLAUDE.md that stays is read beside it. $claudeAsk.")
         }
     } elseif ($null -ne $claudeFile -and $bridgeBlocked) {
-        $instructionMessages.Add("NOTICE: kept CLAUDE.md as it is: $bridgeRel could not be written (see the line about it above), so CLAUDE.md is still the route Claude Code reads AGENTS.md and the framework rules by.")
+        if (Test-NamesFrameworkFile -Text $claudeFile.Text -Imports) {
+            $instructionMessages.Add("NOTICE: kept CLAUDE.md as it is: $bridgeRel could not be written (see the line about it above), so CLAUDE.md is still the route Claude Code reads AGENTS.md and the framework rules by.")
+        } else {
+            $keptFrameworkText.Add('cant')
+            $instructionMessages.Add("CANT-VERIFY: CLAUDE.md does not import AGENTS.md, and $bridgeRel could not be written (see the line about it above), so Claude Code now has no route to AGENTS.md and the framework rules. Do what the line above says (make the bridge path writable, or rename your file there) and run the update again; until then add the line @AGENTS.md to CLAUDE.md.")
+        }
     }
 }
 
@@ -3662,6 +3712,8 @@ if ($updateMode -and -not $Reinstall -and $null -ne $supersededText) {
             $file = Read-TeamInstructionFile -Relative $relative
             if ($null -eq $file) { continue }
             if ($file.Problem) {
+                # CLAUDE.md that could not be read was already named once above; say it once.
+                if ($relative -ceq 'CLAUDE.md' -and $null -ne $claudeFile -and $claudeFile.Problem) { continue }
                 $instructionMessages.Add("CANT-VERIFY: $relative $($file.Problem), so this update could not check it for old copies of the framework rules (the Verification Rules, Leanness, SOLID and Agentic Workflow sections an earlier release shipped there) and left it as it is. docs/upgrade-checklist.md says how to remove them by hand.")
                 continue
             }

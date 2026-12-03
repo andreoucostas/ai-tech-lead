@@ -3490,6 +3490,64 @@ function Assert-S3Removed {
     } finally { Remove-Item -Recurse -Force $r.Work -ErrorAction SilentlyContinue }
 }
 
+# A bridge that cannot be written, after the update already stripped CLAUDE.md of its imports, leaves Claude Code no route: the update says so.
+& {
+    $r = Invoke-S3Scenario -Tag 'v0.99.2' -Prepare { param($t) [IO.File]::AppendAllText((Join-Path $t 'CLAUDE.md'), "`n- Always use the Foo helper.`n", $s3Utf8) }
+    try {
+        $t = $r.Target
+        & git -C $t add -A 2>&1 | Out-Null; & git -C $t commit -qm 'apply the update' 2>&1 | Out-Null
+        Remove-Item -Recurse -Force -LiteralPath (Join-Path $t '.claude/rules')
+        $outside = Join-Path $r.Work 'outside-rules'
+        [void][IO.Directory]::CreateDirectory($outside)
+        New-Item -ItemType Junction -Path (Join-Path $t '.claude/rules') -Target $outside | Out-Null
+        & git -C $t add -A 2>&1 | Out-Null; & git -C $t commit -qm 'rules is a link' 2>&1 | Out-Null
+        $second = Invoke-Installer -Dist 'dotnet' -Target $t
+        $secondExit = $LASTEXITCODE
+        It 'B-572 S3: when the bridge cannot be written and CLAUDE.md no longer imports AGENTS.md, the update says Claude Code has no route instead of calling CLAUDE.md the route' {
+            Assert ($r.Exit -eq 0 -and $secondExit -eq 0) "calibration: updates exited $($r.Exit) and ${secondExit}: $($r.Out)`n$second"
+            Assert (([IO.File]::ReadAllText((Join-Path $t 'CLAUDE.md'))) -cnotmatch '@AGENTS\.md') 'calibration: the first update left an import in CLAUDE.md'
+            Assert ($second -notmatch 'is still the route Claude Code reads') "the update still calls CLAUDE.md the route. Output:`n$second"
+            Assert ($second -match 'CANT-VERIFY: CLAUDE\.md does not import AGENTS\.md.*Claude Code now has no route to AGENTS\.md and the framework rules.*add the line @AGENTS\.md to CLAUDE\.md') "no CANT-VERIFY says Claude Code has no route. Output:`n$second"
+        }
+    } finally { Remove-Item -Recurse -Force $r.Work -ErrorAction SilentlyContinue }
+}
+
+# An old-layout CLAUDE.md is moved into AGENTS.md even when a team's own file sits at the bridge path; CLAUDE.md ends as the two imports.
+& {
+    $teamRule = "TEAM RULE FILE`n"
+    $r = Invoke-S3Scenario -Tag 'v0.85.0' -Prepare {
+        param($t)
+        [IO.File]::AppendAllText((Join-Path $t 'CLAUDE.md'), "`nB572 TEAM SENTINEL`n", $s3Utf8)
+        [void][IO.Directory]::CreateDirectory((Join-Path $t '.claude/rules'))
+        [IO.File]::WriteAllText((Join-Path $t '.claude/rules/framework.md'), $teamRule, $s3Utf8)
+    }
+    try {
+        It 'B-572 S3: an old-layout CLAUDE.md is moved into AGENTS.md when a team file is at the bridge path, CLAUDE.md becomes the two imports and the team file is untouched' {
+            Assert ($r.Exit -eq 0) "update exited $($r.Exit): $($r.Out)"
+            Assert (([IO.File]::ReadAllText((Join-Path $r.Target 'AGENTS.md'))).Contains('B572 TEAM SENTINEL')) "the team line did not reach AGENTS.md. Output:`n$($r.Out)"
+            Assert-BytesEqual -Expected ($s3Utf8.GetBytes("@AGENTS.md`n@.github/instructions/framework-rules.instructions.md`n")) -Actual ([IO.File]::ReadAllBytes((Join-Path $r.Target 'CLAUDE.md'))) -Message "CLAUDE.md is not the two imports. Output:`n$($r.Out)"
+            Assert ($r.Out -match '(?m)^\s*LAYOUT: moving the project instructions from CLAUDE\.md into AGENTS\.md') "no LAYOUT line. Output:`n$($r.Out)"
+            Assert-BytesEqual -Expected ($s3Utf8.GetBytes($teamRule)) -Actual ([IO.File]::ReadAllBytes((Join-Path $r.Target '.claude/rules/framework.md'))) -Message 'the team file at the bridge path changed'
+            Assert ($r.Out -notmatch 'is still the route Claude Code reads') "the update calls a CLAUDE.md that was rewritten as the stub 'still the route' with no import check. Output:`n$($r.Out)"
+        }
+    } finally { Remove-Item -Recurse -Force $r.Work -ErrorAction SilentlyContinue }
+}
+
+# Only a framework import line is dropped: not one a team indents into a code block or writes inside an HTML comment, nor one ending in a non-breaking space.
+& {
+    $nbsp = [string][char]0x00A0
+    $team = "## Notes`n`nTo import it, write:`n`n    @AGENTS.md`n`n<!-- keep this out for now`n@AGENTS.md`n-->`n`n@AGENTS.md$nbsp`n- @./AGENTS.md # note`n"
+    $r = Invoke-S3Scenario -Tag 'v0.99.2' -Prepare { param($t) [IO.File]::AppendAllText((Join-Path $t 'CLAUDE.md'), "`n" + $team + "@./AGENTS.md`n", $s3Utf8) }
+    try {
+        It 'B-572 S3: the update keeps an import line shown in an indented code block or an HTML comment, or ending in a non-breaking space, and drops only the bare lines' {
+            Assert ($r.Exit -eq 0) "update exited $($r.Exit): $($r.Out)"
+            $kept = $s3Utf8.GetString([IO.File]::ReadAllBytes((Join-Path $r.Target 'CLAUDE.md')))
+            Assert-BytesEqual -Expected ($s3Utf8.GetBytes($team)) -Actual ($s3Utf8.GetBytes($kept)) -Message "the kept CLAUDE.md is not the team's lines byte for byte (only the bare import lines go). Got:`n$kept"
+            Assert ($r.Out -match 'A line of yours still names AGENTS\.md or the framework rules; if Claude Code imports it, that file loads twice') "the NOTICE does not say a remaining line names AGENTS.md. Output:`n$($r.Out)"
+        }
+    } finally { Remove-Item -Recurse -Force $r.Work -ErrorAction SilentlyContinue }
+}
+
 # A brownfield install archives a team's CLAUDE.md and .claude/CLAUDE.md like any collision, and writes none.
 & {
     $bf = Join-Path ([IO.Path]::GetTempPath()) ('b572-bf-' + [guid]::NewGuid().ToString('N'))
