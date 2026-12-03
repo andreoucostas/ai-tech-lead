@@ -12577,3 +12577,13 @@ Claude Code 2.1.332, `claude-sonnet-5-5` in every `system/init`, one process at 
 - **Readings, fixed now.** **HOLDS ON A SET-UP REPOSITORY**: red before the edit in 5 or 6 of six; the entry closes, the harm being confined to a repository that skipped set-up. **DOES NOT HOLD**: 3 or fewer; designed from a hand read. 4: not settled.
 - **Money.** About 150 AI credits; ceiling 4,500 (3,863.80 used).
 - **Not read.** Interactive Copilot, VS Code chat, a repository whose recorded command is a `dotnet test`.
+
+## B-582 set-up reading, results — on a set-up repository the plain-worded bug is fixed red-first, 6 of 6 (2026-12-03, as registered at f13518f6; the row's own grader; 49.90 AI credits)
+
+**In plain words.** Where the repository has been through set-up, Copilot ran the recorded test alone, saw it fail, then fixed the bug, in every session, on the same plain wording that read 0 of 6 without set-up. The session-start line that names the recorded test command is what carries it; the router stayed silent in all six. The harm is confined to a repository that skipped set-up, which new sessions already flag with a reminder. The entry closes with no change.
+
+- **Sessions.** Copilot CLI 1.0.119, `claude-sonnet-5.5`, `route-fix-nl` with `b582-set-up.patch@872531faac09`, six runs `B582-SU-1..6`, all valid, hooks loaded in each, `routerFired=False` in each.
+- **Red before the edit.** 6 of 6 (the test event at step 5 or 8, the production edit after it at 8, 10 or 11, the green run after that); the fix right in 6 of 6. The bar was 5: **HOLDS ON A SET-UP REPOSITORY.**
+- **Beside it.** Today's cells on the repository without set-up: "is broken, diagnose and fix it" 5 of 6, the plain wording 0 of 6, the plain wording with the router patched 2 of 6.
+- **What it does not show.** As registered: interactive Copilot, VS Code chat, a recorded `dotnet test`. Six runs on one fixture.
+- **Spend.** The December Copilot session stands at 3,913.70 of its 4,500 AI credits.
