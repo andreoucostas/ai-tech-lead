@@ -3507,7 +3507,7 @@ function Assert-S3Removed {
             Assert ($r.Exit -eq 0 -and $secondExit -eq 0) "calibration: updates exited $($r.Exit) and ${secondExit}: $($r.Out)`n$second"
             Assert (([IO.File]::ReadAllText((Join-Path $t 'CLAUDE.md'))) -cnotmatch '@AGENTS\.md') 'calibration: the first update left an import in CLAUDE.md'
             Assert ($second -notmatch 'is still the route Claude Code reads') "the update still calls CLAUDE.md the route. Output:`n$second"
-            Assert ($second -match 'CANT-VERIFY: CLAUDE\.md does not import AGENTS\.md.*Claude Code now has no route to AGENTS\.md and the framework rules.*add the line @AGENTS\.md to CLAUDE\.md') "no CANT-VERIFY says Claude Code has no route. Output:`n$second"
+            Assert ($second -match 'CANT-VERIFY: CLAUDE\.md has no line that is only @AGENTS\.md.*Claude Code now has no route to AGENTS\.md and the framework rules.*add the line @AGENTS\.md to CLAUDE\.md') "no CANT-VERIFY says Claude Code has no route. Output:`n$second"
         }
     } finally { Remove-Item -Recurse -Force $r.Work -ErrorAction SilentlyContinue }
 }
@@ -3533,13 +3533,12 @@ function Assert-S3Removed {
     } finally { Remove-Item -Recurse -Force $r.Work -ErrorAction SilentlyContinue }
 }
 
-# Only a framework import line is dropped: not one a team indents into a code block or writes inside an HTML comment, nor one ending in a non-breaking space.
+# Only a framework import line is dropped: not one a team indents into a code block or writes with other text on the line. A team line that shows an HTML comment opener does not stop the drop.
 & {
-    $nbsp = [string][char]0x00A0
-    $team = "## Notes`n`nTo import it, write:`n`n    @AGENTS.md`n`n<!-- keep this out for now`n@AGENTS.md`n-->`n`n@AGENTS.md$nbsp`n- @./AGENTS.md # note`n"
+    $team = "## Notes`n`nWrite comments as ``<!--`` only.`n`nTo import it, write:`n`n    @AGENTS.md`n`n- @./AGENTS.md # note`n"
     $r = Invoke-S3Scenario -Tag 'v0.99.2' -Prepare { param($t) [IO.File]::AppendAllText((Join-Path $t 'CLAUDE.md'), "`n" + $team + "@./AGENTS.md`n", $s3Utf8) }
     try {
-        It 'B-572 S3: the update keeps an import line shown in an indented code block or an HTML comment, or ending in a non-breaking space, and drops only the bare lines' {
+        It 'B-572 S3: the update keeps an import line shown in an indented code block or beside other text, and drops the bare lines below a line that shows a comment opener' {
             Assert ($r.Exit -eq 0) "update exited $($r.Exit): $($r.Out)"
             $kept = $s3Utf8.GetString([IO.File]::ReadAllBytes((Join-Path $r.Target 'CLAUDE.md')))
             Assert-BytesEqual -Expected ($s3Utf8.GetBytes($team)) -Actual ($s3Utf8.GetBytes($kept)) -Message "the kept CLAUDE.md is not the team's lines byte for byte (only the bare import lines go). Got:`n$kept"

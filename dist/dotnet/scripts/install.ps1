@@ -444,32 +444,9 @@ function Read-RetiredClaudeStub {
     if ($imports.Count -eq 0) { throw "$malformed (no import line)" }
     return [pscustomobject]@{ Path = $data.path; Version = $data.'retired-in'; Hashes = $hashes; Imports = $imports; Comment = $comment.ToArray() }
 }
-# Which lines start inside an HTML comment that an earlier line opened and no line has closed yet (fenced lines are not read).
-function Get-InstructionHtmlComments {
-    param([AllowEmptyCollection()][string[]]$Lines, [bool[]]$Fenced)
-    $inside = New-Object 'bool[]' $Lines.Length
-    $open = $false
-    for ($i = 0; $i -lt $Lines.Length; $i++) {
-        $inside[$i] = $open
-        if ($Fenced[$i]) { continue }
-        $at = 0
-        while ($true) {
-            if ($open) {
-                $end = $Lines[$i].IndexOf('-->', $at, [StringComparison]::Ordinal)
-                if ($end -lt 0) { break }
-                $open = $false; $at = $end + 3
-            } else {
-                $start = $Lines[$i].IndexOf('<!--', $at, [StringComparison]::Ordinal)
-                if ($start -lt 0) { break }
-                $open = $true; $at = $start + 4
-            }
-        }
-    }
-    return , $inside
-}
 # The framework's own lines of a CLAUDE.md text (no BOM), and what is left once they are dropped. A framework line is one of the
-# ledger's import lines (also with './'), after at most three spaces and followed by only spaces, tabs and a CR, on a line of its
-# own outside a code fence and outside an HTML comment, or the comment pair
+# ledger's import lines (also with './'), after at most three spaces and followed by only white space, on a line of its
+# own outside a code fence (HTML comments are not read: a team's text can show an opener that never closes), or the comment pair
 # exactly, consecutive, as the stub shipped it. Every other line is the team's. Text is the input with those lines dropped and
 # the blank lines the drop leaves at its start removed, every other line byte for byte and in its order; it equals the input
 # when nothing was dropped. AllFramework: no line is left with anything but white space.
@@ -477,14 +454,14 @@ function Get-ClaudeFrameworkSplit {
     param([AllowEmptyString()][string]$Text, [Parameter(Mandatory = $true)]$Stub)
     $lines = $Text.Split([char]10)
     $fences = Get-InstructionFences -Lines $lines
-    $inComment = Get-InstructionHtmlComments -Lines $lines -Fenced $fences.Fenced
     $drop = New-Object 'bool[]' $lines.Length
     $removed = 0
+    $importsRemoved = 0
     for ($i = 0; $i -lt $lines.Length; $i++) {
-        if ($fences.Fenced[$i] -or $inComment[$i]) { continue }
-        # At most three leading spaces (more is an indented code block), the exact import text, then only spaces, tabs and a CR.
-        $candidate = $lines[$i].TrimEnd([char]32, [char]9, [char]13).TrimStart([char]32)
-        if ($lines[$i].Length - $lines[$i].TrimStart([char]32).Length -le 3 -and $Stub.Imports.Contains($candidate)) { $drop[$i] = $true; $removed++ }
+        if ($fences.Fenced[$i]) { continue }
+        # At most three leading spaces (more is an indented code block), the exact import text, then only white space.
+        $candidate = $lines[$i].TrimEnd().TrimStart([char]32)
+        if ($lines[$i].Length - $lines[$i].TrimStart([char]32).Length -le 3 -and $Stub.Imports.Contains($candidate)) { $drop[$i] = $true; $removed++; $importsRemoved++ }
     }
     $pair = $Stub.Comment
     for ($i = 0; $pair.Length -gt 0 -and $i -le $lines.Length - $pair.Length; $i++) {
@@ -503,7 +480,7 @@ function Get-ClaudeFrameworkSplit {
         while ($first -lt $kept.Count -and $kept[$first].Trim().Length -eq 0) { $first++ }
         $resultText = if ($first -ge $kept.Count) { '' } else { ($kept.GetRange($first, $kept.Count - $first) -join [string][char]10) }
     }
-    return [pscustomobject]@{ Text = $resultText; Removed = $removed; AllFramework = $allFramework }
+    return [pscustomobject]@{ Text = $resultText; Removed = $removed; ImportsRemoved = $importsRemoved; AllFramework = $allFramework }
 }
 # Whether a text (a bridge file) imports AGENTS.md and the framework rules, each on a line of its own, a final CR left out.
 function Test-ClaudeRulesBridge {
@@ -3545,16 +3522,16 @@ function Test-ImportsFrameworkRules {
     }
     return $false
 }
-# Whether a text has a line outside a code fence (and, with -Imports, outside an HTML comment) that names AGENTS.md as an import
-# (@AGENTS.md or @./AGENTS.md, as Claude Code reads one anywhere in a line), or, without -Imports, names it or the framework rules at all.
+# Whether a text has a line outside a code fence that, with -Imports, is an import of AGENTS.md on a line of its own (@AGENTS.md
+# or @./AGENTS.md after at most three spaces, then only white space: the one form this update is sure Claude Code imports), or,
+# without -Imports, names it or the framework rules at all.
 function Test-NamesFrameworkFile {
     param([AllowEmptyString()][string]$Text, [switch]$Imports)
     $lines = $Text.Split([char]10)
     $fences = Get-InstructionFences -Lines $lines
-    $inComment = Get-InstructionHtmlComments -Lines $lines -Fenced $fences.Fenced
     for ($i = 0; $i -lt $lines.Length; $i++) {
         if ($fences.Fenced[$i]) { continue }
-        if ($Imports) { if (-not $inComment[$i] -and $lines[$i] -cmatch '(?<![\w/.@-])@(\./)?AGENTS\.md(?![\w-])') { return $true } }
+        if ($Imports) { if ($lines[$i] -cmatch '^ {0,3}@(\./)?AGENTS\.md\s*$') { return $true } }
         elseif ($lines[$i].Contains('@AGENTS.md') -or $lines[$i].Contains('framework-rules.instructions.md')) { return $true }
     }
     return $false
@@ -3673,7 +3650,7 @@ if ($updateMode -and -not $Reinstall -and -not $layoutMove -and $null -ne $retir
             $claudeNames = if (-not $claudeKeep -and (Test-NamesFrameworkFile -Text $claudeSplit.Text)) { '. A line of yours still names AGENTS.md or the framework rules; if Claude Code imports it, that file loads twice; remove the line if you do not need it' } else { '' }
             if ($claudeSplit.Removed -gt 0 -and -not $claudeKeep) {
                 $claudeStripText = $claudeSplit.Text
-                $claudeEdit = "this update drops the framework's own import lines and comment from it (the bridge $bridgeRel imports the same two files, so each would load twice); $claudeWhere$claudeNames"
+                $claudeEdit = if ($claudeSplit.ImportsRemoved -gt 0) { "this update drops the framework's own import lines and comment from it (the bridge $bridgeRel imports the same two files, so each would load twice); $claudeWhere$claudeNames" } else { "this update drops the framework's own comment from it and no other line; $claudeWhere$claudeNames" }
             } elseif ($claudeKeep) {
                 $claudeEdit = "this update could not drop the framework's own import lines from it: it $claudeKeep"
             } else {
@@ -3687,7 +3664,7 @@ if ($updateMode -and -not $Reinstall -and -not $layoutMove -and $null -ne $retir
             $instructionMessages.Add("NOTICE: kept CLAUDE.md as it is: $bridgeRel could not be written (see the line about it above), so CLAUDE.md is still the route Claude Code reads AGENTS.md and the framework rules by.")
         } else {
             $keptFrameworkText.Add('cant')
-            $instructionMessages.Add("CANT-VERIFY: CLAUDE.md does not import AGENTS.md, and $bridgeRel could not be written (see the line about it above), so Claude Code now has no route to AGENTS.md and the framework rules. Do what the line above says (make the bridge path writable, or rename your file there) and run the update again; until then add the line @AGENTS.md to CLAUDE.md.")
+            $instructionMessages.Add("CANT-VERIFY: CLAUDE.md has no line that is only @AGENTS.md, and $bridgeRel could not be written (see the line about it above), so unless another line of yours imports it, Claude Code now has no route to AGENTS.md and the framework rules. Do what the line above says and run the update again; until then add the line @AGENTS.md to CLAUDE.md.")
         }
     }
 }

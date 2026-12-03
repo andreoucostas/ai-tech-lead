@@ -5060,3 +5060,10 @@ does no harm (it does not make a right outcome worse); a stated trigger for remo
 **Decision (the maintainer, in chat 2026-12-02).** "Let's go with your recommendation. I agree that we shouldn't be asking to pick options from a plan that doesn't exist." On Copilot the agent posts the plan and closes with the review line; the developer types the answer. Claude Code keeps WSD-134's question. WSD-136's option order has no subject on Copilot.
 **Cost accepted.** The click on Copilot. One sentence more in the always-loaded rules file and one in the router's reminder.
 **Reopen** if a Copilot release shows the plan with the question tool call (re-run the six-session baseline), or a field report says typed go-aheads are misread.
+
+## WSD-160: an edited CLAUDE.md is kept and cleaned of the framework's own lines; the agent running the update places the team's lines on the developer's yes (2026-12-02)
+
+**Context.** WSD-158 withdrew the mechanical move of a team's `CLAUDE.md` lines into `AGENTS.md`. The redesign (`.claude/plans/2026-12-01-b572-one-instruction-file.md`, "Redesign of the edited-file case") was attacked once; the maintainer answered its three questions in chat 2026-12-02: "1. the agent. 2. our framework works across all agents so no such thing as claude only. 3. only if it's tiny amount of work".
+**Decision.** The installer never writes a team's line anywhere and never deletes a file a team wrote in. It removes a `CLAUDE.md` that holds only the framework's lines, drops only those lines from an edited one (so nothing loads twice once the bridge exists), and prints one message telling an agent to show where each line would go, write on the person's yes, then delete the file. The installer does not parse HTML comments: an import line a team commented out is dropped with the framework's, and the original is in the named commit or backup copy.
+**Evidence.** `meta/eval-results.md`, "B-572 results": the team's lines untouched in 6 of 6 agent sessions on two hosts; two attack rounds.
+**Reopen** if a field report shows a team line lost or placed without a yes, or Claude Code is measured importing a form the clean-up leaves in place.
