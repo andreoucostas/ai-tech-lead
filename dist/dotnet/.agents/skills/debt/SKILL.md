@@ -12,4 +12,6 @@ If no area is given, summarise `TECH_DEBT.md` grouped by area and ask which to t
 
 ## Area
 
-The area is the text after `/debt`, or the area or `DEBT-ID` the developer asked about. Use it wherever `.claude/commands/debt.md` says `$ARGUMENTS`.
+Typed after `/debt`, as this host passed it: "$ARGUMENTS". Empty quotes mean nothing was typed. A placeholder still showing in the quotes means the host did not fill it in: read the developer's message instead.
+
+The area is the text after `/debt`, or the area or `DEBT-ID` the developer asked about. Use it wherever `.claude/commands/debt.md` refers to the command's arguments.

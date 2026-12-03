@@ -10,4 +10,6 @@ Read `AGENTS.md` (especially Conventions > Testing and Common Tasks) and `.claud
 
 ## Target
 
-The target is the text after `/test`, or the code the developer asked to test. Use it wherever `.claude/commands/test.md` says `$ARGUMENTS`; with none, follow the command's rule for an empty target.
+Typed after `/test`, as this host passed it: "$ARGUMENTS". Empty quotes mean nothing was typed. A placeholder still showing in the quotes means the host did not fill it in: read the developer's message instead.
+
+The target is the text after `/test`, or the code the developer asked to test. Use it wherever `.claude/commands/test.md` refers to the command's arguments; with none, follow the command's rule for an empty target.

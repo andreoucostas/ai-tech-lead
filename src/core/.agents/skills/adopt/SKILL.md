@@ -16,4 +16,6 @@ Use this when the repo already has *some* AI tooling or documentation. If the re
 
 ## Notes
 
-The notes are the text after `/adopt`: anything specific about the existing setup, and the `--headless` directive when there is one. Use them wherever `.claude/commands/adopt.md` says `$ARGUMENTS`; there may be none.
+Typed after `/adopt`, as this host passed it: "$ARGUMENTS". Empty quotes mean nothing was typed. A placeholder still showing in the quotes means the host did not fill it in: read the developer's message instead.
+
+The notes are the text after `/adopt`: anything specific about the existing setup, and the `--headless` directive when there is one. Use them wherever `.claude/commands/adopt.md` refers to the command's arguments; there may be none.

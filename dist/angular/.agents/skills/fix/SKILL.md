@@ -12,4 +12,6 @@ Do not skip reproduction before the fix. Use a red-first regression test when an
 
 ## Bug
 
-The bug is the text after `/fix`, or the bug the developer reported: symptoms, reproduction steps, expected versus actual. Use it wherever `.claude/commands/fix.md` says `$ARGUMENTS`. If there is none, ask for it.
+Typed after `/fix`, as this host passed it: "$ARGUMENTS". Empty quotes mean nothing was typed. A placeholder still showing in the quotes means the host did not fill it in: read the developer's message instead.
+
+The bug is the text after `/fix`, or the bug the developer reported: symptoms, reproduction steps, expected versus actual. Use it wherever `.claude/commands/fix.md` refers to the command's arguments. If there is none, ask for it.

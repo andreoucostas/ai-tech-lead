@@ -12,4 +12,6 @@ Be direct. Do not praise code for meeting baseline expectations.
 
 ## Scope
 
-The scope is the text after `/review`, or the change the developer asked to review: plain files restrict uncommitted changes; `whole-files:` files; an explicit `A..B` or `A...B`; none means the uncommitted changes. Use it wherever `.claude/commands/review.md` says `$ARGUMENTS`.
+Typed after `/review`, as this host passed it: "$ARGUMENTS". Empty quotes mean nothing was typed. A placeholder still showing in the quotes means the host did not fill it in: read the developer's message instead.
+
+The scope is the text after `/review`, or the change the developer asked to review: plain files restrict uncommitted changes; `whole-files:` files; an explicit `A..B` or `A...B`; none means the uncommitted changes. Use it wherever `.claude/commands/review.md` refers to the command's arguments.

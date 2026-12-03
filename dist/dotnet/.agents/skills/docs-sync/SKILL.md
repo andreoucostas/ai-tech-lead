@@ -11,4 +11,6 @@ Do NOT apply changes automatically. Present the report and let the developer dec
 
 ## Scope
 
-Any text after `/docs-sync` narrows the sync to a specific section or area; with none, the sync covers everything. Use it wherever `.claude/commands/docs-sync.md` says `$ARGUMENTS`.
+Typed after `/docs-sync`, as this host passed it: "$ARGUMENTS". Empty quotes mean nothing was typed. A placeholder still showing in the quotes means the host did not fill it in: read the developer's message instead.
+
+Any text after `/docs-sync` narrows the sync to a specific section or area; with none, the sync covers everything. Use it wherever `.claude/commands/docs-sync.md` refers to the command's arguments.

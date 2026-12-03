@@ -12,4 +12,6 @@ Do not change behavior. If an applicable test or other evidenced validation fail
 
 ## Target
 
-The target is the text after `/refactor`, or the code the developer asked to refactor: a file, class, or area, and the goal. Use it wherever `.claude/commands/refactor.md` says `$ARGUMENTS`. If there is none, ask what to refactor.
+Typed after `/refactor`, as this host passed it: "$ARGUMENTS". Empty quotes mean nothing was typed. A placeholder still showing in the quotes means the host did not fill it in: read the developer's message instead.
+
+The target is the text after `/refactor`, or the code the developer asked to refactor: a file, class, or area, and the goal. Use it wherever `.claude/commands/refactor.md` refers to the command's arguments. If there is none, ask what to refactor.

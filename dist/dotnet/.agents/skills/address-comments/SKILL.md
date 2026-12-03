@@ -10,4 +10,6 @@ Read `AGENTS.md` and `.claude/commands/address-comments.md` in this repository, 
 
 ## Pull request
 
-The pull request is the text after `/address-comments`, or the one the developer named or pasted. Use it wherever `.claude/commands/address-comments.md` says `$ARGUMENTS`. If there is none, use the current branch's pull request.
+Typed after `/address-comments`, as this host passed it: "$ARGUMENTS". Empty quotes mean nothing was typed. A placeholder still showing in the quotes means the host did not fill it in: read the developer's message instead.
+
+The pull request is the text after `/address-comments`, or the one the developer named or pasted. Use it wherever `.claude/commands/address-comments.md` refers to the command's arguments. If there is none, use the current branch's pull request.

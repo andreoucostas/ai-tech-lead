@@ -12,4 +12,6 @@ Read `AGENTS.md` (Repository Structure, Conventions, Architecture Decisions) and
 
 ## Requirement
 
-The requirement is the text after `/design`, or the change the developer asked to design. Use it wherever `.claude/commands/design.md` says `$ARGUMENTS`. If there is none, ask what to design.
+Typed after `/design`, as this host passed it: "$ARGUMENTS". Empty quotes mean nothing was typed. A placeholder still showing in the quotes means the host did not fill it in: read the developer's message instead.
+
+The requirement is the text after `/design`, or the change the developer asked to design. Use it wherever `.claude/commands/design.md` refers to the command's arguments. If there is none, ask what to design.
