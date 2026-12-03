@@ -613,6 +613,16 @@ if ($badFiles.Count -gt 0) {
     exit 1
 }
 
+# 5b. validate: no Claude Code instruction file. AGENTS.md is the only instruction file; Claude Code reaches it through
+# .claude/rules/framework.md, which holds two imports. A CLAUDE.md or CLAUDE.local.md anywhere in the composed tree would be
+# a second instruction file that Copilot loads beside AGENTS.md on every request.
+$claudeFiles = @(Get-ChildItem -LiteralPath $StageDir -Recurse -File -Force | Where-Object { $_.Name -ieq 'CLAUDE.md' -or $_.Name -ieq 'CLAUDE.local.md' })
+if ($claudeFiles.Count -gt 0) {
+    foreach ($cf in $claudeFiles) { Write-Output ("$DistLabel/" + ($cf.FullName.Substring($outFull.Length).TrimStart('\', '/') -replace '\\', '/')) }
+    [Console]::Error.WriteLine("ERROR: $DistLabel would ship a Claude Code instruction file (listed above); AGENTS.md is the only instruction file, and .claude/rules/framework.md is how Claude Code reaches it. Remove it from src/.")
+    exit 1
+}
+
 $fileCount = (Get-ChildItem -LiteralPath $StageDir -Recurse -File -Force).Count
 
 # 6. swap the composed tree in. The old dist is renamed aside first, so a refused rename leaves it.

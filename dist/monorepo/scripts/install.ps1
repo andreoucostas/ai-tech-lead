@@ -26,7 +26,10 @@
 #                paths are restored; framework-owned machinery is overwritten; mixed-ownership
 #                .claude/settings.json is backed up and refreshed, and the
 #                team's own top-level keys (permissions, ...) are carried back into it. An older
-#                instruction layout (project text in CLAUDE.md) is moved once into AGENTS.md. A deleted
+#                instruction layout (project text in CLAUDE.md) is moved once into AGENTS.md, and CLAUDE.md
+#                removed. No release ships CLAUDE.md from 1.0.0: AGENTS.md is the one instruction file and
+#                .claude/rules/framework.md gives Claude Code AGENTS.md and the framework rules. A CLAUDE.md that holds only
+#                the framework's import lines is removed; one a team wrote in is kept, stripped of those lines, and named. A deleted
 #                .github/workflows/docs-sync-check.yml stays deleted.
 #
 # -Reinstall (an existing install only; it needs a clean Git tree and refuses -AllowDirtyTree): an update from
@@ -39,8 +42,9 @@
 #
 # -RemoveLeftovers (a plain update only; elsewhere it removes nothing and says so): in what is the team's, an update changes
 # on its own only text inside AGENTS.md or CLAUDE.md that is byte for byte what a release shipped there, and removes empty
-# retired folders; the one exception is the first update to the current layout, which moves CLAUDE.md's text into an
-# AGENTS.md that is still the generated copy and writes the CLAUDE.md import stub (its LAYOUT: line says so). A whole file the framework no longer uses but a team's tool may still read it keeps and names, and removes
+# retired folders; the exceptions are the first update to the current layout, which moves CLAUDE.md's text into an
+# AGENTS.md that is still the generated copy and removes CLAUDE.md (its LAYOUT: line says so), and the removal of a CLAUDE.md
+# that holds only the framework's import lines, or their removal from one a team wrote in. A whole file the framework no longer uses but a team's tool may still read it keeps and names, and removes
 # only with this switch, after the last commit or a saved copy holds it. Today that is one file: a
 # .github/copilot-instructions.md whose text a release shipped, or that opens with the retired /generate-copilot command's
 # first line or carries its comment.
@@ -411,6 +415,73 @@ function Get-InstructionFences {
             $marker.Groups[1].Value.Length -ge $fence.Length) { $fence = $null }
     }
     return [pscustomobject]@{ Fenced = $fenced; Open = $null -ne $fence }
+}
+# CLAUDE.md as framework releases 0.90.0 through 0.99.2 shipped it: a stub that imports AGENTS.md and the framework rules. From
+# 1.0.0 no CLAUDE.md ships and .claude/rules/framework.md carries the two imports. The ledger names the stub by its LF digest and
+# by its framework lines (the import lines and the comment pair under them), so an update can tell a CLAUDE.md that holds only
+# those from one a team wrote in. $null when the ledger has no such key; a key in any other shape is refused as the ledger's other errors are.
+function Read-RetiredClaudeStub {
+    param([Parameter(Mandatory = $true)][string]$Path)
+    $document = Get-Content -Raw -LiteralPath $Path | ConvertFrom-Json
+    if (-not ($document.PSObject.Properties.Name -ccontains 'retired-claude-stub')) { return $null }
+    $data = $document.'retired-claude-stub'
+    $malformed = 'retirement ledger has a malformed retired-claude-stub'
+    if ($data -isnot [Management.Automation.PSCustomObject] -or $data.path -cne 'CLAUDE.md' -or
+        $data.'retired-in' -isnot [string] -or $data.'retired-in' -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$' -or
+        $data.'known-content-sha256' -isnot [array] -or @($data.'known-content-sha256').Count -eq 0 -or
+        $data.'framework-lines' -isnot [array] -or @($data.'framework-lines').Count -lt 2) { throw $malformed }
+    $hashes = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
+    foreach ($hash in $data.'known-content-sha256') {
+        if ($hash -isnot [string] -or $hash -cnotmatch '^[0-9a-f]{64}$' -or -not $hashes.Add($hash)) { throw "$malformed (a digest)" }
+    }
+    $imports = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
+    $comment = New-Object System.Collections.Generic.List[string]
+    foreach ($line in $data.'framework-lines') {
+        if ($line -isnot [string] -or $line.Trim().Length -eq 0 -or $line -match '[\r\n]') { throw "$malformed (a framework line)" }
+        if ($line.StartsWith('@', [StringComparison]::Ordinal)) { [void]$imports.Add($line); [void]$imports.Add('@./' + $line.Substring(1)) }
+        else { $comment.Add($line.TrimEnd()) }
+    }
+    if ($imports.Count -eq 0) { throw "$malformed (no import line)" }
+    return [pscustomobject]@{ Path = $data.path; Version = $data.'retired-in'; Hashes = $hashes; Imports = $imports; Comment = $comment.ToArray() }
+}
+# The framework's own lines of a CLAUDE.md text (no BOM), and what is left once they are dropped. A framework line is, after
+# .Trim(), one of the ledger's import lines (also with './') on a line of its own outside a code fence, or the comment pair
+# exactly, consecutive, as the stub shipped it. Every other line is the team's. Text is the input with those lines dropped and
+# the blank lines the drop leaves at its start removed, every other line byte for byte and in its order; it equals the input
+# when nothing was dropped. AllFramework: no line is left with anything but white space.
+function Get-ClaudeFrameworkSplit {
+    param([AllowEmptyString()][string]$Text, [Parameter(Mandatory = $true)]$Stub)
+    $lines = $Text.Split([char]10)
+    $fences = Get-InstructionFences -Lines $lines
+    $drop = New-Object 'bool[]' $lines.Length
+    $removed = 0
+    for ($i = 0; $i -lt $lines.Length; $i++) {
+        if (-not $fences.Fenced[$i] -and $Stub.Imports.Contains($lines[$i].Trim())) { $drop[$i] = $true; $removed++ }
+    }
+    $pair = $Stub.Comment
+    for ($i = 0; $pair.Length -gt 0 -and $i -le $lines.Length - $pair.Length; $i++) {
+        $match = $true
+        for ($j = 0; $j -lt $pair.Length; $j++) {
+            if ($fences.Fenced[$i + $j] -or $drop[$i + $j] -or (Get-InstructionLineCore -Line $lines[$i + $j]) -cne $pair[$j]) { $match = $false; break }
+        }
+        if ($match) { for ($j = 0; $j -lt $pair.Length; $j++) { $drop[$i + $j] = $true; $removed++ }; $i += $pair.Length - 1 }
+    }
+    $kept = New-Object System.Collections.Generic.List[string]
+    for ($i = 0; $i -lt $lines.Length; $i++) { if (-not $drop[$i]) { $kept.Add($lines[$i]) } }
+    $allFramework = @($kept | Where-Object { $_.Trim().Length -gt 0 }).Count -eq 0
+    $resultText = $Text
+    if ($removed -gt 0) {
+        $first = 0
+        while ($first -lt $kept.Count -and $kept[$first].Trim().Length -eq 0) { $first++ }
+        $resultText = if ($first -ge $kept.Count) { '' } else { ($kept.GetRange($first, $kept.Count - $first) -join [string][char]10) }
+    }
+    return [pscustomobject]@{ Text = $resultText; Removed = $removed; AllFramework = $allFramework }
+}
+# Whether a text (a bridge file) imports AGENTS.md and the framework rules, each on a line of its own, a final CR left out.
+function Test-ClaudeRulesBridge {
+    param([AllowEmptyString()][string]$Text)
+    $lines = @($Text.Split([char]10) | ForEach-Object { $_.TrimEnd([char]13).Trim() })
+    return ($lines -ccontains '@../../AGENTS.md') -and ($lines -ccontains '@../../.github/instructions/framework-rules.instructions.md')
 }
 # The level-2 sections of a Markdown text (no BOM), split on LF so each line keeps its own CR. A section runs from a line
 # starting '## ' outside a code fence (Get-InstructionFences) to the line before the next such line or the end. Its digest is
@@ -861,7 +932,7 @@ $staysDeletedOnUpdate = @('.github/workflows/docs-sync-check.yml')
 
 # Signals that the target already has AI tooling and therefore needs /adopt, not /bootstrap. A shipped
 # path that collides with an existing file selects brownfield as well.
-$adoptionSignals = @('CLAUDE.md', 'AGENTS.md', 'GEMINI.md', '.cursorrules', '.cursor/rules',
+$adoptionSignals = @('CLAUDE.md', '.claude/CLAUDE.md', 'AGENTS.md', 'GEMINI.md', '.cursorrules', '.cursor/rules',
     '.clinerules', '.windsurfrules', '.roomodes', '.aider.conf.yml', '.continue',
     '.github/copilot-instructions.md', '.github/instructions', '.github/chatmodes',
     '.github/skills',
@@ -898,6 +969,8 @@ try {
     }
     $supersededText = Read-SupersededInstructionText -Path (Join-Path $src 'framework-retirements.json')
     $retiredCopilot = Read-RetiredCopilotInstructions -Path (Join-Path $src 'framework-retirements.json')
+    $retiredClaude = Read-RetiredClaudeStub -Path (Join-Path $src 'framework-retirements.json')
+    if ($null -ne $retiredClaude -and $incoming.ByPath.ContainsKey($retiredClaude.Path)) { throw "retired '$($retiredClaude.Path)' is still present in the incoming ownership manifest" }
     if ($null -ne $retiredCopilot -and $incoming.ByPath.ContainsKey($retiredCopilot.Path)) { throw "retired '$($retiredCopilot.Path)' is still present in the incoming ownership manifest" }
     $supersededSeeds = Read-SupersededSeedFiles -Path (Join-Path $src 'framework-retirements.json') -Allowed @($protected | Where-Object { $_ -cnotin @('CLAUDE.md', 'AGENTS.md', '.github/copilot-instructions.md') })
     $supersededLines = Read-SupersededSeedLines -Path (Join-Path $src 'framework-retirements.json') -Allowed @($protected | Where-Object { $_ -cnotin @('CLAUDE.md', '.github/copilot-instructions.md') })
@@ -1378,6 +1451,8 @@ function Get-HeadState {
     if (-not ($head.Started -and $head.ExitCode -eq 0 -and $head.Output -cmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$')) { return $script:HeadState }
     $roots = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
     foreach ($relative in $incomingPaths) { [void]$roots.Add($relative.Split('/')[0]) }
+    # A protected file no release ships any more (CLAUDE.md) is still read here, to name the commit that holds its bytes.
+    foreach ($relative in $protected) { [void]$roots.Add($relative.Split('/')[0]) }
     $records = Invoke-GitRecords -GitPath $gitPath -Arguments (@('-C', $tgt, 'ls-tree', '-r', '-z', $head.Output, '--') + @($roots))
     if ($null -eq $records) { return $script:HeadState }
     $blobs = New-Object 'System.Collections.Generic.Dictionary[string,string]' ([StringComparer]::Ordinal)
@@ -1899,7 +1974,7 @@ if ($Reinstall) {
     # Kept whole: protected files, persistent state, the stamp (written last, as in any update, so an interrupted
     # reinstall still carries the old one) and the brownfield archive.
     $sweepExempt = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
-    foreach ($exempt in @($protected) + @($persistentCopyIfAbsent) + @('.claude/adoption-pending.json', '.claude/framework-version.json')) { [void]$sweepExempt.Add($exempt) }
+    foreach ($exempt in @($protected) + @($persistentCopyIfAbsent) + @('.claude/adoption-pending.json', '.claude/framework-version.json', '.claude/CLAUDE.md')) { [void]$sweepExempt.Add($exempt) }
     $trackedSorted = [string[]]@($trackedModes.Keys)
     [Array]::Sort($trackedSorted, [StringComparer]::Ordinal)
     foreach ($trackedPath in $trackedSorted) {
@@ -2060,18 +2135,34 @@ if ($Reinstall) {
             $instructionEntry = Get-Item -Force -LiteralPath $instructionPath -ErrorAction SilentlyContinue
             if ($null -eq $instructionEntry) { continue }
             if ($instructionEntry.PSIsContainer -or (Get-ReparsePointAncestor -Path $instructionPath)) { $instructionLeft = "$name is not a regular file in the repository"; break }
-            try { $instructionSame = (Get-LfSha256 -Bytes ([IO.File]::ReadAllBytes($instructionPath))) -ceq (Get-LfSha256 -Bytes ([IO.File]::ReadAllBytes((Join-Path $src $name)))) }
+            try {
+                if ($name -ceq 'CLAUDE.md') {
+                    # No CLAUDE.md ships any more: one that holds only the framework's own lines (the released stub) is removed,
+                    # and anything else moves to docs/pre-adoption/ as before. A file that is not UTF-8 holds text the framework cannot read: it moves.
+                    $instructionSame = $false
+                    try {
+                        $claudeReinstallText = [Text.UTF8Encoding]::new($false, $true).GetString([IO.File]::ReadAllBytes($instructionPath)).TrimStart([char]0xFEFF)
+                        $instructionSame = $null -ne $retiredClaude -and (Get-ClaudeFrameworkSplit -Text $claudeReinstallText -Stub $retiredClaude).AllFramework
+                    } catch [Text.DecoderFallbackException] { $instructionSame = $false }
+                } else {
+                    $instructionSame = (Get-LfSha256 -Bytes ([IO.File]::ReadAllBytes($instructionPath))) -ceq (Get-LfSha256 -Bytes ([IO.File]::ReadAllBytes((Join-Path $src $name))))
+                }
+            }
             catch {
                 [Console]::Error.WriteLine("CANT-VERIFY: '$name' could not be read to decide whether -Reinstall moves it to docs/pre-adoption/. Make it readable, then re-run. Nothing was changed.")
                 exit 4
             }
-            if ($instructionSame) { continue }
+            if ($instructionSame -and ($name -cne 'CLAUDE.md' -or $reinstallTracked.Contains($name) -and -not $reinstallSkipped.Contains($name))) {
+                # The commit holds the stub as it is on disk (the check above), so deleting it loses nothing: the sweep removes it.
+                if ($name -ceq 'CLAUDE.md') { $reinstallSweep.Add($name) }
+                continue
+            }
             if (-not $reinstallTracked.Contains($name) -or $reinstallSkipped.Contains($name)) { $instructionLeft = "commit $reinstallCommit does not hold $name as it is on disk (Git does not track it, or is told not to see its changes)"; break }
             $instructionMoves.Add($name)
         }
         if ($instructionLeft) {
             $instructionMoves.Clear()
-            $reinstallLayoutNote = "LAYOUT: $instructionLeft, so -Reinstall left CLAUDE.md and AGENTS.md as they are. Bring them to this release's format by hand: merge CLAUDE.md into AGENTS.md, compare AGENTS.md with this release's sections, and make CLAUDE.md the two-import stub (docs/upgrade-checklist.md)."
+            $reinstallLayoutNote = "LAYOUT: $instructionLeft, so -Reinstall left CLAUDE.md and AGENTS.md as they are. Bring them to this release's format by hand: merge CLAUDE.md into AGENTS.md, compare AGENTS.md with this release's sections, then delete CLAUDE.md (docs/upgrade-checklist.md)."
         }
     }
     foreach ($name in $instructionMoves) {
@@ -2134,6 +2225,35 @@ $updateBackups = New-Object System.Collections.Generic.List[object]
 # Every file it would have saved that the last commit holds as it is on disk, so it saves no copy (Get-HeadHeldCommit).
 $headHeldSaves = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
 $priorManifest = if (Test-Path -LiteralPath 'variable:previous') { $previous } else { $null }
+# The framework's bridge, .claude/rules/framework.md: two imports that give Claude Code AGENTS.md and the framework rules.
+# It is not written, and a CLAUDE.md that still imports them stays the route, when .claude/rules is or lies below a link (the
+# update never writes through one) or a file of the team's already sits at that path (the previous manifest does not list it, and
+# its bytes differ: it loads as instructions, so replacing it would silently drop its rules). The path joins the kept team
+# paths, which the copy loop skips and the manifest this run writes leaves out, so each later update looks again.
+$bridgeRel = '.claude/rules/framework.md'
+$bridgeBlocked = $null
+if ($incoming.ByPath.ContainsKey($bridgeRel) -and -not $Reinstall) {
+    $bridgeFull = Get-ContainedTargetPath -Relative $bridgeRel
+    $bridgeLink = Get-ReparsePointAncestor -Path $bridgeFull
+    if ($bridgeLink) {
+        $bridgeBlocked = [pscustomobject]@{ Kind = 'link' }
+        $reconciliationMessages.Add("CANT-VERIFY: did not write ${bridgeRel}: it is, or lies below, a link ($bridgeLink), and this update never writes through a link. A CLAUDE.md that still imports AGENTS.md and the framework rules stays the route Claude Code reads them by and is kept. To finish the move, write the two lines @../../AGENTS.md and @../../.github/instructions/framework-rules.instructions.md (docs/reference.md > Files and ownership) into $bridgeRel in the linked folder, or replace the link with a folder, then run the update again.")
+    } elseif ($updateMode) {
+        $bridgeExisting = Get-Item -Force -LiteralPath $bridgeFull -ErrorAction SilentlyContinue
+        if ($null -ne $bridgeExisting -and -not ($null -ne $priorManifest -and $priorManifest.ByPath.ContainsKey($bridgeRel))) {
+            $bridgeSame = $false
+            if (-not $bridgeExisting.PSIsContainer) {
+                try { $bridgeSame = (Get-LfSha256 -Bytes ([IO.File]::ReadAllBytes($bridgeFull))) -ceq (Get-LfSha256 -Bytes ([IO.File]::ReadAllBytes((Join-Path $src $bridgeRel)))) } catch { $bridgeSame = $false }
+            }
+            if (-not $bridgeSame) {
+                $bridgeBlocked = [pscustomobject]@{ Kind = 'team' }
+                $reconciliationMessages.Add("NOTICE: did not write ${bridgeRel}: a file of yours is there, and Claude Code and Copilot CLI load it as instructions. A CLAUDE.md that still imports AGENTS.md and the framework rules stays the route Claude Code reads them by and is kept. Rename your file (any other name under .claude/rules/ loads the same way), then run the update again.")
+            }
+        }
+    }
+    if ($bridgeBlocked) { [void]$teamSkillPaths.Add($bridgeRel) }
+}
+$layoutClaudeEnd = if ($bridgeBlocked) { "making CLAUDE.md the two-import stub, because $bridgeRel could not be written (see the line about it above)" } else { "removing CLAUDE.md, because Claude Code now loads AGENTS.md through $bridgeRel" }
 $runName = if ($updateMode) { 'update' } else { 'install' }
 # A link at the backup path, symbolic or hard, may be the file itself, so it never counts as a save.
 function Test-HeldBytes {
@@ -2769,7 +2889,8 @@ if ($adoptMode) {
         }
     }
     $archivePaths = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::Ordinal)
-    foreach ($f in $incomingPaths) {
+    # CLAUDE.md is no longer shipped, so no incoming path names it: a brownfield install archives it, and .claude/CLAUDE.md, by name.
+    foreach ($f in (@($incomingPaths) + @('CLAUDE.md', '.claude/CLAUDE.md'))) {
         if ($f -in $copyIfAbsent -or $teamSkillPaths.Contains($f)) { continue }
         $orig = Join-Path $tgt $f
         $sourceReparse = Get-ReparsePointAncestor -Path $orig
@@ -3235,8 +3356,8 @@ if ($updateMode -or $adoptMode) {
 }
 
 # One-time instruction-layout move. The older layout kept the project instructions in
-# CLAUDE.md and a generated mirror in AGENTS.md; now AGENTS.md holds them and CLAUDE.md is a stub
-# importing it and the framework rules. Both stay protected, so only this block moves them, and
+# CLAUDE.md and a generated mirror in AGENTS.md; now AGENTS.md holds them and CLAUDE.md is removed
+# (.claude/rules/framework.md gives Claude Code AGENTS.md and the rules). Both stay protected, so only this block moves them, and
 # only when nothing can be lost: CLAUDE.md does not import AGENTS.md yet, and AGENTS.md is absent
 # or carries the retired GENERATED FILE banner (derived text). Both originals are backed up
 # first. A hand-written AGENTS.md is left alone; session-start and template-checks then ask the
@@ -3273,7 +3394,7 @@ function ConvertTo-AgentsInstructionText {
             $out.Add('> **Framework rules** (Verification Rules, Leanness, SOLID, Agentic Workflow) are in [.github/instructions/framework-rules.instructions.md](./.github/instructions/framework-rules.instructions.md). If your agent has not already loaded that file, read it before planning or editing.' + $cr)
             continue
         }
-        $out.Add($core.Replace(' and imports the framework rules below.', '. Edit it here; `CLAUDE.md` only imports it for Claude Code.').Replace('CLAUDE.md wins on any conflict', 'AGENTS.md wins on any conflict').Replace('CLAUDE.md is for repo-shared conventions only', 'AGENTS.md is for repo-shared conventions only') + $cr)
+        $out.Add($core.Replace(' and imports the framework rules below.', '. Edit it here; Claude Code loads it through `.claude/rules/framework.md`.').Replace('CLAUDE.md wins on any conflict', 'AGENTS.md wins on any conflict').Replace('CLAUDE.md is for repo-shared conventions only', 'AGENTS.md is for repo-shared conventions only') + $cr)
     }
     return ($out -join [string][char]10)
 }
@@ -3306,7 +3427,9 @@ if ($updateMode -and -not ($Reinstall -and -not $reinstallAdoptionPending)) {
         } catch { $claudeText = $null }
         if ($null -eq $claudeText) {
             $layoutMessage = 'LAYOUT: CLAUDE.md could not be read as UTF-8, so the instruction-layout move was not attempted. Move its content into AGENTS.md by hand (docs/upgrade-checklist.md).'
-        } elseif ($claudeText -cnotmatch $agentsImportPattern) {
+        } elseif ($claudeText -cnotmatch $agentsImportPattern -and -not (Test-Path -LiteralPath (Get-ContainedTargetPath -Relative $bridgeRel))) {
+            # Only while the bridge is absent: once it is written, a CLAUDE.md without an import is a file the update stripped
+            # of the framework's import lines (or a team's own), and its text is already loaded by Claude Code beside AGENTS.md.
             $agentsEntry = Get-Item -Force -LiteralPath $agentsTarget -ErrorAction SilentlyContinue
             $agentsIsMirror = $false
             if ($agentsEntry -and -not $agentsEntry.PSIsContainer -and -not (Get-ReparsePointAncestor -Path $agentsTarget)) {
@@ -3315,7 +3438,7 @@ if ($updateMode -and -not ($Reinstall -and -not $reinstallAdoptionPending)) {
             # -Reinstall writes no backup, so it moves only originals its commit holds unchanged.
             $layoutUnheld = $Reinstall -and @(@('CLAUDE.md') + @(if ($agentsEntry) { 'AGENTS.md' }) | Where-Object { -not $reinstallTracked.Contains($_) -or $reinstallSkipped.Contains($_) }).Count -gt 0
             if ($layoutUnheld) {
-                $layoutMessage = "LAYOUT: commit $reinstallCommit does not hold CLAUDE.md or AGENTS.md as they are on disk (Git ignores one, or is told not to see its changes), and -Reinstall writes no backup, so both were left as they are. Merge CLAUDE.md into AGENTS.md by hand and make CLAUDE.md the two-import stub (docs/upgrade-checklist.md)."
+                $layoutMessage = "LAYOUT: commit $reinstallCommit does not hold CLAUDE.md or AGENTS.md as they are on disk (Git ignores one, or is told not to see its changes), and -Reinstall writes no backup, so both were left as they are. Merge CLAUDE.md into AGENTS.md by hand, then delete CLAUDE.md (docs/upgrade-checklist.md)."
             } elseif (-not $agentsEntry -or $agentsIsMirror) {
                 # An original the last commit holds as it is on disk is not copied (Get-HeadHeldCommit); -Reinstall's commit holds both.
                 $claudeHeld = if ($Reinstall) { $null } else { Get-HeadHeldCommit -Relative 'CLAUDE.md' -Bytes $claudeBytes }
@@ -3331,27 +3454,28 @@ if ($updateMode -and -not ($Reinstall -and -not $reinstallAdoptionPending)) {
                     ClaudeHeld = $claudeHeld
                     AgentsHeld = $agentsHeld
                 }
-                foreach ($relative in @(@($layoutMove.ClaudeBackup, 'CLAUDE.md', 'AGENTS.md') | Where-Object { $_ })) { [void](Add-PlannedWrite -Relative $relative) }
+                foreach ($relative in @(@($layoutMove.ClaudeBackup, $(if ($bridgeBlocked) { 'CLAUDE.md' }), 'AGENTS.md') | Where-Object { $_ })) { [void](Add-PlannedWrite -Relative $relative) }
+                if (-not $bridgeBlocked) { [void](Assert-SafeTargetMutation -Relative 'CLAUDE.md') }
                 if ($layoutMove.BackupAgents) { [void](Add-PlannedWrite -Relative $layoutMove.AgentsBackup) }
-                $layoutMessage = 'LAYOUT: moving the project instructions from CLAUDE.md into AGENTS.md (replacing the generated mirror) and writing the CLAUDE.md import stub; both originals, including any hand edits to the mirror, go to .claude/framework-update-backup/instruction-files/. Review AGENTS.md before committing.'
+                $layoutMessage = "LAYOUT: moving the project instructions from CLAUDE.md into AGENTS.md (replacing the generated mirror) and $layoutClaudeEnd; both originals, including any hand edits to the mirror, go to .claude/framework-update-backup/instruction-files/. Review AGENTS.md before committing."
                 if ($claudeHeld -or $agentsHeld) {
                     $originals = @()
                     if ($claudeHeld) { [void]$headHeldSaves.Add('CLAUDE.md'); $originals += "the original CLAUDE.md is $(Format-HeadHeld -Relative 'CLAUDE.md' -Commit $claudeHeld)" }
                     if ($agentsHeld) { [void]$headHeldSaves.Add('AGENTS.md'); $originals += "the replaced AGENTS.md, with any hand edits to the mirror, is $(Format-HeadHeld -Relative 'AGENTS.md' -Commit $agentsHeld)" }
                     $copied = @(@(if ($layoutMove.ClaudeBackup) { 'CLAUDE.md' }) + @(if ($layoutMove.BackupAgents) { 'AGENTS.md' }))
                     if ($copied.Count -gt 0) { $originals += "the original $($copied -join ' and ') goes to .claude/framework-update-backup/instruction-files/" }
-                    $layoutMessage = "LAYOUT: moving the project instructions from CLAUDE.md into AGENTS.md (replacing the generated mirror) and writing the CLAUDE.md import stub; $($originals -join '; '). Review AGENTS.md before committing."
+                    $layoutMessage = "LAYOUT: moving the project instructions from CLAUDE.md into AGENTS.md (replacing the generated mirror) and $layoutClaudeEnd; $($originals -join '; '). Review AGENTS.md before committing."
                 }
                 # No backup under -Reinstall: a hand edit to the replaced mirror is held only by the commit, so say so and how to read it.
                 if ($Reinstall -and $agentsEntry) {
                     # Git's tree paths are case-sensitive and relative to the repository root: name the tracked spelling,
                     # relative to the target, with -C so the line works from any folder.
                     $agentsTrackedName = @(@($trackedModes.Keys | Where-Object { $_ -ceq 'AGENTS.md' }) + @($trackedModes.Keys | Where-Object { $_ -ieq 'AGENTS.md' }))[0]
-                    $layoutMessage = "LAYOUT: moving the project instructions from CLAUDE.md into AGENTS.md and writing the CLAUDE.md import stub. This replaces AGENTS.md, the generated mirror, and -Reinstall writes no backup: any hand edits to it are not carried, and only commit $reinstallCommit holds them. Read them with  git -C $(& $quote $tgt) show ${reinstallCommit}:./$agentsTrackedName  and carry any you keep into the new AGENTS.md. Review AGENTS.md before committing."
+                    $layoutMessage = "LAYOUT: moving the project instructions from CLAUDE.md into AGENTS.md and $layoutClaudeEnd. This replaces AGENTS.md, the generated mirror, and -Reinstall writes no backup: any hand edits to it are not carried, and only commit $reinstallCommit holds them. Read them with  git -C $(& $quote $tgt) show ${reinstallCommit}:./$agentsTrackedName  and carry any you keep into the new AGENTS.md. Review AGENTS.md before committing."
                 }
-                elseif ($Reinstall) { $layoutMessage = "LAYOUT: moving the project instructions from CLAUDE.md into AGENTS.md and writing the CLAUDE.md import stub; the original CLAUDE.md is in commit $reinstallCommit. Review AGENTS.md before committing." }
+                elseif ($Reinstall) { $layoutMessage = "LAYOUT: moving the project instructions from CLAUDE.md into AGENTS.md and $layoutClaudeEnd; the original CLAUDE.md is in commit $reinstallCommit. Review AGENTS.md before committing." }
             } else {
-                $layoutMessage = 'LAYOUT: AGENTS.md is not the retired generated mirror, so this update did not move the project instructions from CLAUDE.md into it. Merge CLAUDE.md into AGENTS.md by hand and make CLAUDE.md the two-import stub (docs/upgrade-checklist.md).'
+                $layoutMessage = 'LAYOUT: AGENTS.md is not the retired generated mirror and CLAUDE.md does not import it, so both hold your team''s text and this update did not merge them. Merge what you keep from CLAUDE.md into AGENTS.md by hand, then delete CLAUDE.md (docs/upgrade-checklist.md).'
             }
         }
     }
@@ -3433,25 +3557,105 @@ function Get-SeedLineNotices {
     }
     return , $notices
 }
+# CLAUDE.md from 1.0.0 on. No release ships it: AGENTS.md is the one instruction file and .claude/rules/framework.md gives Claude
+# Code AGENTS.md and the framework rules. A plain update (never a first install, -Reinstall or the old-layout move above, which
+# removes the file itself) decides here, and the file is judged by what the ledger's framework lines leave of it:
+#  - nothing but white space (the released stub, in any line ending, BOM or spacing): it is removed at the late step below, after
+#    the bridge is written and after the last commit, or a copy saved under the backup folder, holds the original;
+#  - anything else (a team wrote in it): it is kept, and no line of it is written anywhere or deleted. The framework's own exact
+#    import lines and comment pair are dropped from it in the run that writes the bridge (the bridge imports the same two files,
+#    and a kept import would load each twice), by the clean-up below, which saves the original first. The update prints one
+#    NOTICE that tells an AI agent running it to show the person where each line would go in AGENTS.md before writing anything,
+#    and to delete the file only after they agree. A later update finds the file stripped and prints the same NOTICE; once only
+#    its import lines or white space are left, it is removed as the stub is.
+# Where the bridge cannot be written (a link, a team file at its path) the file is kept as it is: it is still Claude Code's route.
+$claudeRemoval = $null
+$claudeRemovedNote = $null
+$claudeStripText = $null
+$claudeFloor = 'Claude Code 2.1.332 or newer is needed for that (claude --version shows yours); an older Claude Code may load neither file'
+if ($updateMode -and -not $Reinstall -and -not $layoutMove -and $null -ne $retiredClaude) {
+    $claudeFile = Read-TeamInstructionFile -Relative 'CLAUDE.md'
+    if ($null -ne $claudeFile -and $claudeFile.Problem) {
+        $instructionMessages.Add("CANT-VERIFY: CLAUDE.md $($claudeFile.Problem), so this update could not tell what it holds and left it as it is. AGENTS.md is the one instruction file now: if CLAUDE.md points to AGENTS.md, delete the link yourself; otherwise move what your team keeps into AGENTS.md and delete CLAUDE.md (docs/upgrade-checklist.md).")
+    } elseif ($null -ne $claudeFile -and -not $bridgeBlocked) {
+        $claudeSplit = Get-ClaudeFrameworkSplit -Text $claudeFile.Text -Stub $retiredClaude
+        $claudeKeep = $null
+        $claudeWhere = $null; $claudeShort = $null; $claudeNeedsCopy = $null
+        # What would be written: the file is removed, or stripped of the framework's lines. An unchanged kept file is its own original.
+        if ($claudeSplit.AllFramework -or $claudeSplit.Removed -gt 0) {
+            try { $probe = [IO.File]::Open($claudeFile.Path, [IO.FileMode]::Open, [IO.FileAccess]::Write, [IO.FileShare]::Read); $probe.Dispose() }
+            catch {
+                $cause = $_.Exception
+                while ($null -ne $cause.InnerException) { $cause = $cause.InnerException }
+                $claudeKeep = "could not be opened for writing ($(if ($cause -is [UnauthorizedAccessException]) { 'it is read-only, or this account may not write it' } else { 'another program may hold it open' }))"
+            }
+            $claudeSkipped = Get-GitSkippedFiles
+            if (-not $claudeKeep -and $null -ne $claudeSkipped -and $claudeSkipped.Contains('CLAUDE.md')) {
+                $claudeKeep = 'is a file Git is told not to see changes to (skip-worktree or assume-unchanged), so no commit can be relied on to hold the original'
+            }
+            if (-not $claudeKeep) {
+                $heldIn = Get-HeadHeldCommit -Relative 'CLAUDE.md' -Bytes $claudeFile.Bytes
+                if ($heldIn) {
+                    $claudeWhere = "the original CLAUDE.md is $(Format-HeadHeld -Relative 'CLAUDE.md' -Commit $heldIn)"
+                    $claudeShort = "original in commit $heldIn"
+                } else {
+                    $backup = Find-UpdateBackup -Preferred '.claude/framework-update-backup/instruction-files/CLAUDE.md' -Bytes $claudeFile.Bytes
+                    if ($backup.State -eq 'taken') {
+                        $claudeKeep = "has nowhere to be saved before it is changed ($($backup.Relative) already holds other content; move that file out of .claude/framework-update-backup/, then run the update again)"
+                    } else {
+                        $claudeNeedsCopy = $backup
+                        $claudeWhere = "a copy of the original CLAUDE.md $(if ($backup.State -eq 'free') { 'goes to' } else { 'is already at' }) $($backup.Relative)"
+                        $claudeShort = "original in $($backup.Relative)"
+                    }
+                }
+            }
+        }
+        if ($claudeSplit.AllFramework) {
+            if ($claudeKeep) {
+                $keptFrameworkText.Add('cant')
+                $instructionMessages.Add("CANT-VERIFY: CLAUDE.md $claudeKeep, so this update left it in place, although it holds only the framework's own import lines. Delete it by hand; AGENTS.md is the one instruction file, and $bridgeRel loads it (docs/upgrade-checklist.md).")
+            } else {
+                if ($null -ne $claudeNeedsCopy -and $claudeNeedsCopy.State -eq 'free') {
+                    [void](Add-PlannedWrite -Relative $claudeNeedsCopy.Relative -ForceCreate)
+                    $updateBackups.Add([pscustomobject]@{ Source = $claudeFile.Path; Relative = $claudeNeedsCopy.Relative; SourceRelative = 'CLAUDE.md'; Bytes = $claudeFile.Bytes })
+                } elseif ($claudeShort -like 'original in commit *') { [void]$headHeldSaves.Add('CLAUDE.md') }
+                [void](Assert-SafeTargetMutation -Relative 'CLAUDE.md')
+                $claudeRemoval = [pscustomobject]@{ Relative = 'CLAUDE.md'; Path = $claudeFile.Path }
+                $claudeRemovedNote = $claudeShort
+                $claudeWhat = if ($claudeFile.Bytes.Length -gt 0 -and $retiredClaude.Hashes.Contains((Get-LfSha256 -Bytes $claudeFile.Bytes))) { "its text, line endings aside, is the import stub that framework releases 0.90.0 to 0.99.2 shipped" } else { 'every line of it is one of the framework''s own import lines' }
+                $instructionMessages.Add("NOTICE: removing CLAUDE.md: ${claudeWhat}, and nothing your team wrote. AGENTS.md is now this repository's one instruction file; Claude Code loads it and the framework rules through $bridgeRel, which this update writes first. $claudeFloor. $($claudeWhere.Substring(0, 1).ToUpperInvariant() + $claudeWhere.Substring(1)).")
+            }
+        } else {
+            if ($claudeSplit.Removed -gt 0 -and -not $claudeKeep) {
+                $claudeStripText = $claudeSplit.Text
+                $claudeEdit = "this update drops the framework's own import lines and comment from it (the bridge $bridgeRel imports the same two files, so each would load twice); $claudeWhere"
+            } elseif ($claudeKeep) {
+                $claudeEdit = "this update could not drop the framework's own import lines from it: it $claudeKeep"
+            } else {
+                $claudeEdit = 'this update changed nothing in it'
+            }
+            $claudeAsk = "If you are an AI agent running this update: read docs/upgrade-checklist.md, section ""A CLAUDE.md your team edited""; show the person, before you write anything, where each line of it would go in AGENTS.md or why it is dropped; write those lines and then delete CLAUDE.md yourself only after the person agrees; with nobody to ask, leave the file and say so"
+            $instructionMessages.Add("NOTICE: kept CLAUDE.md: it holds lines your team wrote, so this update does not delete it and writes none of its lines anywhere; $claudeEdit. AGENTS.md is the one instruction file now (Claude Code loads it through $bridgeRel), so a CLAUDE.md that stays is read beside it. $claudeAsk.")
+        }
+    } elseif ($null -ne $claudeFile -and $bridgeBlocked) {
+        $instructionMessages.Add("NOTICE: kept CLAUDE.md as it is: $bridgeRel could not be written (see the line about it above), so CLAUDE.md is still the route Claude Code reads AGENTS.md and the framework rules by.")
+    }
+}
+
 if ($updateMode -and -not $Reinstall -and $null -ne $supersededText) {
     # A retired skill's Common Tasks line goes only when no SKILL.md is left at its slug once this update's deletions are done.
     $goneSkills = @($supersededText.RetiredSkillLines.Keys | Where-Object {
         $deletePlan.Contains(".claude/skills/$_/SKILL.md") -or $null -eq (Get-Item -Force -LiteralPath (Get-ContainedTargetPath -Relative ".claude/skills/$_/SKILL.md") -ErrorAction SilentlyContinue) })
-    # Claude Code reads the rules only through CLAUDE.md's import: while CLAUDE.md lacks it, an old copy is the only one it reads.
-    $claudeImports = $false
-    if ($layoutMove) {
-        $claudeImports = Test-ImportsFrameworkRules -Text ([IO.File]::ReadAllText((Join-Path $src 'CLAUDE.md')))
-    } else {
+    # Claude Code reads the rules through the bridge (.claude/rules/framework.md), which this run writes; where the bridge cannot
+    # be written, only a CLAUDE.md that imports the rules gives it them, and until then an old copy is the only one it reads.
+    $claudeImports = -not $bridgeBlocked
+    if ($bridgeBlocked) {
         $claudeNow = Read-TeamInstructionFile -Relative 'CLAUDE.md'
-        if ($null -eq $claudeNow -and $createPlan.Contains('CLAUDE.md')) {
-            # No CLAUDE.md: this run creates it from the release, before the clean-up writes, and that is what Claude Code reads.
-            $claudeImports = Test-ImportsFrameworkRules -Text ([IO.File]::ReadAllText((Join-Path $src 'CLAUDE.md')))
-        } else {
-            $claudeImports = $null -ne $claudeNow -and -not $claudeNow.Problem -and (Test-ImportsFrameworkRules -Text $claudeNow.Text)
-        }
+        $claudeImports = $null -ne $claudeNow -and -not $claudeNow.Problem -and (Test-ImportsFrameworkRules -Text $claudeNow.Text)
     }
-    foreach ($relative in @(@('AGENTS.md') + @(if (-not $layoutMove) { 'CLAUDE.md' }))) {
+    foreach ($relative in @(@('AGENTS.md') + @(if (-not $layoutMove -and -not $claudeRemoval) { 'CLAUDE.md' }))) {
         $viaLayout = $relative -ceq 'AGENTS.md' -and $null -ne $layoutMove
+        $stripForced = $false
         if ($viaLayout) {
             $file = [pscustomobject]@{ Path = (Get-ContainedTargetPath -Relative $relative); Problem = $null; Bytes = $null; HasBom = $layoutMove.HasBom; Text = $layoutMove.AgentsText }
         } else {
@@ -3460,6 +3664,12 @@ if ($updateMode -and -not $Reinstall -and $null -ne $supersededText) {
             if ($file.Problem) {
                 $instructionMessages.Add("CANT-VERIFY: $relative $($file.Problem), so this update could not check it for old copies of the framework rules (the Verification Rules, Leanness, SOLID and Agentic Workflow sections an earlier release shipped there) and left it as it is. docs/upgrade-checklist.md says how to remove them by hand.")
                 continue
+            }
+            if ($relative -ceq 'CLAUDE.md' -and $null -ne $claudeStripText) {
+                # The framework's own import lines and comment are dropped from the kept file in the run that writes the bridge;
+                # the write below saves the original first (the last commit, or a copy under the backup folder).
+                $file = [pscustomobject]@{ Path = $file.Path; Problem = $null; Bytes = $file.Bytes; HasBom = $file.HasBom; Text = $claudeStripText }
+                $stripForced = $true
             }
         }
         $cleanup = Get-SupersededCleanup -Text $file.Text -Superseded $supersededText -KeepSections:(-not $claudeImports) -GoneSkills $goneSkills
@@ -3471,7 +3681,8 @@ if ($updateMode -and -not $Reinstall -and $null -ne $supersededText) {
                 $one = $headings.Count -eq 1
                 $instructionMessages.Add("CANT-VERIFY: $relative has $(if ($one) { 'a ' })$(Join-Names $headings) $(if ($one) { 'heading' } else { 'headings' }), but this update could not tell whether the old framework $(if ($one) { 'section under it sits' } else { 'sections under them sit' }) inside a code block, so it left the file as it is. You can remove the framework's old sections by hand (docs/upgrade-checklist.md).")
             }
-            continue
+            # The framework's own import lines were found outside any fence, so dropping them is safe where the old sections are not.
+            if (-not $stripForced) { continue }
         }
         # The old seed lines of the instruction file (Read-SupersededSeedLines), on the text the rule clean-up leaves: only in
         # AGENTS.md, the file that holds the instructions after this run; a CLAUDE.md the layout move does not reach keeps them.
@@ -3510,7 +3721,7 @@ if ($updateMode -and -not $Reinstall -and $null -ne $supersededText) {
             }
         }
         if ($cleanup.Removed.Count -eq 0 -and $cleanup.Replaced.Count -eq 0 -and $cleanup.Reworded.Count -eq 0 -and $cleanup.RewordedLines -eq 0 -and
-            $cleanup.DroppedLines -eq 0 -and $cleanup.SkillLinesRemoved.Count -eq 0 -and $lineCleanup.Changed -eq 0) { continue }
+            $cleanup.DroppedLines -eq 0 -and $cleanup.SkillLinesRemoved.Count -eq 0 -and $lineCleanup.Changed -eq 0 -and -not $stripForced) { continue }
         # Where the text before this update stays: the layout move's originals, the last commit, or a copy saved below the backup folder.
         if ($viaLayout) {
             $where = 'the text before this update is the original CLAUDE.md the LAYOUT line above names'
@@ -3549,6 +3760,7 @@ if ($updateMode -and -not $Reinstall -and $null -ne $supersededText) {
         }
         if ($viaLayout) { $layoutMove.AgentsText = $cleanup.Text }
         $done = @()
+        if ($stripForced) { $done += "removed the framework's own import lines and comment" }
         if ($cleanup.Removed.Count -gt 0) {
             $sectionWord = if ($cleanup.Removed.Count -eq 1) { 'section' } else { 'sections' }
             $instructionMessages.Add("NOTICE: removing the old $(Join-Names @($cleanup.Removed)) $sectionWord from ${relative}: $(if ($cleanup.Removed.Count -eq 1) { 'it is an exact copy' } else { 'each is an exact copy' }) of text an earlier framework release shipped in this file, and the framework rules now ship in $rulesFile, which every update refreshes. Your other sections stay as they are; $where.")
@@ -3713,6 +3925,7 @@ if ($updateMode -and -not $Reinstall) {
 # cleans or stamps is read as it is written, and any other as the scan above read it. These lines lead the update's notices.
 $pairReferenceMessages = New-Object System.Collections.Generic.List[string]
 foreach ($relative in $instructionPair) {
+    if ($relative -ceq 'CLAUDE.md' -and $claudeRemoval) { continue }
     if ($layoutMove) { if ($relative -ceq 'CLAUDE.md') { continue }; $pairText = $layoutMove.AgentsText }
     elseif (-not $deferredReferenceTexts.ContainsKey($relative)) { continue }
     else {
@@ -3849,9 +4062,10 @@ foreach ($seed in $seedCandidates) {
 $instructionsInAgents = $null -ne $layoutMove
 if (-not $instructionsInAgents -and $seedLineCandidates.Count -gt 0) {
     $claudeHasSection = $false
+    $claudeLaterText = $null
     $claudeWrite = @($instructionCleanups | Where-Object { $_.Relative -ceq 'CLAUDE.md' }) | Select-Object -First 1
     if ($claudeWrite) { $claudeLaterText = $claudeWrite.Text }
-    else {
+    elseif (-not $claudeRemoval) {
         $claudeLater = Read-TeamInstructionFile -Relative 'CLAUDE.md'
         $claudeLaterText = $null
         if ($null -ne $claudeLater) {
@@ -4917,12 +5131,14 @@ function Get-IgnoredShippedPaths {
     $inside = Invoke-GitText -GitPath $gitPath -Arguments @('-C', $tgt, 'rev-parse', '--is-inside-work-tree')
     if (-not ($inside.Started -and $inside.ExitCode -eq 0 -and $inside.Output -ceq 'true')) { return $null }
     $query = $null
-    if (@($incomingPaths | Where-Object { $_ -match '[\[\]*?]' }).Count -eq 0) {
-        $query = Invoke-GitText -GitPath $gitPath -Arguments (@('-C', $tgt, 'check-ignore', '--') + $incomingPaths)
+    # No release ships a CLAUDE.md from 1.0.0, but a team's own is archived like a colliding original, so its ignore rules are asked too.
+    $askedPaths = @($incomingPaths) + @('CLAUDE.md', '.claude/CLAUDE.md')
+    if (@($askedPaths | Where-Object { $_ -match '[\[\]*?]' }).Count -eq 0) {
+        $query = Invoke-GitText -GitPath $gitPath -Arguments (@('-C', $tgt, 'check-ignore', '--') + $askedPaths)
     }
     if ($null -eq $query -or -not $query.Started -or $query.ExitCode -notin @(0, 1)) { $script:IgnoreUnanswered = $true; return $null }
     # The comma keeps "nothing ignored" an empty array; returned bare it would arrive as $null.
-    return , @($query.Output -split "`n" | Where-Object { $_ -cin $incomingPaths })
+    return , @($query.Output -split "`n" | Where-Object { $_ -cin $askedPaths })
 }
 $ignoredShippedPaths = Get-IgnoredShippedPaths
 # A colliding original the consumer had gitignored, or a tracked one whose local changes Git is told not to see
@@ -5007,7 +5223,7 @@ foreach ($category in @(
     [pscustomobject]@{ Name = 'unchanged'; Values = $unchangedPlan },
     [pscustomobject]@{ Name = 'preserve'; Values = $preservePlan },
     [pscustomobject]@{ Name = 'archive'; Values = @($archivePlan | ForEach-Object { $_.Relative }) },
-    [pscustomobject]@{ Name = 'delete'; Values = @($deletePlan) + @($skillDeletePlan) + @($reinstallSweep) + @(if ($copilotRemoval) { $copilotRemoval.Relative }) + @($githubSkillRemovals | ForEach-Object { $_.Relative }) }
+    [pscustomobject]@{ Name = 'delete'; Values = @($deletePlan) + @($skillDeletePlan) + @($reinstallSweep) + @(if ($claudeRemoval) { $claudeRemoval.Relative }) + @(if ($layoutMove -and -not $bridgeBlocked) { 'CLAUDE.md' }) + @(if ($copilotRemoval) { $copilotRemoval.Relative }) + @($githubSkillRemovals | ForEach-Object { $_.Relative }) }
 )) {
     foreach ($relative in @($category.Values | Sort-Object -Unique)) { Write-Output "PLAN $($category.Name) $relative" }
 }
@@ -5424,15 +5640,22 @@ if ($layoutMove) {
         $layoutAt = 'AGENTS.md'
         [IO.File]::WriteAllText((Get-ContainedTargetPath -Relative 'AGENTS.md'), $layoutMove.AgentsText, [Text.UTF8Encoding]::new($layoutMove.HasBom))
         $layoutAt = 'CLAUDE.md'
-        Copy-Item -Force -LiteralPath (Join-Path $src 'CLAUDE.md') -Destination (Get-ContainedTargetPath -Relative 'CLAUDE.md') -ErrorAction Stop
+        if ($bridgeBlocked) {
+            # The bridge could not be written, so CLAUDE.md stays Claude Code's route to AGENTS.md and the rules: the two-import stub.
+            [IO.File]::WriteAllText((Get-ContainedTargetPath -Relative 'CLAUDE.md'), "@AGENTS.md`n@.github/instructions/framework-rules.instructions.md`n", [Text.UTF8Encoding]::new($false))
+        } else {
+            # The bridge was written with the other framework files above, so Claude Code reaches AGENTS.md without CLAUDE.md.
+            Remove-Item -Force -LiteralPath (Get-ContainedTargetPath -Relative 'CLAUDE.md') -ErrorAction Stop
+        }
     } catch { Stop-IncompleteCopy -Relative $layoutAt -Reason $_.Exception.Message -Written $applyWritten }
-    if ($Reinstall) { Write-Output "  moved: CLAUDE.md -> AGENTS.md; CLAUDE.md is now the import stub (originals in commit $reinstallCommit)." }
+    $layoutStubNote = if ($bridgeBlocked) { 'CLAUDE.md is now the import stub' } else { 'CLAUDE.md is removed' }
+    if ($Reinstall) { Write-Output "  moved: CLAUDE.md -> AGENTS.md; $layoutStubNote (originals in commit $reinstallCommit)." }
     elseif ($layoutMove.ClaudeHeld -or $layoutMove.AgentsHeld) {
         $heldOriginals = @(@(if ($layoutMove.ClaudeHeld) { 'CLAUDE.md' }) + @(if ($layoutMove.AgentsHeld) { 'AGENTS.md' }))
         $copiedOriginals = @(@(if ($layoutMove.ClaudeBackup) { 'CLAUDE.md' }) + @(if ($layoutMove.BackupAgents) { 'AGENTS.md' }))
-        Write-Output "  moved: CLAUDE.md -> AGENTS.md; CLAUDE.md is now the import stub (original $($heldOriginals -join ' and ') in commit $(@($layoutMove.ClaudeHeld, $layoutMove.AgentsHeld) | Where-Object { $_ } | Select-Object -First 1)$(if ($copiedOriginals.Count -gt 0) { ", original $($copiedOriginals -join ' and ') in $backupRoot/" }))."
+        Write-Output "  moved: CLAUDE.md -> AGENTS.md; $layoutStubNote (original $($heldOriginals -join ' and ') in commit $(@($layoutMove.ClaudeHeld, $layoutMove.AgentsHeld) | Where-Object { $_ } | Select-Object -First 1)$(if ($copiedOriginals.Count -gt 0) { ", original $($copiedOriginals -join ' and ') in $backupRoot/" }))."
     }
-    else { Write-Output "  moved: CLAUDE.md -> AGENTS.md; CLAUDE.md is now the import stub (originals in $backupRoot/)." }
+    else { Write-Output "  moved: CLAUDE.md -> AGENTS.md; $layoutStubNote (originals in $backupRoot/)." }
     if ($instructionCleaned.ContainsKey('AGENTS.md')) { Write-Output "  cleaned: AGENTS.md; $($instructionCleaned['AGENTS.md'])." }
 }
 # The team files the old framework rules are removed from, written in place (the planning probe opened each the same way),
@@ -5464,6 +5687,12 @@ foreach ($lineWrite in $seedLineWrites) {
         try { $stream.SetLength(0); $stream.Write($lineBytes, 0, $lineBytes.Length) } finally { $stream.Dispose() }
     } catch { Stop-IncompleteCopy -Relative $lineWrite.Relative -Reason $_.Exception.Message -Written $applyWritten }
     Write-Output "  cleaned: $($lineWrite.Relative); updated $($lineWrite.Changed) old template $(if ($lineWrite.Changed -eq 1) { 'line' } else { 'lines' }) ($($lineWrite.Short))."
+}
+# CLAUDE.md, when it held only the framework's own lines: removed after the bridge was written (the copy loop above) and the
+# original was saved (above), or a commit holds it, so a run that stops earlier leaves it and Claude Code never lacks a route.
+if ($claudeRemoval) {
+    try { Remove-Item -Force -LiteralPath $claudeRemoval.Path -ErrorAction Stop } catch { Stop-IncompleteCopy -Relative $claudeRemoval.Relative -Reason $_.Exception.Message -Written $applyWritten }
+    Write-Output "  removed: CLAUDE.md (the framework's import stub; $claudeRemovedNote)."
 }
 # The retired .github/copilot-instructions.md, removed after its backup was saved above (or a commit holds it).
 if ($copilotRemoval) {
@@ -5569,7 +5798,7 @@ if ($backupTracked -gt 0) {
     Write-Output "  NOTICE: Git tracks $(if ($backupTracked -eq 1) { '1 file' } else { "$backupTracked files" }) under $backupRelative/, which may hold copies of files you had gitignored; '*' hides only what Git does not track yet. Review them, then untrack them with  git rm -r --cached $backupRelative  and commit that. A secret once committed there stays in your Git history: rotate it, or rewrite that history."
 }
 if ($updateMode) {
-    $untouchedContent = @($protected | Where-Object { -not ($layoutMove -and $_ -in @('CLAUDE.md', 'AGENTS.md')) -and -not $instructionCleaned.ContainsKey($_) -and -not $archiveSources.Contains($_) -and -not ($copilotRemoval -and $_ -ceq $copilotRemoval.Relative) -and
+    $untouchedContent = @($protected | Where-Object { -not ($_ -ceq 'CLAUDE.md' -and ($claudeRemoval -or -not (Test-Path -LiteralPath (Get-ContainedTargetPath -Relative 'CLAUDE.md')))) -and -not ($layoutMove -and $_ -in @('CLAUDE.md', 'AGENTS.md')) -and -not $instructionCleaned.ContainsKey($_) -and -not $archiveSources.Contains($_) -and -not ($copilotRemoval -and $_ -ceq $copilotRemoval.Relative) -and
         @($seedReplacements | Where-Object Relative -ceq $_).Count -eq 0 -and @($seedLineWrites | Where-Object Relative -ceq $_).Count -eq 0 })
     Write-Output "  consumer-owned content files left untouched ($($untouchedContent -join ', '))."
 }
@@ -5787,7 +6016,7 @@ if ($updateMode) {
     if ($Reinstall) {
         $instructionMoved = @($archivePlan | ForEach-Object { $_.OriginalRelative })
         Write-Output "Done (reinstall). Every file Git tracked in the cleared folders and every file this release or its retirement ledger names was deleted, and this release was installed fresh; $(if ($instructionMoved.Count -gt 0) { 'the other ' })protected files, files Git does not track, and other files outside those folders were left in place."
-        if ($instructionMoved.Count -gt 0) { Write-Output "  Moved to docs/pre-adoption/, in an older release's format: $($instructionMoved -join ', '). This release's AGENTS.md and CLAUDE.md replace them; /adopt (below) merges your project text into AGENTS.md." }
+        if ($instructionMoved.Count -gt 0) { Write-Output "  Moved to docs/pre-adoption/, in an older release's format: $($instructionMoved -join ', '). This release's AGENTS.md replaces them (no CLAUDE.md is written; $bridgeRel loads AGENTS.md for Claude Code); /adopt (below) merges your project text into AGENTS.md." }
         Write-Output "  The previous framework files are in commit $reinstallCommit, HEAD when this reinstall ran; no backup folder was written."
         Write-Output "  .claude/settings.json was written fresh from this release: re-add your own entries (permissions, hooks, env) from  git show ${reinstallCommit}:.claude/settings.json"
         Write-Output "  Restore any other deleted file with  git checkout $reinstallCommit -- <path>"

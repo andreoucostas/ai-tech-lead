@@ -13,7 +13,7 @@
 #   9. every core @stack marker expands from a non-empty stack snippet into the composed file; a
 #      monorepo marker may not fall back to dotnet+angular when its file has monorepo snippets
 #  10. section-path citations name a heading that exists in the cited shipped file
-#  11. CLAUDE.md imports exactly AGENTS.md and the shipped framework-rules carrier, and no other
+#  11. .claude/rules/framework.md holds exactly the two imports of AGENTS.md and the carrier, no CLAUDE.md ships, and no other
 #      always-loaded instruction file ships
 #  12. top-level ordered-list runs are contiguous and prose step references resolve in-file
 #  13. Copilot userPromptSubmitted exists and has at most one entry (only its last entry is delivered)
@@ -426,77 +426,60 @@ if ($citationReadFails.Count -gt 0) {
 }
 
 if (Test-CheckSelected 'carrier-import') {
-# --- 1c. CLAUDE.md imports the delivered framework-rules carrier --------------------------------
-$importLine = '@.github/instructions/framework-rules.instructions.md'
-$claudePath = Join-Path $DistAbs 'CLAUDE.md'
+# --- 1c. AGENTS.md is the one instruction file; .claude/rules/framework.md imports it and the carrier -------------
+# No CLAUDE.md ships (S3 of B-572). Claude Code reaches AGENTS.md and the framework-rules carrier through the framework-owned
+# bridge, which holds exactly two import lines. Every other always-loaded instruction file loads on every prompt outside the
+# measured context footprint, so it is a failure.
+$bridgeRel = '.claude/rules/framework.md'
+$bridgeImports = @('@../../AGENTS.md', '@../../.github/instructions/framework-rules.instructions.md')
+$bridgePath = Join-Path $DistAbs $bridgeRel
 $carrierPath = Join-Path $DistAbs '.github/instructions/framework-rules.instructions.md'
-$claudeLines = @()
-$claudeText = $null
-$claudeReadError = $null
-if (Test-Path -LiteralPath $claudePath -PathType Leaf) {
-    try { $claudeText = [IO.File]::ReadAllText($claudePath); $claudeLines = @($claudeText -split "`r?`n") }
-    catch { $claudeReadError = $_.Exception.Message }
+$instructionProblems = @()
+$instructionFiles = @()
+$instructionEnumError = $null
+try { $instructionFiles = @(Get-ChildItem -Recurse -File -Force -LiteralPath $DistAbs -ErrorAction Stop) }
+catch { $instructionEnumError = $_.Exception.Message }
+foreach ($f in $instructionFiles) {
+    $rel = $f.FullName.Substring($DistAbs.Length).TrimStart('\', '/').Replace('\', '/')
+    if ($f.Name -ieq 'CLAUDE.md' -or $f.Name -ieq 'CLAUDE.local.md') {
+        $instructionProblems += "CLAUDE.md ships in $Dist ($rel); AGENTS.md is the only instruction file and Claude Code reaches it through .claude/rules/framework.md."
+        continue
+    }
+    $isInstruction = $false
+    if ($rel -ieq $bridgeRel) { continue }
+    if ($rel -imatch '^\.claude/rules/') { $isInstruction = $true }
+    elseif ($rel -ieq '.github/copilot-instructions.md') { $isInstruction = $true }
+    elseif ($rel -imatch '^\.github/instructions/.+\.instructions\.md$' -and $rel -ine '.github/instructions/framework-rules.instructions.md') { $isInstruction = $true }
+    elseif ($f.Name -ieq 'GEMINI.md') { $isInstruction = $true }
+    elseif ($rel.Contains('/') -and $f.Name -ieq 'AGENTS.md') { $isInstruction = $true }
+    if ($isInstruction) {
+        $instructionProblems += "$rel : an instruction file outside the expected set (root AGENTS.md, the framework-rules carrier, $bridgeRel); fold it into AGENTS.md"
+    }
 }
-if (-not (Test-Path -LiteralPath $claudePath -PathType Leaf)) {
-    Fail "framework-rules import cannot be checked because CLAUDE.md is missing from $Dist."
-} elseif ($null -ne $claudeReadError) {
-    Cant-Examine "carrier-import could not read CLAUDE.md in $Dist : $claudeReadError"
-} elseif ($claudeText.IndexOf($importLine, [StringComparison]::OrdinalIgnoreCase) -lt 0) {
-    Fail "CLAUDE.md is missing required import $importLine."
-} elseif (-not (Test-Path -LiteralPath $carrierPath -PathType Leaf)) {
-    Fail "CLAUDE.md imports $importLine but the carrier file is missing from $Dist."
-} elseif (@($claudeLines | Where-Object { $_ -match '^@AGENTS\.md\s*$' }).Count -eq 0) {
-    # B-272: AGENTS.md holds the project instructions; Claude Code reaches it only through this import.
-    Fail "CLAUDE.md is missing required import @AGENTS.md."
-} elseif (-not (Test-Path -LiteralPath (Join-Path $DistAbs 'AGENTS.md') -PathType Leaf)) {
-    Fail "CLAUDE.md imports @AGENTS.md but AGENTS.md is missing from $Dist."
+$bridgeText = $null
+$bridgeReadError = $null
+if (Test-Path -LiteralPath $bridgePath -PathType Leaf) {
+    try { $bridgeText = [IO.File]::ReadAllText($bridgePath) } catch { $bridgeReadError = $_.Exception.Message }
+}
+if ($null -ne $instructionEnumError) {
+    Cant-Examine "carrier-import could not enumerate $Dist : $instructionEnumError"
+} elseif ($null -ne $bridgeReadError) {
+    Cant-Examine "carrier-import could not read $bridgeRel in $Dist : $bridgeReadError"
+} elseif ($instructionProblems.Count -gt 0) {
+    Fail ("unexpected always-loaded instruction content in $Dist -- {0} finding(s). The shipped AGENTS.md is the one instruction file; anything else loads on every prompt outside the measured context footprint." -f $instructionProblems.Count)
+    $instructionProblems | Sort-Object -Unique | ForEach-Object { Write-Output "  [carrier-import] $_" }
+} elseif ($null -eq $bridgeText) {
+    Fail "$bridgeRel is missing from $Dist; without it Claude Code loads neither AGENTS.md nor the framework rules."
 } else {
-    # Invariant 2: the shipped AGENTS.md is the one instruction file. The context ceiling counts three
-    # fixed files, so an extra import or a second always-loaded file would add to every prompt unmeasured.
-    # Any @ token outside a fence or code span is an import (Claude Code resolves them mid-line too).
-    $instructionProblems = @()
-    $allowedImports = @('@AGENTS.md', $importLine)
-    $fenceChar = $null
-    $lineNo = 0
-    foreach ($line in $claudeLines) {
-        $lineNo++
-        if ($line -match '^\s*(`{3,}|~{3,})') {
-            $char = $Matches[1].Substring(0, 1)
-            if ($null -eq $fenceChar) { $fenceChar = $char } elseif ($fenceChar -eq $char) { $fenceChar = $null }
-            continue
-        }
-        if ($null -ne $fenceChar) { continue }
-        $prose = [regex]::Replace($line, '`+[^`]*`+', '')
-        foreach ($m in [regex]::Matches($prose, '(?:^|[\s(])(@[^\s)\]>",;]+)')) {
-            $token = $m.Groups[1].Value
-            if (@($allowedImports | Where-Object { $_ -ieq $token }).Count -eq 0) {
-                $instructionProblems += "CLAUDE.md : unexpected import $token (line $lineNo); it may import only @AGENTS.md and the framework-rules carrier"
-            }
-        }
-    }
-    $instructionFiles = @()
-    $instructionEnumError = $null
-    try { $instructionFiles = @(Get-ChildItem -Recurse -File -Force -LiteralPath $DistAbs -ErrorAction Stop) }
-    catch { $instructionEnumError = $_.Exception.Message }
-    foreach ($f in $instructionFiles) {
-        $rel = $f.FullName.Substring($DistAbs.Length).TrimStart('\', '/').Replace('\', '/')
-        $isInstruction = $false
-        if ($rel -imatch '^\.claude/rules/') { $isInstruction = $true }
-        elseif ($rel -ieq '.github/copilot-instructions.md') { $isInstruction = $true }
-        elseif ($rel -imatch '^\.github/instructions/.+\.instructions\.md$' -and $rel -ine '.github/instructions/framework-rules.instructions.md') { $isInstruction = $true }
-        elseif ($f.Name -ieq 'GEMINI.md' -or $f.Name -ieq 'CLAUDE.local.md') { $isInstruction = $true }
-        elseif ($rel.Contains('/') -and ($f.Name -ieq 'AGENTS.md' -or $f.Name -ieq 'CLAUDE.md')) { $isInstruction = $true }
-        if ($isInstruction) {
-            $instructionProblems += "$rel : an instruction file outside the expected set (root AGENTS.md, root CLAUDE.md, the framework-rules carrier); fold it into AGENTS.md"
-        }
-    }
-    if ($null -ne $instructionEnumError) {
-        Cant-Examine "carrier-import could not enumerate $Dist : $instructionEnumError"
-    } elseif ($instructionProblems.Count -gt 0) {
-        Fail ("unexpected always-loaded instruction content in $Dist -- {0} finding(s). The shipped AGENTS.md is the one instruction file; anything else loads on every prompt outside the measured context footprint." -f $instructionProblems.Count)
-        $instructionProblems | Sort-Object -Unique | ForEach-Object { Write-Output "  [carrier-import] $_" }
+    $bridgeLines = @(($bridgeText -split "`n") | ForEach-Object { $_.TrimEnd("`r") } | Where-Object { $_.Trim() -ne '' })
+    if ($bridgeLines.Count -ne 2 -or $bridgeLines[0] -cne $bridgeImports[0] -or $bridgeLines[1] -cne $bridgeImports[1]) {
+        Fail "$bridgeRel must hold exactly the two lines $($bridgeImports[0]) and $($bridgeImports[1]) in $Dist."
+    } elseif (-not (Test-Path -LiteralPath $carrierPath -PathType Leaf)) {
+        Fail "$bridgeRel imports the framework-rules carrier but it is missing from $Dist."
+    } elseif (-not (Test-Path -LiteralPath (Join-Path $DistAbs 'AGENTS.md') -PathType Leaf)) {
+        Fail "$bridgeRel imports AGENTS.md but AGENTS.md is missing from $Dist."
     } else {
-        OK "CLAUDE.md imports AGENTS.md and the delivered framework-rules carrier."
+        OK "AGENTS.md is the one instruction file; .claude/rules/framework.md imports it and the delivered framework-rules carrier."
     }
 }
 }

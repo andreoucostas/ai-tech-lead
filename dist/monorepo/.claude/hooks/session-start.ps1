@@ -169,20 +169,37 @@ if (Test-Path -LiteralPath (Get-RepoPath '.claude/adoption-pending.json')) {
     }
 }
 
-# 3. Migration pointers. Existing consumers keep their protected CLAUDE.md and AGENTS.md on
-# update; the installer moves the older layout (instructions in CLAUDE.md) only when AGENTS.md is
-# the retired generated mirror, and the newly delivered carrier needs its import. This is
-# discovery, not delivery: do not duplicate the rules into hook output.
-if (Test-Path -LiteralPath (Get-RepoPath 'CLAUDE.md')) {
-    $claude = Get-Content -LiteralPath (Get-RepoPath 'CLAUDE.md') -Raw -Encoding UTF8
+# 3. Instruction-file pointers. AGENTS.md is the one instruction file and no CLAUDE.md ships: Claude Code reaches AGENTS.md and the
+# framework rules through the bridge, .claude/rules/framework.md (two imports, a final CR left out of each line). A CLAUDE.md or
+# .claude/CLAUDE.md that is still here is read beside AGENTS.md; an older install, whose bridge is not written yet, keeps the
+# instructions in CLAUDE.md. This is discovery, not delivery: do not duplicate the rules into hook output.
+$carrierExists = Test-Path -LiteralPath (Get-RepoPath '.github/instructions/framework-rules.instructions.md')
+$bridgeOk = $false
+if (Test-Path -LiteralPath (Get-RepoPath '.claude/rules/framework.md') -PathType Leaf) {
+    $bridgeLines = @((Get-Content -LiteralPath (Get-RepoPath '.claude/rules/framework.md') -Raw -Encoding UTF8) -split "`n" | ForEach-Object { $_.TrimEnd("`r").Trim() })
+    $bridgeOk = ($bridgeLines -ccontains '@../../AGENTS.md') -and ($bridgeLines -ccontains '@../../.github/instructions/framework-rules.instructions.md')
+}
+$claudeRoutes = $false
+$claudeNamed = $false
+foreach ($leftover in @('CLAUDE.md', '.claude/CLAUDE.md')) {
+    if (-not (Test-Path -LiteralPath (Get-RepoPath $leftover))) { continue }
+    $claude = Get-Content -LiteralPath (Get-RepoPath $leftover) -Raw -Encoding UTF8
     # Any @AGENTS.md mention counts, as in the installer: Claude Code honours inline imports too.
-    if ($claude -and $claude -cnotmatch '(?<![\w/.@-])@(\./)?AGENTS\.md(?![\w-])') {
-        Write-Output '- ⚠ **Instruction layout migration:** this repository''s instructions are still in `CLAUDE.md`; the framework now reads and writes them in `AGENTS.md`. Read `CLAUDE.md` for project conventions until this is fixed. To fix it, merge `CLAUDE.md`''s content into `AGENTS.md`, then reduce `CLAUDE.md` to the two lines `@AGENTS.md` and `@.github/instructions/framework-rules.instructions.md` (see `docs/upgrade-checklist.md`).'
+    $claudeImportsAgents = [bool]($claude -and $claude -cmatch '(?<![\w/.@-])@(\./)?AGENTS\.md(?![\w-])')
+    if ($leftover -ceq 'CLAUDE.md' -and $claudeImportsAgents -and $claude.Contains('@.github/instructions/framework-rules.instructions.md')) { $claudeRoutes = $true }
+    if ($bridgeOk -or $leftover -ceq '.claude/CLAUDE.md') {
+        Write-Output "- ⚠ **$leftover is still here:** AGENTS.md is this repository's only instruction file, and Claude Code loads it through ``.claude/rules/framework.md``. Read ``$leftover`` for project conventions until your team moves what it keeps into ``AGENTS.md`` and deletes it (``docs/upgrade-checklist.md``, section ""A CLAUDE.md your team edited"")."
+    } elseif ($claude -and -not $claudeImportsAgents) {
+        Write-Output '- ⚠ **Instruction layout migration:** this repository''s instructions are still in `CLAUDE.md`; the framework now reads and writes them in `AGENTS.md`. Read `CLAUDE.md` for project conventions until this is fixed. To fix it, merge `CLAUDE.md`''s content into `AGENTS.md`, then delete `CLAUDE.md` (see `docs/upgrade-checklist.md`).'
     }
-    if ((Test-Path -LiteralPath (Get-RepoPath '.github/instructions/framework-rules.instructions.md')) -and
-        $claude -and -not $claude.Contains('@.github/instructions/framework-rules.instructions.md')) {
+    # No bridge yet (an update that could not write it, or one not run): CLAUDE.md is the route, so it must import the carrier itself.
+    if (-not $bridgeOk -and $leftover -ceq 'CLAUDE.md' -and $carrierExists -and $claude -and -not $claude.Contains('@.github/instructions/framework-rules.instructions.md')) {
+        $claudeNamed = $true
         Write-Output '- ⚠ **Framework rules migration:** `.github/instructions/framework-rules.instructions.md` is the current framework ruleset and supersedes any identically-titled sections in `CLAUDE.md`. Read it now. To make this permanent, add `@.github/instructions/framework-rules.instructions.md` to `CLAUDE.md` where those sections are, and delete them.'
     }
+}
+if ($carrierExists -and -not $bridgeOk -and -not $claudeRoutes -and -not $claudeNamed) {
+    Write-Output '- ⚠ **Framework rules delivery:** `.claude/rules/framework.md` is missing or changed, so Claude Code may not load `AGENTS.md` or the framework rules. Re-run the framework update.'
 }
 
 # 4. Workflow-routing pointer. The script writes this into whichever output shape the surface

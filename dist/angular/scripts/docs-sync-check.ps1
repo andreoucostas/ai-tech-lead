@@ -43,8 +43,8 @@ if (Test-Path ".claude/adoption-pending.json") {
     Fail "adoption pending (.claude/adoption-pending.json present) — the installer detected pre-existing AI tooling. A developer must run /adopt (it cannot be model-invoked) to consolidate it; /adopt removes this marker immediately before its Phase-7 bootstrap."
 } else { OK "no adoption-pending marker." }
 
-# 1. AGENTS.md (the project instruction file) present, non-empty, bootstrapped. CLAUDE.md's
-#    stub shape is checked by template-checks (6b).
+# 1. AGENTS.md (the project instruction file) present, non-empty, bootstrapped. The bridge
+#    (.claude/rules/framework.md) that delivers it is checked by template-checks (6b).
 if (-not (Test-Path "AGENTS.md") -or ((Get-Item "AGENTS.md").Length -eq 0)) {
     Fail "AGENTS.md is missing or empty."
 } elseif (Select-String -Path "AGENTS.md" -Pattern "BOOTSTRAP_PENDING" -Quiet) {
@@ -107,7 +107,7 @@ if (Test-Path 'README.md') {
     if ($missingDoc.Count -gt 0) { Write-Output ("NOTE: README.md does not mention: " + ($missingDoc -join ' ') + " — update the What's-in-the-box / subagents tables (they may have drifted). (advisory — not a failure)") }
 }
 
-# 6b. Deterministic framework checks (version-stamp sync, CLAUDE.md -> AGENTS.md instruction layout,
+# 6b. Deterministic framework checks (version-stamp sync, .claude/rules/framework.md -> AGENTS.md instruction layout,
 #     PowerShell hook/BOM checks) -- the same gate the template repo's CI runs after install.
 # Child process: template-checks.ps1 ends with `exit`, which would terminate this script if dot-run.
 $tc = Join-Path $here 'template-checks.ps1'

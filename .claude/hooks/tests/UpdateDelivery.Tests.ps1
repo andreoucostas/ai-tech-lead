@@ -133,9 +133,10 @@ $powerShellExtension = 'ps1'
             $claude = Invoke-Hook -Path $hook -Json '{"hook_event_name":"SessionStart"}'
             $copilot = Invoke-Hook -Path $hook -Json '{"event":"sessionStart"}'
         } finally { Pop-Location }
-        Assert ($claude.Out -match 'Framework rules migration') "Claude surface: no pointer. stdout:`n$($claude.Out)"
+        # From 1.0.0 the bridge delivers the rules, so the pointer says the CLAUDE.md that stays is still here (B-572).
+        Assert ($claude.Out -match 'CLAUDE\.md is still here') "Claude surface: no pointer. stdout:`n$($claude.Out)"
         Assert ($copilot.Out -match 'additionalContext') 'Copilot surface: output was not the JSON additionalContext shape'
-        Assert ($copilot.Out -match 'Framework rules migration') 'Copilot surface: pointer absent from additionalContext'
+        Assert ($copilot.Out -match 'CLAUDE\.md is still here') 'Copilot surface: pointer absent from additionalContext'
     }
 
     It "doctor reports MISSING delivery and defers protected-file sync ($powerShellExtension)" {
@@ -144,12 +145,14 @@ $powerShellExtension = 'ps1'
         try {
             $d = & (Get-PsExe) -NoProfile -File $doc 2>&1 | Out-String
         } finally { Pop-Location }
-        Assert ($d -match '\[MISSING\][^\r\n]*Framework rules delivery') "no MISSING delivery row. output:`n$d"
+        # The bridge the update wrote delivers the rules, so the delivery row is OK; the CLAUDE.md that stays is named (B-572).
+        Assert ($d -match '\[OK\][^\r\n]*Framework rules delivery') "the delivery row is not OK after the bridge was written. output:`n$d"
+        Assert ($d -match '\[PENDING\][^\r\n]*Leftover Claude instruction files[^\r\n]*CLAUDE\.md') "no row names the CLAUDE.md that stays. output:`n$d"
         # The sync row used to say DIVERGED here, from a version-stamp comparison that could not
         # see migration state at all. An un-migrated consumer's stale stamp is expected, not a
         # finding, and the delivery row above already states the problem and its fix -- so this row
         # defers rather than double-reporting.
-        Assert ($d -match 'Protected-file sync[^\r\n]*deferred to Framework rules delivery') "sync row did not defer. output:`n$d"
+        Assert ($d -match '\[PENDING\][^\r\n]*Protected-file sync[^\r\n]*Verification Rules \(CLAUDE\.md\)') "sync row did not name the stale inline sections. output:`n$d"
         Assert ($d -notmatch 'DIVERGED') 'the version-proxy DIVERGED verdict is back'
         Assert ($d -notmatch 'you are behind') 'doctor claimed "you are behind" -- it cannot know that'
     }
@@ -233,7 +236,7 @@ $powerShellExtension = 'ps1'
     $releaseStamp = Get-Content -Raw -LiteralPath (Join-Path $repoRoot "dist/$dist/.claude/framework-version.json") | ConvertFrom-Json
     $expectedStampAndTitle = @($stampAndTitle | ForEach-Object { $_ -creplace '^  version: .*$', "  version: $($releaseStamp.version)" -creplace '^  applied: .*$', "  applied: $($releaseStamp.applied)" })
     $expectedAgents = ((@($expectedStampAndTitle) + @(
-        '> This file is the repo-specific source of truth for AI-assisted development in this repository. Edit it here; `CLAUDE.md` only imports it for Claude Code.'
+        '> This file is the repo-specific source of truth for AI-assisted development in this repository. Edit it here; Claude Code loads it through `.claude/rules/framework.md`.'
         '> **Framework rules** (Verification Rules, Leanness, SOLID, Agentic Workflow) are in [.github/instructions/framework-rules.instructions.md](./.github/instructions/framework-rules.instructions.md). If your agent has not already loaded that file, read it before planning or editing.'
         '> **Companion file**: FRAMEWORK-CONTEXT.md. AGENTS.md wins on any conflict — but flag the contradiction.'
         ''
@@ -248,16 +251,18 @@ $powerShellExtension = 'ps1'
     $out = Invoke-Installer -Dist $dist -Target $t
     $installExit = $LASTEXITCODE
     $agentsAfter = [IO.File]::ReadAllBytes((Join-Path $t 'AGENTS.md'))
-    $claudeAfter = [IO.File]::ReadAllBytes((Join-Path $t 'CLAUDE.md'))
+    $claudeAfter = if (Test-Path -LiteralPath (Join-Path $t 'CLAUDE.md')) { , [IO.File]::ReadAllBytes((Join-Path $t 'CLAUDE.md')) } else { $null }
     $rerun = Invoke-Installer -Dist $dist -Target $t
     $rerunExit = $LASTEXITCODE
 
     It "update moves the older instruction layout into AGENTS.md and backs up both originals ($powerShellExtension)" {
         # Consumer body lines, their fenced example and their LF endings pass through unchanged.
         Assert ($installExit -eq 0) "update exited ${installExit}: $out"
-        Assert ($out -match '(?m)^PLAN replace CLAUDE\.md\r?$' -and $out -match '(?m)^PLAN replace AGENTS\.md\r?$') "the plan did not disclose the layout move. Output:`n$out"
+        Assert ($out -match '(?m)^PLAN delete CLAUDE\.md\r?$' -and $out -match '(?m)^PLAN replace AGENTS\.md\r?$') "the plan did not disclose the layout move. Output:`n$out"
         Assert-BytesEqual -Expected ([byte[]]($bomUtf8.GetPreamble() + $bomUtf8.GetBytes($expectedAgents))) -Actual $agentsAfter -Message "AGENTS.md is not CLAUDE.md's text with only the layout lines rewritten and the header's version and applied set to this release's (BOM and CRLF kept). Got:`n$([Text.Encoding]::UTF8.GetString($agentsAfter))"
-        Assert-BytesEqual -Expected ([IO.File]::ReadAllBytes((Join-Path $repoRoot "dist/$dist/CLAUDE.md"))) -Actual $claudeAfter -Message 'CLAUDE.md is not the shipped two-import stub'
+        # From 1.0.0 no CLAUDE.md ships: its text moved into AGENTS.md and the bridge loads it for Claude Code (B-572).
+        Assert ($null -eq $claudeAfter) 'CLAUDE.md was not removed after its text moved into AGENTS.md'
+        Assert (Test-Path -LiteralPath (Join-Path $t '.claude/rules/framework.md') -PathType Leaf) 'the bridge was not written'
         Assert-BytesEqual -Expected $claudeBefore -Actual ([IO.File]::ReadAllBytes((Join-Path $backupRoot 'CLAUDE.md'))) -Message 'the original CLAUDE.md was not backed up byte-for-byte'
         Assert-BytesEqual -Expected $agentsBefore -Actual ([IO.File]::ReadAllBytes((Join-Path $backupRoot 'AGENTS.md'))) -Message 'the generated AGENTS.md was not backed up byte-for-byte'
     }
@@ -265,9 +270,9 @@ $powerShellExtension = 'ps1'
     It "a second update leaves the migrated layout and its backups alone ($powerShellExtension)" {
         Assert ($rerunExit -eq 0) "second update exited ${rerunExit}: $rerun"
         Assert-BytesEqual -Expected $agentsAfter -Actual ([IO.File]::ReadAllBytes((Join-Path $t 'AGENTS.md'))) -Message 'a second update changed the migrated AGENTS.md'
-        Assert-BytesEqual -Expected $claudeAfter -Actual ([IO.File]::ReadAllBytes((Join-Path $t 'CLAUDE.md'))) -Message 'a second update changed the CLAUDE.md stub'
+        Assert (-not (Test-Path -LiteralPath (Join-Path $t 'CLAUDE.md'))) 'a second update brought CLAUDE.md back'
         Assert-BytesEqual -Expected $claudeBefore -Actual ([IO.File]::ReadAllBytes((Join-Path $backupRoot 'CLAUDE.md'))) -Message 'a second update overwrote the original CLAUDE.md backup'
-        Assert ($rerun -match '(?m)^PLAN preserve CLAUDE\.md\r?$' -and $rerun -match '(?m)^PLAN preserve AGENTS\.md\r?$') "the migrated files were not preserved on the second update. Output:`n$rerun"
+        Assert ($rerun -match '(?m)^PLAN preserve AGENTS\.md\r?$') "the migrated AGENTS.md was not preserved on the second update. Output:`n$rerun"
     }
 
     Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue
@@ -290,13 +295,16 @@ $powerShellExtension = 'ps1'
 
     It "update leaves an already-migrated layout alone even when AGENTS.md mentions GENERATED FILE ($powerShellExtension)" {
         Assert ($installExit -eq 0) "update exited ${installExit}: $out"
-        Assert-BytesEqual -Expected $claudeBefore -Actual ([IO.File]::ReadAllBytes((Join-Path $t 'CLAUDE.md'))) -Message "an already-migrated CLAUDE.md was rewritten. Output:`n$out"
+        # Only the framework's own import lines are in it, so it is removed (B-572), with a copy saved: this target is not a Git repository.
+        Assert (-not (Test-Path -LiteralPath (Join-Path $t 'CLAUDE.md'))) "an import-only CLAUDE.md was kept. Output:`n$out"
+        Assert-BytesEqual -Expected $claudeBefore -Actual ([IO.File]::ReadAllBytes((Join-Path $t '.claude/framework-update-backup/instruction-files/CLAUDE.md'))) -Message "the removed CLAUDE.md was not saved byte for byte. Output:`n$out"
         Assert-BytesEqual -Expected $agentsBefore -Actual ([IO.File]::ReadAllBytes((Join-Path $t 'AGENTS.md'))) -Message "a hand-written AGENTS.md was replaced. Output:`n$out"
         Assert ($out -notmatch 'LAYOUT:') "an already-migrated layout produced a LAYOUT line. Output:`n$out"
     }
 
     # Claude Code honours an inline import too; a stale banner left at the top of a hand-migrated
     # AGENTS.md must not make the installer replace it.
+    Remove-Item -Recurse -Force (Join-Path $t '.claude/framework-update-backup') -ErrorAction SilentlyContinue   # the copy the run above saved holds another CLAUDE.md
     [IO.File]::WriteAllText((Join-Path $t 'CLAUDE.md'), "Project instructions: see @AGENTS.md`n@.github/instructions/framework-rules.instructions.md`n", [Text.UTF8Encoding]::new($false))
     [IO.File]::WriteAllText((Join-Path $t 'AGENTS.md'), "<!-- GENERATED FILE — do not edit by hand. -->`n# Acme`n`n## Conventions`n`n- Hand-written rules.`n", [Text.UTF8Encoding]::new($false))
     $inlineClaude = [IO.File]::ReadAllBytes((Join-Path $t 'CLAUDE.md'))
@@ -306,7 +314,8 @@ $powerShellExtension = 'ps1'
 
     It "update treats an inline @AGENTS.md import as already migrated ($powerShellExtension)" {
         Assert ($inlineExit -eq 0) "update exited ${inlineExit}: $inlineOut"
-        Assert-BytesEqual -Expected $inlineClaude -Actual ([IO.File]::ReadAllBytes((Join-Path $t 'CLAUDE.md'))) -Message "an inline-import CLAUDE.md was rewritten. Output:`n$inlineOut"
+        # The team's own line stays byte for byte; only the framework's own import line is dropped from it (B-572).
+        Assert-BytesEqual -Expected ([Text.UTF8Encoding]::new($false).GetBytes("Project instructions: see @AGENTS.md`n")) -Actual ([IO.File]::ReadAllBytes((Join-Path $t 'CLAUDE.md'))) -Message "the team's inline-import line was changed, or the import line stayed. Output:`n$inlineOut"
         Assert-BytesEqual -Expected $inlineAgents -Actual ([IO.File]::ReadAllBytes((Join-Path $t 'AGENTS.md'))) -Message "AGENTS.md was replaced although CLAUDE.md already imports it. Output:`n$inlineOut"
     }
 
@@ -348,7 +357,7 @@ function New-B561Consumer {
     param([byte[]]$Agents, [byte[]]$Claude, [switch]$Git)
     $t = Join-Path ([IO.Path]::GetTempPath()) "b561-$(Get-Random)"
     New-Item -ItemType Directory -Force -Path (Join-Path $t '.claude') | Out-Null
-    if ($null -eq $Claude) { $Claude = [IO.File]::ReadAllBytes((Join-Path $repoRoot 'dist/dotnet/CLAUDE.md')) }
+    if ($null -eq $Claude) { $Claude = (Get-ReleasedStubBytes) }
     [IO.File]::WriteAllBytes((Join-Path $t 'CLAUDE.md'), $Claude)
     [IO.File]::WriteAllBytes((Join-Path $t 'AGENTS.md'), $Agents)
     [IO.File]::WriteAllText((Join-Path $t '.claude/framework-version.json'), "{`"version`": `"0.89.2`"}`n", $b561Utf8)
@@ -384,7 +393,7 @@ function Get-B561Lines { param([string]$Output, [string]$Pattern) return , @($Ou
         It 'B-561 an update removes the four exact old rule sections from AGENTS.md and keeps every other byte' {
             Assert ($exit -eq 0) "update exited ${exit}: $out"
             Assert-BytesEqual -Expected $expected -Actual $after -Message "AGENTS.md is not the team's text with exactly the four old sections removed. Got:`n$($b561Utf8.GetString($after))`nOutput:`n$out"
-            Assert-BytesEqual -Expected $claudeBefore -Actual ([IO.File]::ReadAllBytes((Join-Path $t 'CLAUDE.md'))) -Message "the CLAUDE.md stub changed. Output:`n$out"
+            Assert (-not (Test-Path -LiteralPath (Join-Path $t 'CLAUDE.md'))) "the CLAUDE.md stub was not removed (no release ships one from 1.0.0). Output:`n$out"
             Assert ($out -match '(?m)^PLAN replace AGENTS\.md\r?$') "the plan does not name AGENTS.md as replaced. Output:`n$out"
         }
 
@@ -452,7 +461,7 @@ function Get-B561Lines { param([string]$Output, [string]$Pattern) return , @($Ou
             Assert ($exit -eq 0) "update exited ${exit}: $out"
             Assert ($agentsText -cnotmatch '(?m)^## (Verification Rules|Leanness|SOLID|Agentic Workflow)\s*$') "AGENTS.md still holds an old rule section. Got:`n$agentsText"
             Assert ($agentsText.EndsWith($expectedBody, [StringComparison]::Ordinal)) "below its header, AGENTS.md is not the old text without the four sections and with the current Boy Scout item. Got:`n$agentsText"
-            Assert-BytesEqual -Expected ([IO.File]::ReadAllBytes((Join-Path $repoRoot 'dist/dotnet/CLAUDE.md'))) -Actual ([IO.File]::ReadAllBytes((Join-Path $t 'CLAUDE.md'))) -Message 'CLAUDE.md is not the shipped stub'
+            Assert (-not (Test-Path -LiteralPath (Join-Path $t 'CLAUDE.md'))) 'CLAUDE.md was not removed after its text moved into AGENTS.md'
             Assert-BytesEqual -Expected $claude -Actual ([IO.File]::ReadAllBytes((Join-Path $t '.claude/framework-update-backup/instruction-files/CLAUDE.md'))) -Message "the original CLAUDE.md was not saved byte for byte. Output:`n$out"
             Assert ((Get-B561Lines $out 'NOTICE: [^\r\n]*AGENTS\.md[^\r\n]*exact cop[^\r\n]*CLAUDE\.md').Count -eq 1) "the removal NOTICE does not point at the original CLAUDE.md. Output:`n$out"
         }
@@ -649,17 +658,21 @@ function Get-B561Lines { param([string]$Output, [string]$Pattern) return , @($Ou
         It 'B-561 a removed last section leaves no dangling separator and keeps the file ending' {
             Assert ($exit -eq 0) "update exited ${exit}: $out"
             Assert-BytesEqual -Expected ($b561Utf8.GetBytes("# Team`n`n## Conventions`n`nTeam text.`n")) -Actual ([IO.File]::ReadAllBytes((Join-Path $t 'AGENTS.md'))) -Message "AGENTS.md does not end with the team's last line and one line break. Got:`n$([IO.File]::ReadAllText((Join-Path $t 'AGENTS.md')))"
-            Assert-BytesEqual -Expected ($b561Utf8.GetBytes($claudeHead)) -Actual ([IO.File]::ReadAllBytes((Join-Path $t 'CLAUDE.md'))) -Message "CLAUDE.md does not end with its last import line and no line break. Got:`n$([IO.File]::ReadAllText((Join-Path $t 'CLAUDE.md')))"
+            # The framework's import lines are dropped from the kept file (B-572); the removed last section takes no separator the team's own lines still need.
+            Assert (([IO.File]::ReadAllText((Join-Path $t 'CLAUDE.md'))).TrimEnd() -ceq '---') "CLAUDE.md is not what is left once the import lines and the old section are gone. Got:`n$([IO.File]::ReadAllText((Join-Path $t 'CLAUDE.md')))"
             Assert-BytesEqual -Expected $agents -Actual ([IO.File]::ReadAllBytes((Join-Path $t '.claude/framework-update-backup/instruction-files/AGENTS.md'))) -Message "the original AGENTS.md was not saved. Output:`n$out"
             Assert-BytesEqual -Expected $claude -Actual ([IO.File]::ReadAllBytes((Join-Path $t '.claude/framework-update-backup/instruction-files/CLAUDE.md'))) -Message "the original CLAUDE.md was not saved. Output:`n$out"
         }
     } finally { Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue }
 }
 
-# While CLAUDE.md does not import the framework rules, the old sections are the only rules Claude Code reads: they stay.
+# While Claude Code has no route to the framework rules (the bridge cannot be written and CLAUDE.md does not import them), the old sections are the only rules it reads: they stay.
 & {
     $agents = $b561Utf8.GetBytes((New-B561TeamText))
     $t = New-B561Consumer -Agents $agents -Claude ($b561Utf8.GetBytes("@AGENTS.md`n"))
+    # The bridge cannot be written here (a team file holds its path), so CLAUDE.md stays Claude Code's only route to the rules.
+    [void][IO.Directory]::CreateDirectory((Join-Path $t '.claude/rules'))
+    [IO.File]::WriteAllText((Join-Path $t '.claude/rules/framework.md'), "# The team's own rule file`n", $b561Utf8)
     try {
         $out = Invoke-Installer -Dist 'dotnet' -Target $t
         $exit = $LASTEXITCODE
@@ -685,7 +698,7 @@ function Get-B561Lines { param([string]$Output, [string]$Pattern) return , @($Ou
         It "B-561 a removed last section keeps the team's front matter and heading underline above it" {
             Assert ($exit -eq 0) "update exited ${exit}: $out"
             Assert-BytesEqual -Expected ($b561Utf8.GetBytes($agentsKept)) -Actual ([IO.File]::ReadAllBytes((Join-Path $t 'AGENTS.md'))) -Message "AGENTS.md lost its front matter's closing line. Got:`n$([IO.File]::ReadAllText((Join-Path $t 'AGENTS.md')))`nOutput:`n$out"
-            Assert-BytesEqual -Expected ($b561Utf8.GetBytes($claudeKept)) -Actual ([IO.File]::ReadAllBytes((Join-Path $t 'CLAUDE.md'))) -Message "CLAUDE.md lost its heading underline. Got:`n$([IO.File]::ReadAllText((Join-Path $t 'CLAUDE.md')))`nOutput:`n$out"
+            Assert-BytesEqual -Expected ($b561Utf8.GetBytes($claudeKept.Substring($claudeKept.IndexOf('# Acme')))) -Actual ([IO.File]::ReadAllBytes((Join-Path $t 'CLAUDE.md'))) -Message "CLAUDE.md lost its heading underline, or kept an import line. Got:`n$([IO.File]::ReadAllText((Join-Path $t 'CLAUDE.md')))`nOutput:`n$out"
         }
     } finally { Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue }
 }
@@ -698,7 +711,7 @@ function Get-B561Lines { param([string]$Output, [string]$Pattern) return , @($Ou
     $agentsKept = "# Acme`n`n" + $tricky
     $agentsTail = "## Conventions`n`ntext`n"
     $example = "## History`n`n````````markdown`n```````n" + (Get-B561Section 'SOLID') + "## Example heading`n```````n`````````n`n"
-    $claude = $b561Utf8.GetBytes([IO.File]::ReadAllText((Join-Path $repoRoot 'dist/dotnet/CLAUDE.md')) + "`n" + $example + $agentsTail)
+    $claude = $b561Utf8.GetBytes([Text.UTF8Encoding]::new($false).GetString((Get-ReleasedStubBytes)) + "`n" + $example + $agentsTail)
     $t = New-B561Consumer -Agents ($b561Utf8.GetBytes($agentsKept + (Get-B561Section 'Leanness') + $agentsTail)) -Claude $claude
     try {
         $out = Invoke-Installer -Dist 'dotnet' -Target $t
@@ -715,8 +728,9 @@ function Get-B561Lines { param([string]$Output, [string]$Pattern) return , @($Ou
 
         It "B-561 an exact old copy inside a team's four-backtick code example stays inside it" {
             Assert ($exit -eq 0) "update exited ${exit}: $out"
-            Assert-BytesEqual -Expected $claude -Actual ([IO.File]::ReadAllBytes((Join-Path $t 'CLAUDE.md'))) -Message "CLAUDE.md, whose old SOLID text lies inside a code example, changed. Got:`n$([IO.File]::ReadAllText((Join-Path $t 'CLAUDE.md')))`nOutput:`n$out"
-            Assert ((Get-B561Lines $out 'NOTICE: [^\r\n]*(from|in) CLAUDE\.md|CANT-VERIFY: CLAUDE\.md|cleaned: CLAUDE\.md').Count -eq 0) "a clean-up line names CLAUDE.md. Output:`n$out"
+            # Only the stub's own lines (its imports and comment) are dropped; the example, with the old SOLID text inside it, is byte for byte (B-572).
+            Assert-BytesEqual -Expected ($b561Utf8.GetBytes($example + $agentsTail)) -Actual ([IO.File]::ReadAllBytes((Join-Path $t 'CLAUDE.md'))) -Message "CLAUDE.md, whose old SOLID text lies inside a code example, changed beyond the stub's lines. Got:`n$([IO.File]::ReadAllText((Join-Path $t 'CLAUDE.md')))`nOutput:`n$out"
+            Assert ((Get-B561Lines $out 'NOTICE: [^\r\n]*exact cop[^\r\n]*(from|in) CLAUDE\.md|CANT-VERIFY: CLAUDE\.md').Count -eq 0) "a clean-up line names CLAUDE.md. Output:`n$out"
             $notice = Get-B561Lines $out 'NOTICE: [^\r\n]*exact cop'
             Assert ($notice.Count -eq 1 -and $notice[0].Contains('from AGENTS.md') -and -not $notice[0].Contains('SOLID')) "the clean-up did not run on AGENTS.md alone, or named the SOLID example. Output:`n$out"
         }
@@ -738,7 +752,8 @@ function Get-B561Lines { param([string]$Output, [string]$Pattern) return , @($Ou
         It 'B-561 the clean-up messages name a repeated section once, read with single spaces and ask no step the run takes' {
             Assert ($exit -eq 0) "update exited ${exit}: $out"
             Assert-BytesEqual -Expected ($b561Utf8.GetBytes($team + $own)) -Actual ([IO.File]::ReadAllBytes((Join-Path $t 'AGENTS.md'))) -Message "AGENTS.md is not the team's text without the two old SOLID copies. Got:`n$([IO.File]::ReadAllText((Join-Path $t 'AGENTS.md')))`nOutput:`n$out"
-            Assert-BytesEqual -Expected ([IO.File]::ReadAllBytes((Join-Path $repoRoot 'dist/dotnet/CLAUDE.md'))) -Actual ([IO.File]::ReadAllBytes((Join-Path $t 'CLAUDE.md'))) -Message 'CLAUDE.md is not the shipped stub'
+            Assert (-not (Test-Path -LiteralPath (Join-Path $t 'CLAUDE.md'))) 'a CLAUDE.md was created (no release ships one from 1.0.0)'
+            Assert (Test-Path -LiteralPath (Join-Path $t '.claude/rules/framework.md')) 'the bridge was not written'
             $lines = Get-B561Lines $out '(NOTICE|CANT-VERIFY): [^\r\n]*(AGENTS|CLAUDE)\.md'
             Assert ((@($lines | Where-Object { $_ -match 'SOLID and SOLID|\S  +\S|does not import' })).Count -eq 0) "a message repeats a name, holds a double space or asks for the import this run writes. Output:`n$out"
             Assert ((Get-B561Lines $out 'NOTICE: removing the old SOLID sections from AGENTS\.md').Count -eq 1) "the NOTICE does not name the SOLID sections once. Output:`n$out"
@@ -778,7 +793,7 @@ function Get-B561Lines { param([string]$Output, [string]$Pattern) return , @($Ou
     $agentsKept = "# Acme`n`n## Conventions`n`nRun the tests:`n`n    ``````bash`n    dotnet test`n`nOr:`n`n`t~~~`n`tdotnet build`n`n"
     $agentsTail = "## Tail`n`ntext`n"
     $agents = $b561Utf8.GetBytes($agentsKept + (Get-B561Section 'Leanness') + (Get-B561Section 'SOLID') + $agentsTail)
-    $stub = [IO.File]::ReadAllText((Join-Path $repoRoot 'dist/dotnet/CLAUDE.md'))
+    $stub = [Text.UTF8Encoding]::new($false).GetString((Get-ReleasedStubBytes))
     $claude = $b561Utf8.GetBytes($stub + "`n<!-- To show code, open a block with:`n```````n-->`n")
     $t = New-B561Consumer -Agents $agents -Claude $claude
     $c = New-B561Consumer -Agents $agents -Claude ($b561Utf8.GetBytes($stub + "`n<!-- To show code, open a block. -->`n"))
@@ -799,7 +814,8 @@ function Get-B561Lines { param([string]$Output, [string]$Pattern) return , @($Ou
 
         It 'B-561 a fence marker in an HTML comment, in a file with no old heading, gets no line and no change while the clean-up runs beside it' {
             Assert ($exit -eq 0) "update exited ${exit}: $out"
-            Assert-BytesEqual -Expected $claude -Actual ([IO.File]::ReadAllBytes((Join-Path $t 'CLAUDE.md'))) -Message "CLAUDE.md changed. Output:`n$out"
+            # The stub's own lines are dropped; the team's comment with the fence marker in it is byte for byte (B-572).
+            Assert-BytesEqual -Expected ($b561Utf8.GetBytes("<!-- To show code, open a block with:`n```````n-->`n")) -Actual ([IO.File]::ReadAllBytes((Join-Path $t 'CLAUDE.md'))) -Message "CLAUDE.md changed beyond the stub's lines. Output:`n$out"
             $got = (& $claudeLines $out $t) -join "`n"
             $want = (& $claudeLines $control $c) -join "`n"
             Assert ($got -ceq $want) "the lines naming CLAUDE.md differ from those for one without the fence marker.`nGot:`n$got`nControl:`n$want"
@@ -827,7 +843,7 @@ function Get-B561Lines { param([string]$Output, [string]$Pattern) return , @($Ou
             Assert ($named.Count -eq 1) "expected exactly one CANT-VERIFY line for AGENTS.md. Output:`n$out"
             Assert ($named[0].Contains("AGENTS.md has a SOLID heading, but this update could not tell whether the old framework section under it sits inside a code block, so it left the file as it is. You can remove the framework's old sections by hand (docs/upgrade-checklist.md).")) "the CANT-VERIFY line is not the expected wording. Line: $($named[0])"
             Assert ($named[0] -notmatch '(?i)close the fence|never closes') "the CANT-VERIFY line asks the team to close a fence. Line: $($named[0])"
-            Assert ((Get-B561Lines $out 'NOTICE: removing').Count -eq 0) "a removal NOTICE was printed. Output:`n$out"
+            Assert ((Get-B561Lines $out 'NOTICE: removing the old').Count -eq 0) "a removal NOTICE was printed. Output:`n$out"
         }
     } finally { Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue }
 }

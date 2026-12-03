@@ -426,9 +426,19 @@ if ($HostVersions -and (Get-Command claude -CommandType Application -ErrorAction
     }
 }
 
+# AGENTS.md is the one instruction file and no CLAUDE.md ships. One a team kept (the update strips the framework's own import
+# lines from it and names it) or a .claude/CLAUDE.md is read beside AGENTS.md: PENDING until the team moves what it keeps and deletes it.
+# Not behind the pending-bootstrap gate below, so a repository still being set up shows it too; PENDING never changes the exit.
+$leftoverClaude = @(@('CLAUDE.md', '.claude/CLAUDE.md') | Where-Object { Test-Path -LiteralPath (Join-Path $root $_) })
+if ($leftoverClaude.Count -eq 0) {
+    Row OK 'Leftover Claude instruction files' 'none; AGENTS.md is the one instruction file.'
+} else {
+    Row PENDING 'Leftover Claude instruction files' ('{0} still present and read beside AGENTS.md. Fix: move what your team keeps into AGENTS.md, then delete it (docs/upgrade-checklist.md, section "A CLAUDE.md your team edited").' -f ($leftoverClaude -join ' and '))
+}
+
 $frameworkHeadings = @('Verification Rules', 'Leanness', 'SOLID', 'Agentic Workflow')
 if (-not (Test-Path -LiteralPath $claudePath -PathType Leaf) -and -not ($bridgeOk -and (Test-Path -LiteralPath $carrierPath -PathType Leaf))) {
-    Row MISSING 'Protected-file sync' 'CLAUDE.md is absent; protected-file migration state cannot be inspected.'
+    Row MISSING 'Protected-file sync' 'AGENTS.md is not delivered to Claude Code (no CLAUDE.md, and no .claude/rules/framework.md importing it); protected-file migration state cannot be inspected.'
 } elseif ($claudeReadFailed) {
     RowU 'Protected-file sync' 'PowerShell could not inspect CLAUDE.md; this is a host/resource problem, so protected-file migration state cannot be verified.'
 } elseif (-not ((Test-Path -LiteralPath $carrierPath -PathType Leaf) -and ($bridgeOk -or ($claudeContent -and $claudeContent.Contains($importLine))))) {

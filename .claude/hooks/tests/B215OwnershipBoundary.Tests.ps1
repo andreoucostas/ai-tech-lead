@@ -357,8 +357,10 @@ It 'old Boy Scout and retired skill lines: the ledger lists texts releases shipp
     $sectionLines = {
         param([string]$Ref, [string]$Product)
         $show = { param([string]$Spec) $r = Invoke-GitBytes @('cat-file', 'blob', $Spec); if ($r.Exit -ne 0) { throw "could not read $Spec" }; [Text.UTF8Encoding]::new($false).GetString($r.Bytes) }
-        $claude = & $show "${Ref}:dist/$Product/CLAUDE.md"
-        $file = if ($claude -match '(?m)^@AGENTS\.md') { 'AGENTS.md' } else { 'CLAUDE.md' }
+        # From 1.0.0 no CLAUDE.md ships (B-572): a release without one is the AGENTS.md layout.
+        $claudeRead = Invoke-GitBytes @('cat-file', 'blob', "${Ref}:dist/$Product/CLAUDE.md")
+        $claude = if ($claudeRead.Exit -eq 0) { [Text.UTF8Encoding]::new($false).GetString($claudeRead.Bytes) } else { $null }
+        $file = if ($null -eq $claude -or $claude -match '(?m)^@AGENTS\.md') { 'AGENTS.md' } else { 'CLAUDE.md' }
         $in = $false; $lines = @(); $tasks = $false; $task = @()
         foreach ($l in (& $show "${Ref}:dist/$Product/$file").Split([char]10)) {
             $c = $l.TrimEnd("`r").TrimEnd(' ', "`t")
@@ -475,6 +477,58 @@ It 'retired copilot file: the ledger lists every released copilot-instructions t
             $refused = $false
             try { [void](Read-RetiredCopilotInstructions -Path $scratch) } catch { $refused = $_.Exception.Message -match 'malformed retired-copilot-instructions' }
             Assert $refused "the reader accepted a retired-copilot-instructions key with $name"
+        }
+    } finally { Remove-Item -LiteralPath $scratch -Force -ErrorAction SilentlyContinue }
+}
+
+# The CLAUDE.md stub (B-572): releases 0.90.0 to 0.99.2 shipped one two-import file; from 1.0.0 none does, and an update removes the stub
+# by its digest. One key in the source ledger, its maintainer baseline and the three dists; every CLAUDE.md those releases shipped
+# digests to it, and the shipped reader refuses a malformed key.
+It 'retired CLAUDE.md stub: the ledger lists the digest of every CLAUDE.md releases 0.90.0 to 0.99.2 shipped, and the reader refuses a malformed key' {
+    $copies = @('src/core/framework-retirements.json', 'meta/framework-retirements-baseline.json', 'dist/dotnet/framework-retirements.json', 'dist/angular/framework-retirements.json', 'dist/monorepo/framework-retirements.json')
+    $source = ([IO.File]::ReadAllText((Join-Path $repoRoot $copies[0])) | ConvertFrom-Json).'retired-claude-stub'
+    Assert ($null -ne $source) 'the source ledger has no retired-claude-stub key'
+    $sourceJson = $source | ConvertTo-Json -Depth 8 -Compress
+    foreach ($copy in $copies) {
+        $other = ([IO.File]::ReadAllText((Join-Path $repoRoot $copy)) | ConvertFrom-Json).'retired-claude-stub' | ConvertTo-Json -Depth 8 -Compress
+        Assert ($other -ceq $sourceJson) "$copy carries a different retired-claude-stub"
+    }
+    $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $repoRoot 'dist/dotnet/scripts/install.ps1'), [ref]$null, [ref]$null)
+    $wanted = @('Get-LfSha256', 'Read-RetiredClaudeStub')
+    $functions = @($ast.EndBlock.Statements | Where-Object { $_ -is [Management.Automation.Language.FunctionDefinitionAst] -and $wanted -ccontains $_.Name })
+    Assert ($functions.Count -eq $wanted.Count) "the shipped installer defines $($functions.Count) of $($wanted -join ', ')"
+    . ([scriptblock]::Create((@($functions | ForEach-Object { $_.Extent.Text }) -join "`n")))
+    $retired = Read-RetiredClaudeStub -Path (Join-Path $repoRoot 'dist/dotnet/framework-retirements.json')
+    Assert ($retired.Version -ceq '1.0.0' -and $retired.Hashes.Count -eq 1 -and $retired.Imports.Contains('@AGENTS.md') -and $retired.Comment.Count -eq 2) 'the reader did not return the stub as the ledger lists it'
+    $observations = @(Get-TaggedObservations -Paths @('CLAUDE.md') -Through '0.99.2' | Where-Object { [version]$_.Tag.Substring(1) -ge [version]'0.90.0' })
+    Assert ($observations.Count -ge 30) "observed $($observations.Count) CLAUDE.md blobs from v0.90.0, expected at least 30"
+    $seen = @{}
+    foreach ($observation in $observations) {
+        if ($seen.ContainsKey($observation.Oid)) { continue }
+        $blob = Invoke-GitBytes @('cat-file', 'blob', $observation.Oid)
+        Assert ($blob.Exit -eq 0) "could not read blob $($observation.Oid)"
+        $seen[$observation.Oid] = $true
+        Assert ($retired.Hashes.Contains((Get-LfSha256 -Bytes $blob.Bytes))) "$($observation.Tag) dist/$($observation.Stack)/CLAUDE.md is not the stub the ledger lists"
+    }
+    $scratch = Join-Path ([IO.Path]::GetTempPath()) ('claude-stub-ledger-' + [guid]::NewGuid().ToString('N') + '.json')
+    try {
+        $good = [IO.File]::ReadAllText((Join-Path $repoRoot 'dist/dotnet/framework-retirements.json')) | ConvertFrom-Json
+        $mutations = [ordered]@{
+            'another path' = { param($d) $d.'retired-claude-stub'.path = 'AGENTS.md' }
+            'a bad version' = { param($d) $d.'retired-claude-stub'.'retired-in' = '1.0' }
+            'an upper-case digest' = { param($d) $d.'retired-claude-stub'.'known-content-sha256'[0] = $d.'retired-claude-stub'.'known-content-sha256'[0].ToUpperInvariant() }
+            'no digest' = { param($d) $d.'retired-claude-stub'.'known-content-sha256' = @() }
+            'one framework line' = { param($d) $d.'retired-claude-stub'.'framework-lines' = @('@AGENTS.md') }
+            'an empty framework line' = { param($d) $d.'retired-claude-stub'.'framework-lines' = @('@AGENTS.md', ' ') }
+            'a string for the key' = { param($d) $d.'retired-claude-stub' = 'x' }
+        }
+        foreach ($name in $mutations.Keys) {
+            $doc = $good | ConvertTo-Json -Depth 8 | ConvertFrom-Json
+            & $mutations[$name] $doc
+            [IO.File]::WriteAllText($scratch, ($doc | ConvertTo-Json -Depth 8), [Text.UTF8Encoding]::new($false))
+            $refused = $false
+            try { [void](Read-RetiredClaudeStub -Path $scratch) } catch { $refused = $_.Exception.Message -match 'malformed retired-claude-stub' }
+            Assert $refused "the reader accepted a retired-claude-stub key with $name"
         }
     } finally { Remove-Item -LiteralPath $scratch -Force -ErrorAction SilentlyContinue }
 }
@@ -658,7 +712,7 @@ It 'old seed lines: the ledger lists every old text of each listed slot releases
     Assert ($tags.Count -ge 48) "expected at least 48 tags from v0.76.0, got $($tags.Count)"
     foreach ($tag in $tags) { foreach ($p in 'dotnet', 'angular', 'monorepo') {
         $claude = & $show "${tag}:dist/$p/CLAUDE.md"
-        $instruction = if ($claude -match '(?m)^@AGENTS\.md') { 'AGENTS.md' } else { 'CLAUDE.md' }
+        $instruction = if ($null -eq $claude -or $claude -match '(?m)^@AGENTS\.md') { 'AGENTS.md' } else { 'CLAUDE.md' }
         foreach ($file in $files) {
             $text = & $show "${tag}:dist/$p/$(if ($file -ceq 'AGENTS.md') { $instruction } else { $file })"
             Assert ($null -ne $text) "could not read $tag dist/$p/$file"
@@ -698,13 +752,13 @@ It 'old seed lines: the ledger lists every old text of each listed slot releases
         }
     }
     & $check @($source)
-    Assert (@($source).Count -eq 10) "expected 10 old seed lines, got $(@($source).Count)"
+    Assert (@($source).Count -eq 11) "expected 11 old seed lines, got $(@($source).Count)"
     # Hostile calibration: drop one entry; the same check must go red.
     $caught = $false
     try { & $check @($source | Select-Object -Skip 1) } catch { $caught = $_.Exception.Message -match 'missing old seed line' }
     Assert $caught 'dropping a listed old seed line did not make the completeness check go red'
     $read = Read-SupersededSeedLines -Path (Join-Path $repoRoot 'dist/dotnet/framework-retirements.json') -Allowed @('AGENTS.md', 'SECURITY_FINDINGS.md', 'FRAMEWORK-CONTEXT.md', 'docs/architecture-decisions.md')
-    Assert ($read.Count -eq 4 -and $read['AGENTS.md'].Count -eq 5) "the shipped reader returned $($read.Count) files and $($read['AGENTS.md'].Count) AGENTS.md lines, expected 4 and 5"
+    Assert ($read.Count -eq 4 -and $read['AGENTS.md'].Count -eq 6) "the shipped reader returned $($read.Count) files and $($read['AGENTS.md'].Count) AGENTS.md lines, expected 4 and 6"
     $scratch = Join-Path ([IO.Path]::GetTempPath()) ('seed-lines-' + [guid]::NewGuid().ToString('N') + '.json')
     try {
         $good = [IO.File]::ReadAllText((Join-Path $repoRoot 'dist/dotnet/framework-retirements.json'))
@@ -765,7 +819,7 @@ It 'every path a release shipped and the product no longer ships is retired in t
     $named = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
     foreach ($entry in @($ledger.retirements)) { [void]$named.Add([string]$entry.path) }
     # The special keys that name a path outside retirements[]: the retired Copilot instructions file.
-    foreach ($key in 'retired-copilot-instructions') { if ($null -ne $ledger.$key -and $ledger.$key.path) { [void]$named.Add([string]$ledger.$key.path) } }
+    foreach ($key in 'retired-copilot-instructions', 'retired-claude-stub') { if ($null -ne $ledger.$key -and $ledger.$key.path) { [void]$named.Add([string]$ledger.$key.path) } }
     Assert ($named.Count -gt 0) 'the ledger names no path'
 
     $tagResult = Invoke-GitBytes @('tag', '--list', 'v*')

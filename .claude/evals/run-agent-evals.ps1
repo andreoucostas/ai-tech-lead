@@ -9562,7 +9562,7 @@ GROUP BY r.RegionName;
         Initialize-WarehouseScenario $generatedTemp -GeneratedMap | Out-Null
         # The generated overlay keeps the layout of the release it was captured on (pre-B-272: text in
         # CLAUDE.md, AGENTS.md a mirror), so read both instruction files.
-        $generatedClaude = (@('CLAUDE.md', 'AGENTS.md') | ForEach-Object { Get-Content -Raw -LiteralPath (Join-Path $generatedTemp $_) }) -join "`n"
+        $generatedClaude = (@('CLAUDE.md', 'AGENTS.md') | Where-Object { Test-Path -LiteralPath (Join-Path $generatedTemp $_) } | ForEach-Object { Get-Content -Raw -LiteralPath (Join-Path $generatedTemp $_) }) -join "`n"   # no release ships a CLAUDE.md from 1.0.0 (B-572)
         if ($generatedClaude -match 'BOOTSTRAP_PENDING|EVAL_BOOTSTRAPPED') { throw '-WarehouseMap generated left a bootstrap marker or the simulated conventions in its instruction files' }
         if (@([regex]::Matches($generatedClaude, '(?i)warehouse-map\.md')).Count -lt 1) { throw '-WarehouseMap generated: the instruction files carry no docs/warehouse-map.md index line, so it is not a real /bootstrap result on a warehouse repository' }
         if ((Get-FileHash (Join-Path $generatedTemp 'docs/warehouse-map.md')).Hash -eq (Get-FileHash (Join-Path $withMapTemp 'docs/warehouse-map.md')).Hash) { throw '-WarehouseMap generated wrote the frozen fixture map' }

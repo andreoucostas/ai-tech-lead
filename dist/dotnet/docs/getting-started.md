@@ -9,8 +9,8 @@ install commit to your first reviewed fix. What every command and file does is i
 The install is one commit in your repository; nothing outside it changed.
 
 - **`AGENTS.md`** at the root holds your repository's conventions; every AI tool here follows it.
-  Until step 2 it is a template. **`CLAUDE.md`** only imports it, and the framework's own rules,
-  for Claude Code.
+  Until step 2 it is a template. **`.claude/rules/framework.md`** only imports it, and the framework's own rules,
+  for Claude Code; there is no `CLAUDE.md`.
 - **`.claude/`, `.agents/` and `.github/`** hold the workflows, specialist reviewers, skills and
   hooks. The framework replaces them on every update, so do not edit them.
 - **`docs/`** holds these guides, plus `docs/architecture-decisions.md` and `docs/wiki/`, which are

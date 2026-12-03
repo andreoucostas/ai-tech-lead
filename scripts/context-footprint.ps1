@@ -148,13 +148,15 @@ function Invoke-HookFixture(
     [void][IO.Directory]::CreateDirectory($work)
     if ($Hook -eq 'session-start') {
         [IO.File]::WriteAllText(
-            (Join-Path $work 'CLAUDE.md'),
-            '# Fixture' + $lf + 'BOOTSTRAP_PENDING' + $lf + '@.github/instructions/framework-rules.instructions.md' + $lf,
+            (Join-Path $work 'AGENTS.md'),
+            '# Fixture' + $lf + 'BOOTSTRAP_PENDING' + $lf,
             $utf8
         )
-        # The workflow-routing reminder is gated on the carrier file it cites, so the fixture holds one, and CLAUDE.md imports it so that no migration pointer joins the measured preload.
+        # The workflow-routing reminder is gated on the carrier file it cites, so the fixture holds one; no CLAUDE.md is written, and the framework bridge is there so that no delivery pointer joins the measured preload.
         [void][IO.Directory]::CreateDirectory((Join-Path $work '.github/instructions'))
         [IO.File]::WriteAllText((Join-Path $work '.github/instructions/framework-rules.instructions.md'), '# Fixture' + $lf, $utf8)
+        [void][IO.Directory]::CreateDirectory((Join-Path $work '.claude/rules'))
+        [IO.File]::WriteAllText((Join-Path $work '.claude/rules/framework.md'), '@../../AGENTS.md' + $lf + '@../../.github/instructions/framework-rules.instructions.md' + $lf, $utf8)
         [IO.File]::WriteAllText(
             (Join-Path $work 'SECURITY_FINDINGS.md'),
             '| ID | Severity | Status | Found | Due |' + $lf +
@@ -322,23 +324,24 @@ try {
             'ondemand-info'  = [Collections.ArrayList]@()
         }
 
-        # Claude Code loads the CLAUDE.md stub and the two files it imports. Copilot's VS Code agent,
-        # CLI and cloud agent read CLAUDE.md as well as AGENTS.md (vendor docs, 2026-09-24).
+        # Claude Code loads the framework bridge (.claude/rules/framework.md) and the two files it imports. Copilot CLI loads the
+        # bridge natively as literal text, beside AGENTS.md and the carrier (measured on 1.0.118); no CLAUDE.md ships.
         $frameworkRules = '.github/instructions/framework-rules.instructions.md'
-        foreach ($relative in @('CLAUDE.md', 'AGENTS.md', $frameworkRules)) {
+        $bridge = '.claude/rules/framework.md'
+        foreach ($relative in @($bridge, 'AGENTS.md', $frameworkRules)) {
             [void]$groups['static.claude'].Add((New-ItemRecord $relative (Get-ByteCount (Join-Path $root $relative))))
         }
-        foreach ($relative in @('CLAUDE.md', 'AGENTS.md')) {
+        foreach ($relative in @($bridge, 'AGENTS.md')) {
             [void]$groups['static.copilot'].Add((New-ItemRecord $relative (Get-ByteCount (Join-Path $root $relative))))
         }
         [void]$groups['static.copilot'].Add((New-ItemRecord $frameworkRules (Get-ByteCount (Join-Path $root $frameworkRules))))
 
-        # B3: whatever CLAUDE.md imports (recursively, each file once), plus the always-loaded files.
+        # B3: whatever the bridge imports (recursively, each file once), plus the always-loaded files.
         $counted = New-Object 'Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
-        foreach ($relative in @('CLAUDE.md', 'AGENTS.md', $frameworkRules)) { [void]$counted.Add((Join-Path $root $relative).Replace('/', '\')) }
+        foreach ($relative in @($bridge, 'AGENTS.md', $frameworkRules)) { [void]$counted.Add((Join-Path $root $relative).Replace('/', '\')) }
         $visited = New-Object 'Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
         $queue = New-Object Collections.Queue
-        $queue.Enqueue((Join-Path $root 'CLAUDE.md').Replace('/', '\'))
+        $queue.Enqueue((Join-Path $root $bridge).Replace('/', '\'))
         while ($queue.Count -gt 0) {
             $current = [string]$queue.Dequeue()
             if (-not $visited.Add($current)) { continue }
@@ -360,7 +363,7 @@ try {
             }
         }
         $copilotCounted = New-Object 'Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
-        foreach ($relative in @('CLAUDE.md', 'AGENTS.md', $frameworkRules)) { [void]$copilotCounted.Add((Join-Path $root $relative).Replace('/', '\')) }
+        foreach ($relative in @($bridge, 'AGENTS.md', $frameworkRules)) { [void]$copilotCounted.Add((Join-Path $root $relative).Replace('/', '\')) }
         $copilotFiles = @()
         $copilotRepoFile = Join-Path $root '.github/copilot-instructions.md'
         if ([IO.File]::Exists($copilotRepoFile)) { $copilotFiles += $copilotRepoFile }
@@ -476,7 +479,7 @@ try {
     $n = $derived.monorepo['static.claude.chars']
     if ($n -gt 48000) { $breaches += "monorepo static.claude is $n chars, ceiling 48000 (over by $($n - 48000))." }
     $r = $derived['monorepo-claude-ratio-permille']
-    if ($r -gt 1500) { $breaches += "monorepo CLAUDE.md is ${r} permille of the larger single-stack, ceiling 1500." }
+    if ($r -gt 1500) { $breaches += "monorepo always-loaded instructions are ${r} permille of the larger single-stack, ceiling 1500." }
 
     # B-158: state the remaining headroom on every run, not only the overshoot on a failing one.
     # The ceilings are hard failures (B-110), which is right, but the only signal they ever gave was

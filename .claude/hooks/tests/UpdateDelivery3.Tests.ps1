@@ -70,8 +70,8 @@ It 'B-471 a disabled skill carry or an instruction layout move that cannot write
             Assert ($LASTEXITCODE -eq 0) "$($case.Label): the printed re-run did not finish the update (exit $LASTEXITCODE): $rerun"
             Assert ((Test-Path -LiteralPath (Join-Path $t '.claude/disabled-skills/perf/SKILL.md')) -and -not (Test-Path -LiteralPath (Join-Path $t '.claude/skills/perf'))) "$($case.Label): the re-run did not carry the disabled skill: $rerun"
             # Stopped inside the move, the copy has already written the template AGENTS.md, so the re-run says to merge by hand.
-            $kept = (@('AGENTS.md', 'CLAUDE.md') | ForEach-Object { [IO.File]::ReadAllText((Join-Path $t $_)) }) -join "`n"
-            Assert ($kept -match 'B471 consumer rule\.' -and ($rerun -match 'moved: CLAUDE\.md -> AGENTS\.md' -or $rerun -match 'LAYOUT: [^\r\n]*Merge CLAUDE\.md into AGENTS\.md by hand')) "$($case.Label): the re-run lost the project instructions, or left them unmoved without saying so: $rerun"
+            $kept = (@('AGENTS.md', 'CLAUDE.md') | Where-Object { Test-Path -LiteralPath (Join-Path $t $_) } | ForEach-Object { [IO.File]::ReadAllText((Join-Path $t $_)) }) -join "`n"   # CLAUDE.md is removed once its text has moved (B-572)
+            Assert ($kept -match 'B471 consumer rule\.' -and ($rerun -match 'moved: CLAUDE\.md -> AGENTS\.md' -or $rerun -match 'LAYOUT: [^\r\n]*Merge CLAUDE\.md into AGENTS\.md by hand' -or $rerun -match 'NOTICE: kept CLAUDE\.md')) "$($case.Label): the re-run lost the project instructions, or left them unmoved without saying so: $rerun"
         } finally {
             if ($denied) { & icacls $folder /remove:d "*$sid" | Out-Null }
             Remove-Item -LiteralPath $t -Recurse -Force -ErrorAction SilentlyContinue
@@ -1720,19 +1720,19 @@ It 'B-449 the handoff names a framework file the install wrote where Git is told
         }
 
         $t = New-B309GitTarget -Root $root -Name 'brownfield' -Ignore "bin/`n"
-        Write-B429Files -Folder $t -Files ([ordered]@{ '.claude/settings.json' = "{}`n"; 'claude.md' = "# team rules`n"; 'TECH_DEBT.md' = "# team debt`n" })
+        Write-B429Files -Folder $t -Files ([ordered]@{ '.claude/settings.json' = "{}`n"; '.claude/commands/fix.md' = "# team rules`n"; 'TECH_DEBT.md' = "# team debt`n" })
         & git -C $t add -A
         & git -C $t commit -qm 'team files'
         & git -C $t update-index --skip-worktree .claude/settings.json
-        & git -C $t update-index --assume-unchanged claude.md
+        & git -C $t update-index --assume-unchanged .claude/commands/fix.md
         $out = Invoke-Installer -Dist 'dotnet' -Target $t
         Assert ($LASTEXITCODE -eq 0 -and $out -match 'mode: brownfield') "the brownfield install failed (exit $LASTEXITCODE): $out"
         $status = (& git -C $t status --porcelain --untracked-files=all | Out-String)
-        Assert ($status -notmatch '(?mi)^ ?M (\.claude/settings\.json|claude\.md)') "calibration: Git shows the framework's file at a flagged path: $status"
-        Assert ($out -cmatch "(?m)^WARNING: Git is told not to see local changes to 2 of the framework's own files \(skip-worktree or assume-unchanged\)[^\r\n]*: \.claude/settings\.json, claude\.md\. To make Git show them, run both ") "the handoff does not name the two flagged files the install wrote: $out"
+        Assert ($status -notmatch '(?mi)^ ?M (\.claude/settings\.json|\.claude/commands/fix\.md)') "calibration: Git shows the framework's file at a flagged path: $status"
+        Assert ($out -cmatch "(?m)^WARNING: Git is told not to see local changes to 2 of the framework's own files \(skip-worktree or assume-unchanged\)[^\r\n]*: \.claude/commands/fix\.md, \.claude/settings\.json\. To make Git show them, run both ") "the handoff does not name the two flagged files the install wrote: $out"
         Assert ($out -cnotmatch 'TECH_DEBT\.md[^\r\n]*\. To make Git show them') "the handoff names an unflagged file: $out"
         $after = & $clear $out $t
-        Assert ($after -match '(?m)^ M \.claude/settings\.json' -and $after -match '(?m)^ M claude\.md') "after the printed commands Git still does not show the framework's files: $after"
+        Assert ($after -match '(?m)^ M \.claude/settings\.json' -and $after -match '(?m)^ M \.claude/commands/fix\.md') "after the printed commands Git still does not show the framework's files: $after"
 
         # An update names a flagged file it replaced, and not one it leaves alone: AGENTS.md is the team's, so it stays as it was.
         $u = New-B309GitTarget -Root $root -Name 'update' -Ignore "bin/`n"
@@ -1775,8 +1775,9 @@ $leftoverUtf8 = [Text.UTF8Encoding]::new($false)
 # The Boy Scout Rule section of a product's team instruction file at a ref: AGENTS.md once CLAUDE.md is the stub, else CLAUDE.md.
 function Get-LeftoverBoyScout {
     param([string]$Ref, [string]$Product)
-    $claude = $leftoverUtf8.GetString((Get-GitBlobBytes -Spec "${Ref}:dist/$Product/CLAUDE.md"))
-    $file = if ($claude -match '(?m)^@AGENTS\.md') { 'AGENTS.md' } else { 'CLAUDE.md' }
+    # From 1.0.0 no CLAUDE.md ships (B-572): a ref without one is the AGENTS.md layout.
+    $claude = try { $leftoverUtf8.GetString((Get-GitBlobBytes -Spec "${Ref}:dist/$Product/CLAUDE.md")) } catch { $null }
+    $file = if ($null -eq $claude -or $claude -match '(?m)^@AGENTS\.md') { 'AGENTS.md' } else { 'CLAUDE.md' }
     $text = $leftoverUtf8.GetString((Get-GitBlobBytes -Spec "${Ref}:dist/$Product/$file")).Replace("`r`n", "`n")
     $start = $text.IndexOf("`n## Boy Scout Rule`n", [StringComparison]::Ordinal) + 1
     $end = $text.IndexOf("`n## ", $start + 3, [StringComparison]::Ordinal)
@@ -1787,7 +1788,7 @@ function New-LeftoverConsumer {
     param([string]$Agents, [string]$Version = '0.99.1', [switch]$Git)
     $t = Join-Path ([IO.Path]::GetTempPath()) "leftover-$(Get-Random)"
     New-Item -ItemType Directory -Force -Path (Join-Path $t '.claude') | Out-Null
-    [IO.File]::WriteAllBytes((Join-Path $t 'CLAUDE.md'), [IO.File]::ReadAllBytes((Join-Path $repoRoot 'dist/dotnet/CLAUDE.md')))
+    [IO.File]::WriteAllBytes((Join-Path $t 'CLAUDE.md'), (Get-ReleasedStubBytes))
     [IO.File]::WriteAllText((Join-Path $t 'AGENTS.md'), $Agents, $leftoverUtf8)
     [IO.File]::WriteAllText((Join-Path $t '.claude/framework-version.json'), "{`"version`": `"$Version`"}`n", $leftoverUtf8)
     if ($Git) {

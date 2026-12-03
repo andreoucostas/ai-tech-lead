@@ -892,12 +892,12 @@ It 'protected stale command reporting is byte-stable and identical in WhatIf and
     $candidate = New-LegacyGitHookCandidateSource
     $target = New-LegacyGitHookTarget
     try {
-        [IO.File]::WriteAllText((Join-Path $target 'CLAUDE.md'), "@AGENTS.md`nRun bash scripts/setup-git-hooks.sh --scan.`n", [Text.UTF8Encoding]::new($false))
+        [IO.File]::WriteAllText((Join-Path $target 'AGENTS.md'), "# Team notes`nRun bash scripts/setup-git-hooks.sh --scan.`n", [Text.UTF8Encoding]::new($false))
         [IO.File]::WriteAllText((Join-Path $target 'bitbucket-pipelines.yml'), "script: ./scripts/setup-git-hooks.sh --scan`n", [Text.UTF8Encoding]::new($false))
-        & git -C $target add -- CLAUDE.md bitbucket-pipelines.yml
+        & git -C $target add -- AGENTS.md bitbucket-pipelines.yml
         & git -C $target commit -q -m 'stale protected commands'
         Assert ($LASTEXITCODE -eq 0) 'could not commit protected-reference fixture'
-        $claudeBefore = (Get-FileHash -LiteralPath (Join-Path $target 'CLAUDE.md') -Algorithm SHA256).Hash
+        $agentsBefore = (Get-FileHash -LiteralPath (Join-Path $target 'AGENTS.md') -Algorithm SHA256).Hash
         $ciBefore = (Get-FileHash -LiteralPath (Join-Path $target 'bitbucket-pipelines.yml') -Algorithm SHA256).Hash
         $dry = Invoke-CurrentInstaller -Target $target -SourceRoot $candidate -DryRun
         Assert ($dry.Exit -eq 0) "protected-reference dry-run exited $($dry.Exit): $($dry.Output)"
@@ -907,7 +907,7 @@ It 'protected stale command reporting is byte-stable and identical in WhatIf and
         $applyMessages = @(($apply.Output -split "`r?`n") | Where-Object { $_ -match '^  MIGRATION:' })
         Assert ($dryMessages.Count -eq 2) "expected two protected-reference messages, got $($dryMessages.Count): $($dry.Output)"
         Assert (($dryMessages -join "`n") -ceq ($applyMessages -join "`n")) 'WhatIf and apply stale-command classifications differ'
-        Assert ((Get-FileHash -LiteralPath (Join-Path $target 'CLAUDE.md') -Algorithm SHA256).Hash -ceq $claudeBefore) 'protected CLAUDE.md was overwritten'
+        Assert ((Get-FileHash -LiteralPath (Join-Path $target 'AGENTS.md') -Algorithm SHA256).Hash -ceq $agentsBefore) 'protected AGENTS.md was overwritten'
         Assert ((Get-FileHash -LiteralPath (Join-Path $target 'bitbucket-pipelines.yml') -Algorithm SHA256).Hash -ceq $ciBefore) 'consumer CI carrier was overwritten'
 
         $futureStampPath = Join-Path $candidate '.claude/framework-version.json'
@@ -917,7 +917,7 @@ It 'protected stale command reporting is byte-stable and identical in WhatIf and
         $later = Invoke-CurrentInstaller -Target $target -SourceRoot $candidate -AllowDirtyTree
         Assert ($later.Exit -eq 0) "later-release protected-reference update exited $($later.Exit): $($later.Output)"
         $laterMigrations = @(($later.Output -split "`r?`n") | Where-Object { $_ -match '^  MIGRATION:' })
-        Assert (@($laterMigrations | Where-Object { $_ -match "carrier 'CLAUDE\.md'.*'scripts/setup-git-hooks\.sh'" }).Count -eq 1) "CLAUDE.md retired-command diagnostic disappeared after its retirement release: $($later.Output)"
+        Assert (@($laterMigrations | Where-Object { $_ -match "carrier 'AGENTS\.md'.*'scripts/setup-git-hooks\.sh'" }).Count -eq 1) "AGENTS.md retired-command diagnostic disappeared after its retirement release: $($later.Output)"
         Assert (@($laterMigrations | Where-Object { $_ -match "carrier 'bitbucket-pipelines\.yml'.*'scripts/setup-git-hooks\.sh'" }).Count -eq 1) "Bitbucket retired-command diagnostic disappeared after its retirement release: $($later.Output)"
     } finally {
         Remove-Item -Recurse -Force -LiteralPath $target, $candidate -ErrorAction SilentlyContinue

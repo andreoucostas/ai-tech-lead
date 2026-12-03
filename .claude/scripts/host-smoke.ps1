@@ -16,7 +16,7 @@
     hook-files      Copilot ran the session-start hook of .github/hooks/hooks.json and the one of .claude/settings.json,
                     each once: two marker hooks the smoke adds to its own scratch repository (never a -Repo), each
                     appending a line to its own file outside the repository
-  Opt-in, never in the default run (on today's Copilot layout it is known to FAIL): -Leg instruction-load runs only
+  Opt-in, never in the default run (a separate question the maintainer asks; it reads PASS A=1 R=1 on both hosts since CLAUDE.md stopped shipping): -Leg instruction-load runs only
   this leg, on a scratch install (a -Repo is never edited, so it is CANNOT there):
     instruction-load  one sentinel line is planted in the installed AGENTS.md (A) and one in
                     .github/instructions/framework-rules.instructions.md (R); one scripted text turn is played; the local

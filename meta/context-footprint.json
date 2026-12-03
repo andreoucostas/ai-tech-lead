@@ -112,6 +112,11 @@
           "tok": 59
         },
         {
+          "path": ".claude/rules/framework.md",
+          "chars": 77,
+          "tok": 19
+        },
+        {
           "path": ".claude/skills/add-tests/SKILL.md#frontmatter",
           "chars": 739,
           "tok": 185
@@ -163,16 +168,16 @@
         },
         {
           "path": "AGENTS.md",
-          "chars": 7067,
-          "tok": 1767
-        },
-        {
-          "path": "CLAUDE.md",
-          "chars": 266,
-          "tok": 66
+          "chars": 7081,
+          "tok": 1770
         }
       ],
       "static.copilot": [
+        {
+          "path": ".claude/rules/framework.md",
+          "chars": 77,
+          "tok": 19
+        },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
           "chars": 17986,
@@ -180,13 +185,8 @@
         },
         {
           "path": "AGENTS.md",
-          "chars": 7067,
-          "tok": 1767
-        },
-        {
-          "path": "CLAUDE.md",
-          "chars": 266,
-          "tok": 66
+          "chars": 7081,
+          "tok": 1770
         }
       ],
       "instructed": [
@@ -212,8 +212,8 @@
         },
         {
           "path": "docs/ci-integration.md",
-          "chars": 9681,
-          "tok": 2420
+          "chars": 9716,
+          "tok": 2429
         },
         {
           "path": "docs/defaults.md",
@@ -222,28 +222,28 @@
         },
         {
           "path": "docs/enforcement-surfaces.md",
-          "chars": 53362,
-          "tok": 13340
+          "chars": 53448,
+          "tok": 13362
         },
         {
           "path": "docs/getting-started.md",
-          "chars": 7910,
-          "tok": 1978
+          "chars": 7952,
+          "tok": 1988
         },
         {
           "path": "docs/playbook.md",
-          "chars": 14899,
-          "tok": 3725
+          "chars": 14999,
+          "tok": 3750
         },
         {
           "path": "docs/reference.md",
-          "chars": 15056,
-          "tok": 3764
+          "chars": 15993,
+          "tok": 3998
         },
         {
           "path": "docs/upgrade-checklist.md",
-          "chars": 29844,
-          "tok": 7461
+          "chars": 33584,
+          "tok": 8396
         },
         {
           "path": "docs/wiki/INDEX.md",
@@ -259,8 +259,8 @@
       "session": [
         {
           "path": "fixture/session-start",
-          "chars": 1159,
-          "tok": 290
+          "chars": 738,
+          "tok": 184
         }
       ],
       "prompt": [
@@ -353,13 +353,13 @@
         },
         {
           "path": ".claude/commands/adopt.md#body",
-          "chars": 50848,
-          "tok": 12712
+          "chars": 50929,
+          "tok": 12732
         },
         {
           "path": ".claude/commands/bootstrap.md#body",
-          "chars": 64667,
-          "tok": 16167
+          "chars": 64624,
+          "tok": 16156
         },
         {
           "path": ".claude/commands/debt.md#body",
@@ -561,6 +561,11 @@
           "tok": 59
         },
         {
+          "path": ".claude/rules/framework.md",
+          "chars": 77,
+          "tok": 19
+        },
+        {
           "path": ".claude/skills/add-tests/SKILL.md#frontmatter",
           "chars": 810,
           "tok": 202
@@ -597,16 +602,16 @@
         },
         {
           "path": "AGENTS.md",
-          "chars": 7821,
-          "tok": 1955
-        },
-        {
-          "path": "CLAUDE.md",
-          "chars": 266,
-          "tok": 66
+          "chars": 7835,
+          "tok": 1959
         }
       ],
       "static.copilot": [
+        {
+          "path": ".claude/rules/framework.md",
+          "chars": 77,
+          "tok": 19
+        },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
           "chars": 17122,
@@ -614,13 +619,8 @@
         },
         {
           "path": "AGENTS.md",
-          "chars": 7821,
-          "tok": 1955
-        },
-        {
-          "path": "CLAUDE.md",
-          "chars": 266,
-          "tok": 66
+          "chars": 7835,
+          "tok": 1959
         }
       ],
       "instructed": [
@@ -646,8 +646,8 @@
         },
         {
           "path": "docs/ci-integration.md",
-          "chars": 9870,
-          "tok": 2468
+          "chars": 9905,
+          "tok": 2476
         },
         {
           "path": "docs/defaults.md",
@@ -656,28 +656,28 @@
         },
         {
           "path": "docs/enforcement-surfaces.md",
-          "chars": 53362,
-          "tok": 13340
+          "chars": 53448,
+          "tok": 13362
         },
         {
           "path": "docs/getting-started.md",
-          "chars": 7772,
-          "tok": 1943
+          "chars": 7814,
+          "tok": 1954
         },
         {
           "path": "docs/playbook.md",
-          "chars": 14941,
-          "tok": 3735
+          "chars": 15041,
+          "tok": 3760
         },
         {
           "path": "docs/reference.md",
-          "chars": 14950,
-          "tok": 3738
+          "chars": 15887,
+          "tok": 3972
         },
         {
           "path": "docs/upgrade-checklist.md",
-          "chars": 29844,
-          "tok": 7461
+          "chars": 33584,
+          "tok": 8396
         },
         {
           "path": "docs/wiki/INDEX.md",
@@ -693,8 +693,8 @@
       "session": [
         {
           "path": "fixture/session-start",
-          "chars": 1159,
-          "tok": 290
+          "chars": 738,
+          "tok": 184
         }
       ],
       "prompt": [
@@ -787,13 +787,13 @@
         },
         {
           "path": ".claude/commands/adopt.md#body",
-          "chars": 51001,
-          "tok": 12750
+          "chars": 51082,
+          "tok": 12770
         },
         {
           "path": ".claude/commands/bootstrap.md#body",
-          "chars": 54767,
-          "tok": 13692
+          "chars": 54724,
+          "tok": 13681
         },
         {
           "path": ".claude/commands/debt.md#body",
@@ -980,6 +980,11 @@
           "tok": 59
         },
         {
+          "path": ".claude/rules/framework.md",
+          "chars": 77,
+          "tok": 19
+        },
+        {
           "path": ".claude/skills/add-tests/SKILL.md#frontmatter",
           "chars": 983,
           "tok": 246
@@ -1031,16 +1036,16 @@
         },
         {
           "path": "AGENTS.md",
-          "chars": 9113,
-          "tok": 2278
-        },
-        {
-          "path": "CLAUDE.md",
-          "chars": 266,
-          "tok": 66
+          "chars": 9127,
+          "tok": 2282
         }
       ],
       "static.copilot": [
+        {
+          "path": ".claude/rules/framework.md",
+          "chars": 77,
+          "tok": 19
+        },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
           "chars": 18727,
@@ -1048,13 +1053,8 @@
         },
         {
           "path": "AGENTS.md",
-          "chars": 9113,
-          "tok": 2278
-        },
-        {
-          "path": "CLAUDE.md",
-          "chars": 266,
-          "tok": 66
+          "chars": 9127,
+          "tok": 2282
         }
       ],
       "instructed": [
@@ -1080,8 +1080,8 @@
         },
         {
           "path": "docs/ci-integration.md",
-          "chars": 10096,
-          "tok": 2524
+          "chars": 10131,
+          "tok": 2533
         },
         {
           "path": "docs/defaults.md",
@@ -1090,28 +1090,28 @@
         },
         {
           "path": "docs/enforcement-surfaces.md",
-          "chars": 53362,
-          "tok": 13340
+          "chars": 53448,
+          "tok": 13362
         },
         {
           "path": "docs/getting-started.md",
-          "chars": 8039,
-          "tok": 2010
+          "chars": 8081,
+          "tok": 2020
         },
         {
           "path": "docs/playbook.md",
-          "chars": 15861,
-          "tok": 3965
+          "chars": 15961,
+          "tok": 3990
         },
         {
           "path": "docs/reference.md",
-          "chars": 15075,
-          "tok": 3769
+          "chars": 16012,
+          "tok": 4003
         },
         {
           "path": "docs/upgrade-checklist.md",
-          "chars": 29844,
-          "tok": 7461
+          "chars": 33584,
+          "tok": 8396
         },
         {
           "path": "docs/wiki/INDEX.md",
@@ -1127,8 +1127,8 @@
       "session": [
         {
           "path": "fixture/session-start",
-          "chars": 1159,
-          "tok": 290
+          "chars": 738,
+          "tok": 184
         }
       ],
       "prompt": [
@@ -1221,13 +1221,13 @@
         },
         {
           "path": ".claude/commands/adopt.md#body",
-          "chars": 51979,
-          "tok": 12995
+          "chars": 52060,
+          "tok": 13015
         },
         {
           "path": ".claude/commands/bootstrap.md#body",
-          "chars": 75031,
-          "tok": 18758
+          "chars": 74988,
+          "tok": 18747
         },
         {
           "path": ".claude/commands/debt.md#body",
@@ -1329,30 +1329,30 @@
   },
   "derived": {
     "dotnet": {
-      "static.claude.chars": 37393,
-      "static.claude.tok": 9348,
-      "static.copilot.chars": 25319,
-      "static.copilot.tok": 6330,
+      "static.claude.chars": 37218,
+      "static.claude.tok": 9304,
+      "static.copilot.chars": 25144,
+      "static.copilot.tok": 6286,
       "prompt.max.chars": 4177,
       "prompt.max.tok": 1044
     },
     "angular": {
-      "static.claude.chars": 34809,
-      "static.claude.tok": 8702,
-      "static.copilot.chars": 25209,
-      "static.copilot.tok": 6302,
+      "static.claude.chars": 34634,
+      "static.claude.tok": 8658,
+      "static.copilot.chars": 25034,
+      "static.copilot.tok": 6258,
       "prompt.max.chars": 3980,
       "prompt.max.tok": 995
     },
     "monorepo": {
-      "static.claude.chars": 41038,
-      "static.claude.tok": 10260,
-      "static.copilot.chars": 28106,
-      "static.copilot.tok": 7026,
+      "static.claude.chars": 40863,
+      "static.claude.tok": 10216,
+      "static.copilot.chars": 27931,
+      "static.copilot.tok": 6983,
       "prompt.max.chars": 4592,
       "prompt.max.tok": 1148
     },
-    "monorepo-claude-ratio-permille": 1097
+    "monorepo-claude-ratio-permille": 1098
   },
   "_notes": [
     "Claude frontmatter is a stable over-approximation of harness injection.",

@@ -34,9 +34,9 @@ After three months of this, every actively-developed area is cleaner, better-tes
 ## Two-Tier Architecture
 
 ### Tier 1 — Directed (agent-mode reasoning)
-**Files**: `AGENTS.md` (authored single source of truth), `CLAUDE.md` (Claude Code stub that imports it), plus optional `.github/instructions/*.instructions.md` for path-scoped rules
+**Files**: `AGENTS.md` (authored single source of truth), `.claude/rules/framework.md` (the framework's two-line bridge that gives Claude Code `AGENTS.md` and the rules), plus optional `.github/instructions/*.instructions.md` for path-scoped rules
 
-Supported GitHub Copilot agent surfaces, GitHub code review, Codex, and Cursor load `AGENTS.md` directly; Claude Code loads it, and the framework rules, through the `CLAUDE.md` imports. Gemini defaults to `GEMINI.md`, and Aider sees these rules only when explicitly configured to read them. Conventions, architecture, common tasks, agentic workflow. When a developer types a natural language request, the agent follows the applicable carrier and workflow automatically. Per-developer working preferences live in Claude Code's persistent memory, not in AGENTS.md.
+Supported GitHub Copilot agent surfaces, GitHub code review, Codex, and Cursor load `AGENTS.md` directly; Claude Code loads it, and the framework rules, through the `.claude/rules/framework.md` imports. Gemini defaults to `GEMINI.md`, and Aider sees these rules only when explicitly configured to read them. Conventions, architecture, common tasks, agentic workflow. When a developer types a natural language request, the agent follows the applicable carrier and workflow automatically. Per-developer working preferences live in Claude Code's persistent memory, not in AGENTS.md.
 
 ### Tier 2 — Explicit (workflow commands)
 **Files**: `.claude/commands/*.md` (canonical), `.agents/skills/*/SKILL.md` (Copilot skill wrappers)
@@ -137,7 +137,7 @@ cloud coding agent runs no hooks, and Linux, WSL and macOS are not supported.
   `.claude/commands/` (`feature.md`, `fix.md`, `review.md`, `bootstrap.md`) and the reviewers in
   `.claude/agents/`.
 - Run `pwsh -NoProfile -File scripts/docs-sync-check.ps1` in a bootstrapped repository: it checks that
-  `AGENTS.md` is populated and within budget, that `CLAUDE.md` imports it, and that project skills are
+  `AGENTS.md` is populated and within budget, that `.claude/rules/framework.md` delivers it, and that project skills are
   in one place.
 - Pipe a sample event into a hook to see its output, for example a write that adds a suppression into
   `.claude/hooks/guard.ps1`, which should exit 2. That proves the script, not that your client runs it;

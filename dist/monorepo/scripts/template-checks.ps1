@@ -94,13 +94,14 @@ if ($isTemplateRepo -and $vJson) {
     }
 }
 
-# --- 2. Instruction layout: AGENTS.md holds the instructions, CLAUDE.md imports it ------------
-# Claude Code reads AGENTS.md itself only when no CLAUDE.md exists, and not on every host
-# configuration, so CLAUDE.md stays as a stub whose two imports are what deliver both files.
+# --- 2. Instruction layout: AGENTS.md holds the instructions, .claude/rules/framework.md delivers them -------
+# No CLAUDE.md ships from 1.0.0. Claude Code reaches AGENTS.md and the framework rules through the bridge,
+# .claude/rules/framework.md; a repository the bridge could not be written in (or one not updated yet) is also served by a
+# CLAUDE.md that imports both. A CLAUDE.md a team kept is a NOTE, never a failure: consumer CI runs this check.
 function Test-ImportLine($Lines, [string[]]$Import) {
     return [bool](@($Lines) | Where-Object { $Import -ccontains $_.Trim() } | Select-Object -First 1)
 }
-$layoutHelp = 'Move the project instructions into AGENTS.md and make CLAUDE.md the two-import stub (docs/upgrade-checklist.md).'
+$layoutHelp = 'Move the project instructions into AGENTS.md, then delete CLAUDE.md (docs/upgrade-checklist.md).'
 # The retired mirror always opened with this banner; prose about generated files is the consumer's.
 function Test-AgentsFile($ag) {
     $firstLine = @($ag | Where-Object { $_.Trim() -ne '' } | Select-Object -First 1)
@@ -122,6 +123,11 @@ if (-not (Test-Path -LiteralPath (Get-RepoPath 'AGENTS.md') -PathType Leaf)) {
     # Claude Code reaches both files through .claude/rules/framework.md, so a CLAUDE.md is not needed for them.
     OK '.claude/rules/framework.md imports AGENTS.md and the framework rules.'
     Test-AgentsFile @(Get-Content -LiteralPath (Get-RepoPath 'AGENTS.md'))
+    foreach ($leftover in @('CLAUDE.md', '.claude/CLAUDE.md')) {
+        if (Test-Path -LiteralPath (Get-RepoPath $leftover)) {
+            Write-Output "NOTE: $leftover is still present. AGENTS.md is the one instruction file; move what your team keeps from $leftover into AGENTS.md and delete it (docs/upgrade-checklist.md, section ""A CLAUDE.md your team edited"")."
+        }
+    }
 } elseif (-not (Test-Path -LiteralPath (Get-RepoPath 'CLAUDE.md') -PathType Leaf)) {
     Fail 'CLAUDE.md is missing - Claude Code needs it to import AGENTS.md and the framework rules.'
 } else {

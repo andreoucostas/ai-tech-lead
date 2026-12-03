@@ -63,12 +63,12 @@ try {
         $script:baseUsed = Get-DotnetUsed $control
     }
 
-    # --- B3: what CLAUDE.md imports is counted --------------------------------------------------
+    # --- B3: what the always-loaded instruction file imports is counted --------------------------------------------------
     It 'B3: an @-imported file is counted in static.claude, not just the import line' {
         $dir = New-Scratch $tmp 'import'
         $ref = 'x' * 2999 + $lf
         Write-Text (Join-Path $dir 'dist/dotnet/docs/zz-imported-fixture.md') $ref
-        $claude = Join-Path $dir 'dist/dotnet/CLAUDE.md'
+        $claude = Join-Path $dir 'dist/dotnet/AGENTS.md'   # the bridge imports AGENTS.md, so an import line added there is walked (B-572)
         $line = '@docs/zz-imported-fixture.md' + $lf
         Write-Text $claude ([IO.File]::ReadAllText($claude) + $line)
         $r = Invoke-Footprint (Join-Path $dir 'scripts/context-footprint.ps1') @('-Check')
@@ -87,7 +87,7 @@ try {
         Write-Text (Join-Path $dir 'dist/dotnet/docs/zz-a.md') $a
         Write-Text (Join-Path $dir 'dist/dotnet/docs/zz-b.md') $b
         Write-Text (Join-Path $dir 'dist/dotnet/docs/zz-code.md') $code
-        $claude = Join-Path $dir 'dist/dotnet/CLAUDE.md'
+        $claude = Join-Path $dir 'dist/dotnet/AGENTS.md'   # the bridge imports AGENTS.md, so an import line added there is walked (B-572)
         $add = '@docs/zz-a.md' + $lf + '@docs/zz-a.md' + $lf + 'inline `@docs/zz-code.md` and mail me@docs/zz-code.md' + $lf +
             '```' + $lf + '@docs/zz-code.md' + $lf + '```' + $lf
         Write-Text $claude ([IO.File]::ReadAllText($claude) + $add)
@@ -143,7 +143,7 @@ try {
         $dir = New-Scratch $tmp 'distroot'
         $line = '@docs/zz-distroot.md' + $lf
         Write-Text (Join-Path $dir 'dist/dotnet/docs/zz-distroot.md') (('d' * 1000) + $lf)
-        $claude = Join-Path $dir 'dist/dotnet/CLAUDE.md'
+        $claude = Join-Path $dir 'dist/dotnet/AGENTS.md'   # the bridge imports AGENTS.md, so an import line added there is walked (B-572)
         Write-Text $claude ([IO.File]::ReadAllText($claude) + $line)
         $r = Invoke-Footprint $subject @('-Check', '-DistRoot', (Join-Path $dir 'dist'))
         $used = Get-DotnetUsed $r

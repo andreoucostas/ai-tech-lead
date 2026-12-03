@@ -501,4 +501,29 @@ public async Task Bare() { }
     }
 }
 
+# A CLAUDE.md that stays beside the bridge is a NOTE, never a failure: the team still has lines in it to move.
+It 'template-checks notes a CLAUDE.md or .claude/CLAUDE.md that stays beside the bridge and does not fail on it' {
+    foreach ($relative in @('CLAUDE.md', '.claude/CLAUDE.md')) {
+        $root = TemplateFixture
+        try {
+            Remove-Item -LiteralPath (Join-Path $root CLAUDE.md) -Force
+            Put (Join-Path $root '.claude/rules/framework.md') $bridgeText
+            Put (Join-Path $root $relative) "# Team notes`n"
+            $result = RunArg (Join-Path $root scripts/template-checks.ps1)
+            Assert ($result.Exit -eq 0) "$relative beside the bridge must not fail the check: exit=$($result.Exit): $($result.Out)"
+            Assert ($result.Out -match ('NOTE: ' + [regex]::Escape($relative) + ' is still present')) "$relative note absent: $($result.Out)"
+        } finally { Remove-Item -Recurse -Force $root }
+    }
+}
+It 'template-checks prints no leftover note when no CLAUDE.md stays beside the bridge' {
+    $root = TemplateFixture
+    try {
+        Remove-Item -LiteralPath (Join-Path $root CLAUDE.md) -Force
+        Put (Join-Path $root '.claude/rules/framework.md') $bridgeText
+        $result = RunArg (Join-Path $root scripts/template-checks.ps1)
+        Assert ($result.Exit -eq 0) "exit=$($result.Exit): $($result.Out)"
+        Assert ($result.Out -notmatch 'is still present') "unexpected note: $($result.Out)"
+    } finally { Remove-Item -Recurse -Force $root }
+}
+
 exit (Write-TestSummary 'ScriptBehavior.Tests')

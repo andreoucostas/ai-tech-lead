@@ -71,7 +71,7 @@ owns, and which are yours, is in [reference.md](reference.md#files-and-ownership
    `.github/instructions/`, `.github/chatmodes/`, `.github/skills/`, `.agents/skills/` and
    `tests/hooks/`, plus every file this release or its retirement list names, then installs the
    release fresh. Your `AGENTS.md` and `CLAUDE.md`, which an old release wrote in its own format,
-   move to `docs/pre-adoption/` and this release's take their place: the installer then names
+   move to `docs/pre-adoption/` and this release's `AGENTS.md` takes their place (no `CLAUDE.md` is written): the installer then names
    `/adopt` as the next step, which merges your project text into the new `AGENTS.md` for you to
    review. It refuses while an earlier adoption's `docs/pre-adoption/AGENTS.md` or `CLAUDE.md` is
    still there (move it out and commit that first), and leaves both files in place, saying so on a
@@ -160,6 +160,50 @@ rather than deleting its marker.
 
 Most updates need none of these. Do each only when its condition holds.
 
+- **A `CLAUDE.md` your team edited.** From 1.0.0 no `CLAUDE.md` ships: `AGENTS.md` is the one instruction
+  file, and Claude Code loads it and the framework rules through `.claude/rules/framework.md`, a two-line file
+  every update refreshes (do not edit it). An update removes a `CLAUDE.md` that holds only the framework's
+  own import lines (its stub). One your team wrote in is **kept**: the update writes none of its lines anywhere
+  and deletes nothing you wrote. It makes the original recoverable (the last commit, or a copy under
+  `.claude/framework-update-backup/instruction-files/CLAUDE.md`, also where the repository has no Git),
+  drops from it only the framework's own exact import lines and comment (the bridge imports the same
+  two files, and a kept import would load each twice), and prints one `NOTICE:` on every update, while the
+  session start and the health check (`Leftover Claude instruction files`, pending, never a failure) say
+  the file is still there. Claude Code 2.1.332 or newer is needed to read `AGENTS.md` through the bridge
+  (`claude --version`). Review the file once, then delete it:
+
+  1. For each line or block, decide where it goes, following the adoption command's merge rules, and show
+     your decision before anything is written. Nothing here is Claude-only: every agent reads `AGENTS.md`,
+     so a note for the team goes there, under the section it fits.
+
+     | The line is | It goes to |
+     |---|---|
+     | a convention | `AGENTS.md` > Conventions |
+     | a build or test command | `AGENTS.md` > Verification Commands, only with evidence (where it is run, what it printed) |
+     | what the system does | `AGENTS.md` > Codebase Context |
+     | where code lives | `AGENTS.md` > Repository Structure |
+     | a decision and its reason | `AGENTS.md` > Architecture Decisions, and `docs/architecture-decisions.md` |
+     | a fact about other repositories, or a risky area | `FRAMEWORK-CONTEXT.md` |
+     | a gotcha or a recipe | a wiki draft under `docs/wiki/` (`/remember-for-team`) |
+     | a dated observation | `LEARNINGS.md` |
+     | debt | `TECH_DEBT.md` |
+     | a personal preference | the developer's own notes: `CLAUDE.local.md`, or the agent's own memory |
+     | an import of another file | a link to that file in the section that matches |
+     | the framework's import lines, text that repeats the framework rules, stale text | dropped; name each drop |
+
+  2. Ask the person about: a line that contradicts a rule already in `AGENTS.md`, a command with no
+     evidence, and any drop that is not an exact repeat of text already there. Do not guess.
+  3. Write the lines into `AGENTS.md` (or the file the table names), then delete `CLAUDE.md`, only after
+     the person agrees. An AI agent running the update does the delete itself after that yes. With nobody to ask, it leaves
+     the file and says so.
+
+  A `CLAUDE.md` with only whitespace or only the import lines left is removed by the next update.
+  `-RemoveLeftovers` never removes an edited `CLAUDE.md`. `.claude/CLAUDE.md` and `CLAUDE.local.md` are
+  yours and are never changed, not even by `-Reinstall`; Claude Code's documentation says that while either
+  exists it does not read `AGENTS.md` by itself, and `.claude/rules/framework.md` loads it either way. If
+  `.claude/rules` is a link, or a file of yours is already at `.claude/rules/framework.md`, the update does not
+  write the bridge and keeps `CLAUDE.md` as Claude Code's route; its output says how to finish.
+
 - **An old seeded file you never edited.** `TECH_DEBT.md`, `SECURITY_FINDINGS.md`, `LEARNINGS.md`,
   `FRAMEWORK-CONTEXT.md`, `docs/ARCHITECTURE.md`, `docs/architecture-decisions.md`, `docs/wiki/INDEX.md`
   and `.claude/guard-allowlist.txt` are created once. An update now replaces one whose text, line endings
@@ -227,13 +271,13 @@ Most updates need none of these. Do each only when its condition holds.
   touched, and its `Fix PR` moves to `Internal reference (optional)` or is dropped. Commit the
   register, then re-run `/security-gate` on the change whose finding was not recorded.
 
-- **`CLAUDE.md` lacks the framework-rules import, or `AGENTS.md` still holds old copies of the
+- **`.claude/rules/framework.md` is not delivering the framework rules, or `AGENTS.md` still holds old copies of the
   framework rules.** An update now removes these itself: a `Verification Rules`, `Leanness`, `SOLID`
-  or `Agentic Workflow` section of `AGENTS.md` (or of `CLAUDE.md` when it is not the stub) whose text
+  or `Agentic Workflow` section of `AGENTS.md` (or of a kept `CLAUDE.md`) whose text
   is exactly one an earlier release shipped goes, a `NOTICE:` line names each one and where the
-  original is, and nothing else in the file changes. It removes nothing while `CLAUDE.md` lacks the
-  line below. The hand step is for what it left, each named in a `CANT-VERIFY:` line: a section that
-  differs from every shipped copy, or a file it could not check. Make sure `CLAUDE.md` has this line:
+  original is, and nothing else in the file changes. It removes nothing while the rules do not reach Claude Code
+  (the update could not write the bridge and `CLAUDE.md` lacks the line below). The hand step is for what it left, each named in a `CANT-VERIFY:` line: a section that
+  differs from every shipped copy, or a file it could not check. Where the bridge could not be written, make sure `CLAUDE.md` has this line:
 
   ```markdown
   @.github/instructions/framework-rules.instructions.md
@@ -291,11 +335,11 @@ Most updates need none of these. Do each only when its condition holds.
   ```
 
 - **Instructions still in `CLAUDE.md`.** When `AGENTS.md` is still the generated copy, the first
-  update to this layout moves `CLAUDE.md`'s text into `AGENTS.md` and writes the `CLAUDE.md` stub,
+  update to this layout moves `CLAUDE.md`'s text into `AGENTS.md` and removes `CLAUDE.md` (the bridge `.claude/rules/framework.md` gives Claude Code `AGENTS.md`),
   and the `LAYOUT:` line names the commit that holds both originals (an original that commit does
   not hold as it is on disk is kept under `.claude/framework-update-backup/instruction-files/`); review the moved
   `AGENTS.md`'s opening note. If the `LAYOUT:` line reported a hand-written `AGENTS.md`, merge
-  `CLAUDE.md`'s content into it and replace `CLAUDE.md` with the template stub. Give the merged
+  `CLAUDE.md`'s content into it and delete `CLAUDE.md`. Give the merged
   `AGENTS.md` the template's **Framework rules** line as the second line of its opening note, so agents
   that read only `AGENTS.md` find the framework rules:
 
@@ -370,8 +414,8 @@ The installer wrote only inside your repository and changed no Git configuration
    `.github/hooks/hooks.json`, restore the file from Git and remove only the entries naming `.claude\hooks\`.
    Do steps 2 and 3 yourself: the write guard refuses an agent's file-tool change to the hook files and to
    its own entry in `.claude/settings.json`.
-4. In `CLAUDE.md`, remove the framework's import lines, `@.github/instructions/framework-rules.instructions.md`
-   (and `@AGENTS.md` only if you delete `AGENTS.md` as well).
+4. Delete `.claude/rules/framework.md`, the framework's two-line bridge (it imports `AGENTS.md` and the framework rules). In a
+   `CLAUDE.md` you kept, remove the framework's import lines too, if one is still there.
 5. Delete `.claude/.state/` and `.claude/ai-audit.log`, then any directory left empty.
 6. Check: `git grep -n ".claude/hooks/"` (PowerShell: `git grep -n '.claude/hooks/'`) prints nothing.
 

@@ -66,11 +66,11 @@ pwsh -NoProfile -File scripts/install.ps1 -Target 'C:\path\to\consumer-repo'
 
 It needs PowerShell 7 (Windows PowerShell 5.1 is not supported). Add `-WhatIf` to preview. If the repository
 already has the framework (`.claude/framework-version.json`), this is an update: follow
-[docs/upgrade-checklist.md](docs/upgrade-checklist.md). `CLAUDE.md` and `AGENTS.md` are
-protected consumer paths and are never overwritten; `.github/instructions/framework-rules.instructions.md` is
+[docs/upgrade-checklist.md](docs/upgrade-checklist.md). `AGENTS.md` is
+one of the protected consumer paths and is never overwritten (no `CLAUDE.md` ships; an update removes one that holds only the framework's import lines); `.github/instructions/framework-rules.instructions.md` is
 framework-owned and is replaced on each update.
 An install too old for an update to clean up is refused with a message naming `-Reinstall`, which
-replaces the old framework files from a clean Git tree and moves the old `CLAUDE.md` and `AGENTS.md`
+replaces the old framework files from a clean Git tree and moves an old or edited `CLAUDE.md` and `AGENTS.md`
 to `docs/pre-adoption/` for `/adopt` to merge into this release's; the checklist says when to use it.
 
 ## For AI agents
@@ -85,5 +85,5 @@ show a reminder and `scripts/docs-sync-check.ps1` fails CI; that is expected.
 
 **Working in a repository that has this installed:** your source of truth is `AGENTS.md`, with the
 framework rules in `.github/instructions/framework-rules.instructions.md`; Claude Code loads both
-through `CLAUDE.md`. Follow the Agentic Workflow there: classify the intent, post a plan and wait for
+through `.claude/rules/framework.md`. Follow the Agentic Workflow there: classify the intent, post a plan and wait for
 the go-ahead, execute in verified subtasks, and self-review with a verification line.

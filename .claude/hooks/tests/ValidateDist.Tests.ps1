@@ -496,9 +496,21 @@ try {
     # segment ordinally so a wrong-case registration cannot pass locally and fail after checkout.
     It 'case 16: a registration whose casing differs from the shipped file fails check 8' { Assert-Case 'case-mismatch' { param($d) Replace-Text (Join-Path $d '.claude\settings.json') '.claude/hooks/session-start.ps1' '.claude/hooks/session-start.PS1' } 'does not exist in this dist' 'hook-registration' }
 
-    It 'case 17: a missing framework-rules import fails the full validator' { Assert-Case 'missing-framework-import' { param($d) $p=Join-Path $d 'CLAUDE.md'; $t=[IO.File]::ReadAllText($p); [IO.File]::WriteAllText($p,$t.Replace('@.github/instructions/framework-rules.instructions.md','')) } 'CLAUDE.md is missing required import @.github/instructions/framework-rules.instructions.md.' 'carrier-import' }
-    It 'case 17b: a missing AGENTS.md import fails the full validator' { Assert-Case 'missing-agents-import' { param($d) $p=Join-Path $d 'CLAUDE.md'; $t=[IO.File]::ReadAllText($p); [IO.File]::WriteAllText($p,[regex]::Replace($t,'(?m)^@AGENTS\.md\r?\n','')) } 'CLAUDE.md is missing required import @AGENTS.md.' 'carrier-import' }
-    It 'case 18: a citation to a moved CLAUDE.md section fails the full validator' { Assert-Case 'moved-section-citation' { param($d) $p=Join-Path $d 'README.md'; [IO.File]::AppendAllText($p,"`nPlant: ``CLAUDE.md > SOLID```n") } 'cites CLAUDE.md > SOLID, but that heading does not exist' 'section-path' }
+    It 'case 17: a CLAUDE.md that ships fails the full validator' {
+        foreach ($shipped in 'CLAUDE.md', 'claude.md', 'CLAUDE.local.md', 'docs/CLAUDE.md') {
+            Assert-Case ('shipped-' + $shipped) { param($d) [IO.File]::WriteAllText((Join-Path $d $shipped), "@AGENTS.md`n") } "($shipped); AGENTS.md is the only instruction file" 'carrier-import'
+        }
+    }
+    It 'case 17b: a missing or altered bridge fails the full validator' {
+        Assert-Case 'bridge-missing' { param($d) Remove-Item -Force -LiteralPath (Join-Path $d '.claude\rules\framework.md') } '.claude/rules/framework.md is missing from' 'carrier-import'
+        Assert-Case 'bridge-one-import' { param($d) [IO.File]::WriteAllText((Join-Path $d '.claude\rules\framework.md'), "@../../AGENTS.md`n") } '.claude/rules/framework.md must hold exactly the two lines' 'carrier-import'
+        Assert-Case 'bridge-wrong-path' { param($d) [IO.File]::WriteAllText((Join-Path $d '.claude\rules\framework.md'), "@AGENTS.md`n@.github/instructions/framework-rules.instructions.md`n") } '.claude/rules/framework.md must hold exactly the two lines' 'carrier-import'
+        Assert-Case 'bridge-extra-line' { param($d) [IO.File]::AppendAllText((Join-Path $d '.claude\rules\framework.md'), "Always be nice.`n") } '.claude/rules/framework.md must hold exactly the two lines' 'carrier-import'
+        Assert-Case 'bridge-carrier-missing' { param($d) Remove-Item -Force -LiteralPath (Join-Path $d '.github\instructions\framework-rules.instructions.md') } 'imports the framework-rules carrier but it is missing' 'carrier-import'
+        # The bridge with Windows line endings is the same file to Claude Code.
+        Assert-Case 'bridge-crlf' { param($d) [IO.File]::WriteAllText((Join-Path $d '.claude\rules\framework.md'), "@../../AGENTS.md`r`n@../../.github/instructions/framework-rules.instructions.md`r`n") } 'AGENTS.md is the one instruction file; .claude/rules/framework.md imports it' 'carrier-import' -Green
+    }
+    It 'case 18: a citation to a moved CLAUDE.md section fails the full validator' { Assert-Case 'moved-section-citation' { param($d) $p=Join-Path $d 'README.md'; [IO.File]::AppendAllText($p,"`nPlant: ``CLAUDE.md > SOLID```n") } 'cites CLAUDE.md > SOLID, but CLAUDE.md is missing' 'section-path' }
     It 'case 19: prose after valid finite-registry citations does not become a heading' { Assert-Case 'citation-prose' { param($d) $p=Join-Path $d 'README.md'; [IO.File]::AppendAllText($p,"`nAGENTS.md > Conventions wins on any conflict.`nAGENTS.md > Boy Scout Rule before considering the work complete.`n[AGENTS.md](./AGENTS.md) > Conventions.`n") } 'all registered section-path references resolve' 'section-path' -Green }
     It 'case 20: a missing stack snippet fails marker expansion without touching the live source tree' {
         $isolated = New-ValidatorRepoCopy
@@ -1117,7 +1129,7 @@ try {
     # required CLAUDE.md's two imports. A second always-loaded file or an extra import loads on every
     # prompt while the context ceiling, which counts three fixed files, stays green.
     It 'case 50: an always-loaded instruction file outside the expected set fails the carrier-import check' {
-        foreach ($relative in '.claude/rules/team.md', '.github/copilot-instructions.md', '.github/instructions/extra.instructions.md', 'GEMINI.md', 'src/AGENTS.md', 'docs/CLAUDE.md') {
+        foreach ($relative in '.claude/rules/team.md', '.github/copilot-instructions.md', '.github/instructions/extra.instructions.md', 'GEMINI.md', 'src/AGENTS.md') {
             Assert-Case ('extra-instruction-file-' + ($relative -replace '[^A-Za-z]','-')) {
                 param($d)
                 $target = Join-Path $d ($relative -replace '/', '\')
@@ -1129,20 +1141,10 @@ try {
         Assert-Case 'expected-instruction-files' {
             param($d)
             [IO.File]::WriteAllText((Join-Path $d 'docs\team-notes.md'), "Notes.`n")
-        } 'CLAUDE.md imports AGENTS.md and the delivered framework-rules carrier' 'carrier-import' -Green
+        } 'AGENTS.md is the one instruction file; .claude/rules/framework.md imports it' 'carrier-import' -Green
     }
-    It 'case 50b: an @ import in CLAUDE.md beyond the two expected fails the carrier-import check' {
-        foreach ($line in '@docs/reference.md', 'Read @docs/playbook.md before every task.') {
-            Assert-Case ('extra-import-' + ($line -replace '[^A-Za-z]','-')) {
-                param($d)
-                [IO.File]::AppendAllText((Join-Path $d 'CLAUDE.md'), "`n$line`n")
-            } '[carrier-import] CLAUDE.md : unexpected import @docs/' 'carrier-import'
-        }
-        # An @ token inside a code span or fence is not an import and stays green.
-        Assert-Case 'code-span-at-token' {
-            param($d)
-            [IO.File]::AppendAllText((Join-Path $d 'CLAUDE.md'), "`nWrite ``@docs/x.md`` to import it.`n``````text`n@docs/y.md`n```````n")
-        } 'CLAUDE.md imports AGENTS.md and the delivered framework-rules carrier' 'carrier-import' -Green
+    It 'case 50b: the bridge is the one rules file; a second one fails the carrier-import check' {
+        Assert-Case 'second-rules-file' { param($d) [IO.File]::WriteAllText((Join-Path $d '.claude\rules\team.md'), "Always follow the team rules.`n") } '[carrier-import] .claude/rules/team.md' 'carrier-import'
     }
 
     # B-464 B4: nothing in this validator read the ownership manifest or the retirement ledger, so a

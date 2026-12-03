@@ -158,6 +158,8 @@ try {
     $seedPaths = @('TECH_DEBT.md', 'SECURITY_FINDINGS.md', 'LEARNINGS.md', 'FRAMEWORK-CONTEXT.md', 'docs/ARCHITECTURE.md',
         'docs/architecture-decisions.md', 'docs/wiki/INDEX.md', '.claude/guard-allowlist.txt')
     foreach ($relative in $expectedProtected) {
+        # CLAUDE.md stays on the protected list (an old consumer's file) but no release ships it from 1.0.0, and the build refuses one (B-572).
+        if ($relative -ceq 'CLAUDE.md') { continue }
         $path = Join-Path $normalRoot "src/core/$relative"
         New-Item -ItemType Directory -Path (Split-Path -Parent $path) -Force | Out-Null
         if (Test-Path -LiteralPath $path) { continue }
@@ -170,7 +172,7 @@ try {
     $exit = Invoke-Composer $normalRoot
     if ($exit -ne 0) { throw "unmodified PowerShell composer exited $exit" }
     $manifest = Get-Content -Raw -LiteralPath (Join-Path $normalRoot 'dist/dotnet/framework-ownership.json') | ConvertFrom-Json
-    foreach ($relative in $expectedProtected + $expectedPersistent) {
+    foreach ($relative in @($expectedProtected + $expectedPersistent | Where-Object { $_ -cne 'CLAUDE.md' })) {
         $entry = @($manifest.paths | Where-Object path -ceq $relative)
         if ($entry.Count -ne 1 -or $entry[0].ownership -cne 'consumer-owned/protected') { throw "composer did not emit protected ownership for $relative" }
     }

@@ -90,8 +90,8 @@ characters; everything else goes in the body.
 ## Invariants
 
 1. Author once under `src/`; never hand-edit `dist/` (CI rebuilds and diffs).
-2. Per dist, the shipped `AGENTS.md` is the one instruction file and `CLAUDE.md` a stub importing it
-   and the rules carrier; nothing is mirrored; the gate is `validate-dist`.
+2. Per dist, `AGENTS.md` is the one instruction file and no `CLAUDE.md` ships; Claude Code reaches it and
+   the rules carrier through `.claude/rules/framework.md`, which holds only those two imports; the gate is `validate-dist`.
 3. Framework-owned executables are PowerShell 7 on native Windows.
 4. Every `.ps1` carries a UTF-8 BOM. The `bom-fix` hook covers Write/Edit; add it by hand otherwise.
 5. Hook output differs per surface: Claude Code blocks with `exit 2` + stderr; Copilot with stdout

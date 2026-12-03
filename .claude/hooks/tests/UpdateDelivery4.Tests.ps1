@@ -360,6 +360,8 @@ if (-not (Get-Command git -CommandType Application -ErrorAction SilentlyContinue
                 $archive = Join-Path $t "docs/pre-adoption/$name"
                 Assert (Test-Path -LiteralPath $archive -PathType Leaf) "docs/pre-adoption/$name is missing: $o"
                 Assert-BytesEqual $old[$name] ([IO.File]::ReadAllBytes($archive)) "docs/pre-adoption/$name does not hold the old $name byte for byte: $o"
+                # No release ships a CLAUDE.md from 1.0.0 (B-572): the old one is archived and none replaces it.
+                if ($name -ceq 'CLAUDE.md') { Assert (-not (Test-Path -LiteralPath (Join-Path $t $name))) "a $name was written: $o"; continue }
                 Assert-BytesEqual ([IO.File]::ReadAllBytes((Join-Path $repoRoot "dist/dotnet/$name"))) ([IO.File]::ReadAllBytes((Join-Path $t $name))) "$name is not this release's: $o"
             }
             $marker = Join-Path $t '.claude/adoption-pending.json'
@@ -1442,7 +1444,7 @@ function New-CopilotConsumer {
     param([byte[]]$Copilot, [switch]$Git)
     $t = Join-Path ([IO.Path]::GetTempPath()) "copilot-$(Get-Random)"
     New-Item -ItemType Directory -Force -Path (Join-Path $t '.claude'), (Join-Path $t '.github') | Out-Null
-    [IO.File]::WriteAllBytes((Join-Path $t 'CLAUDE.md'), [IO.File]::ReadAllBytes((Join-Path $repoRoot 'dist/dotnet/CLAUDE.md')))
+    [IO.File]::WriteAllBytes((Join-Path $t 'CLAUDE.md'), (Get-ReleasedStubBytes))
     [IO.File]::WriteAllText((Join-Path $t 'AGENTS.md'), "# Acme`n`n## Conventions`n`nTeam text.`n", $copilotUtf8)
     [IO.File]::WriteAllText((Join-Path $t '.claude/framework-version.json'), "{`"version`": `"0.89.2`"}`n", $copilotUtf8)
     if ($null -ne $Copilot) { [IO.File]::WriteAllBytes((Join-Path $t $copilotRel), $Copilot) }
@@ -1896,7 +1898,7 @@ $copilotGenerated = $copilotUtf8.GetBytes("$copilotOpening`n`n## Naming`n`n- Acm
     $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
     $tb = Join-Path ([IO.Path]::GetTempPath()) "leftovers-rerun-brown-$(Get-Random)"
     New-Item -ItemType Directory -Force -Path (Join-Path $tb '.github') | Out-Null
-    [IO.File]::WriteAllBytes((Join-Path $tb 'CLAUDE.md'), [IO.File]::ReadAllBytes((Join-Path $repoRoot 'dist/dotnet/CLAUDE.md')))
+    [IO.File]::WriteAllBytes((Join-Path $tb 'CLAUDE.md'), (Get-ReleasedStubBytes))
     [IO.File]::WriteAllText((Join-Path $tb 'AGENTS.md'), "# Acme`n`n## Conventions`n`nTeam text.`n", $copilotUtf8)
     [IO.File]::WriteAllBytes((Join-Path $tb $copilotRel), $copilotGenerated)
     & git -C $tb init -q 2>&1 | Out-Null
@@ -2286,7 +2288,7 @@ function New-StampConsumer {
     param([byte[]]$Agents, [byte[]]$Claude, [string]$Stamp = "{`"version`": `"0.99.0`"}`n", [switch]$Git)
     $t = Join-Path ([IO.Path]::GetTempPath()) "stamp-$(Get-Random)"
     New-Item -ItemType Directory -Force -Path (Join-Path $t '.claude') | Out-Null
-    if ($null -eq $Claude) { $Claude = [IO.File]::ReadAllBytes((Join-Path $repoRoot 'dist/dotnet/CLAUDE.md')) }
+    if ($null -eq $Claude) { $Claude = (Get-ReleasedStubBytes) }
     [IO.File]::WriteAllBytes((Join-Path $t 'CLAUDE.md'), $Claude)
     [IO.File]::WriteAllBytes((Join-Path $t 'AGENTS.md'), $Agents)
     [IO.File]::WriteAllText((Join-Path $t '.claude/framework-version.json'), $Stamp, $copilotUtf8)
@@ -3277,6 +3279,237 @@ function Get-GhsCheck { param([string]$Target) Push-Location $Target; try { retu
             Assert ((Get-CopilotLines $outNone 'clean-up of old framework text and copies left|left for your team to settle|kept old framework text').Count -eq 0) "a count line was printed. Output:`n$outNone"
         }
     } finally { Remove-Item -Recurse -Force $t, $none -ErrorAction SilentlyContinue }
+}
+
+# S3 (B-572): no release ships CLAUDE.md from 1.0.0; .claude/rules/framework.md gives Claude Code AGENTS.md and the rules. The proof that
+# an update really removes what it stops shipping: a consumer made by the release's OWN installer, committed, then updated by this one.
+$s3Utf8 = [Text.UTF8Encoding]::new($false)
+$s3HeaderNew = '> This file is the repo-specific source of truth for AI-assisted development in this repository. Edit it here; Claude Code loads it through `.claude/rules/framework.md`.'
+function Get-S3Recovery {
+    param([string]$Output, [string]$Relative)
+    $m = [regex]::Match($Output, "git -C '[^']+' show ([0-9a-f]{40}):\./$([regex]::Escape($Relative))  prints it")
+    if ($m.Success) { return $m.Groups[1].Value }
+    return $null
+}
+# Install a release, optionally change CLAUDE.md, commit, preview (-WhatIf), update, run the health check with the set-up marker cleared,
+# commit, update again. Everything a test asserts on comes back in one object.
+function Invoke-S3Scenario {
+    param([Parameter(Mandatory)][string]$Tag, [string]$Stack = 'dotnet', [scriptblock]$Prepare, [switch]$NoGit, [switch]$Reinstall)
+    $f = New-ReleasedInstall -Tag $Tag -Stack $Stack -NoGit:$NoGit
+    $t = $f.Target
+    $f | Add-Member -NotePropertyName StubBytes -NotePropertyValue ([IO.File]::ReadAllBytes((Join-Path $t 'CLAUDE.md')))
+    if ($Prepare) { & $Prepare $t }
+    $f | Add-Member -NotePropertyName ClaudeBefore -NotePropertyValue $(if (Test-Path -LiteralPath (Join-Path $t 'CLAUDE.md')) { , [IO.File]::ReadAllBytes((Join-Path $t 'CLAUDE.md')) } else { $null })
+    if (-not $NoGit) { & git -C $t add -A 2>&1 | Out-Null; & git -C $t commit -qm 'team edit' --allow-empty 2>&1 | Out-Null }
+    $before = if ($NoGit) { '' } else { (& git -C $t status --porcelain | Out-String) }
+    $preview = & (Get-PsExe) -NoProfile -File (Join-Path $repoRoot "dist/$Stack/scripts/install.ps1") -Target $t -WhatIf 2>&1 | Out-String
+    $f | Add-Member -NotePropertyName Preview -NotePropertyValue $preview
+    $f | Add-Member -NotePropertyName PreviewChangedFiles -NotePropertyValue (-not $NoGit -and ((& git -C $t status --porcelain | Out-String) -ne $before) -or (Test-Path -LiteralPath (Join-Path $t '.claude/rules/framework.md')))
+    $out = if ($Reinstall) { Invoke-Installer -Dist $Stack -Target $t -Reinstall } else { Invoke-Installer -Dist $Stack -Target $t }
+    $f | Add-Member -NotePropertyName Exit -NotePropertyValue $LASTEXITCODE
+    $f | Add-Member -NotePropertyName Out -NotePropertyValue $out
+    return $f
+}
+function Invoke-S3Second {
+    param($Fixture)
+    $t = $Fixture.Target
+    Clear-SetupMarker -Target $t
+    $health = Invoke-TargetHealth -Target $t
+    & git -C $t add -A 2>&1 | Out-Null
+    & git -C $t commit -qm 'apply the update' 2>&1 | Out-Null
+    $second = Invoke-Installer -Dist $Fixture.Stack -Target $t
+    $secondExit = $LASTEXITCODE
+    $status = (& git -C $t status --porcelain | Out-String).Trim()
+    return [pscustomobject]@{ Health = $health; Out = $second; Exit = $secondExit; Status = $status }
+}
+function Assert-S3Removed {
+    param($Fixture, $Second, [string]$Name)
+    $t = $Fixture.Target
+    $o = $Fixture.Out
+    Assert ($Fixture.Exit -eq 0) "$Name : update exited $($Fixture.Exit): $o"
+    Assert (-not (Test-Path -LiteralPath (Join-Path $t 'CLAUDE.md'))) "$Name : CLAUDE.md is still there. Output:`n$o"
+    Assert-BytesEqual -Expected ([IO.File]::ReadAllBytes((Join-Path $repoRoot "dist/$($Fixture.Stack)/.claude/rules/framework.md"))) -Actual ([IO.File]::ReadAllBytes((Join-Path $t '.claude/rules/framework.md'))) -Message "$Name : the bridge is not the release's file"
+    Assert ($o -match '(?m)^\s*removed: CLAUDE\.md \(the framework''s import stub; original in commit [0-9a-f]{40}\)\.') "$Name : no closing 'removed:' line. Output:`n$o"
+    Assert ($o -match 'NOTICE: removing CLAUDE\.md: .*Claude Code 2\.1\.332 or newer is needed for that \(claude --version shows yours\)') "$Name : the removal message does not state the Claude Code floor. Output:`n$o"
+    $commit = Get-S3Recovery -Output $o -Relative 'CLAUDE.md'
+    Assert ($null -ne $commit) "$Name : the printed line that gives CLAUDE.md back was not found. Output:`n$o"
+    Assert-BytesEqual -Expected $Fixture.StubBytes -Actual (Get-B469ShowBytes -Target $t -Spec "${commit}:./CLAUDE.md") -Message "$Name : the printed commit does not hold the original stub"
+    $header = @([IO.File]::ReadAllLines((Join-Path $t 'AGENTS.md')) | Where-Object { $_.StartsWith('> This file is the repo-specific source of truth', [StringComparison]::Ordinal) })
+    Assert ($header.Count -eq 1 -and $header[0] -ceq $s3HeaderNew) "$Name : the AGENTS.md header line was not reworded. Got: $($header -join ' | ')"
+    # The health check ran with the set-up marker cleared, so its layout check really ran.
+    $h = $Second.Health
+    Assert ($h.Doctor -match '(?m)^\[OK\] Layout and version integrity') "$Name : the doctor's layout row did not run green. Doctor:`n$($h.Doctor)"
+    Assert ($h.Doctor -match '(?m)^\[OK\] Leftover Claude instruction files') "$Name : the doctor's leftover row is not OK. Doctor:`n$($h.Doctor)"
+    Assert ($h.DoctorExit -eq 0 -and $h.ChecksExit -eq 0) "$Name : health check exits $($h.DoctorExit)/$($h.ChecksExit). Template check:`n$($h.Checks)"
+    Assert ($Second.Exit -eq 0 -and $Second.Status -eq '') "$Name : a second update exited $($Second.Exit) and left changes: $($Second.Status). Output:`n$($Second.Out)"
+    Assert ($Second.Out -notmatch 'removing CLAUDE\.md|kept CLAUDE\.md|removed: CLAUDE\.md') "$Name : a second update mentions CLAUDE.md. Output:`n$($Second.Out)"
+}
+
+& {
+    $runs = @{}
+    try {
+        foreach ($case in @(@('v0.90.0', 'dotnet'), @('v0.99.2', 'dotnet'), @('v0.99.2', 'angular'), @('v0.99.2', 'monorepo'))) {
+            $r = Invoke-S3Scenario -Tag $case[0] -Stack $case[1]
+            $r | Add-Member -NotePropertyName Second -NotePropertyValue (Invoke-S3Second -Fixture $r)
+            $runs["$($case[0]) $($case[1])"] = $r
+        }
+
+        It 'B-572 S3: an update from v0.90.0 dotnet removes the CLAUDE.md stub, writes the bridge, and the original comes back from the printed commit' {
+            $r = $runs['v0.90.0 dotnet']
+            Assert (-not $r.PreviewChangedFiles) 'calibration: -WhatIf changed the target'
+            Assert ($r.Preview -match '(?m)PLAN delete.*CLAUDE\.md') "-WhatIf did not plan the removal. Output:`n$($r.Preview)"
+            Assert-S3Removed -Fixture $r -Second $r.Second -Name 'v0.90.0 dotnet'
+        }
+        It 'B-572 S3: an update from v0.99.2 dotnet removes the CLAUDE.md stub, writes the bridge, and the original comes back from the printed commit' {
+            Assert-S3Removed -Fixture $runs['v0.99.2 dotnet'] -Second $runs['v0.99.2 dotnet'].Second -Name 'v0.99.2 dotnet'
+        }
+        It 'B-572 S3: an update from v0.99.2 angular removes the CLAUDE.md stub, writes the bridge, and the original comes back from the printed commit' {
+            Assert-S3Removed -Fixture $runs['v0.99.2 angular'] -Second $runs['v0.99.2 angular'].Second -Name 'v0.99.2 angular'
+        }
+        It 'B-572 S3: an update from v0.99.2 monorepo removes the CLAUDE.md stub, writes the bridge, and the original comes back from the printed commit' {
+            Assert-S3Removed -Fixture $runs['v0.99.2 monorepo'] -Second $runs['v0.99.2 monorepo'].Second -Name 'v0.99.2 monorepo'
+        }
+    } finally { foreach ($r in $runs.Values) { Remove-Item -Recurse -Force $r.Work -ErrorAction SilentlyContinue } }
+}
+
+# A CLAUDE.md the team edited is kept; the framework's own import lines are the only thing dropped from it, in the run that writes the bridge.
+& {
+    $team = "`r`n## Team notes`r`n- Always use the Foo helper.`r`n- Never touch Bar.`r`n"
+    $r = Invoke-S3Scenario -Tag 'v0.99.2' -Prepare { param($t) [IO.File]::AppendAllText((Join-Path $t 'CLAUDE.md'), $team, [Text.UTF8Encoding]::new($false)) }
+    try {
+        $kept = if (Test-Path -LiteralPath (Join-Path $r.Target 'CLAUDE.md')) { [IO.File]::ReadAllBytes((Join-Path $r.Target 'CLAUDE.md')) } else { [byte[]]@() }
+        $second = Invoke-S3Second -Fixture $r
+        $teamBytes = [Text.UTF8Encoding]::new($false).GetBytes($team)
+        $text = [Text.UTF8Encoding]::new($false).GetString($kept)
+
+        It 'B-572 S3: an edited CLAUDE.md is kept with its team lines byte for byte, loses only the framework import lines, and one NOTICE tells an agent what to do' {
+            Assert ($r.Exit -eq 0) "update exited $($r.Exit): $($r.Out)"
+            Assert ($kept.Length -gt 0) "CLAUDE.md was deleted. Output:`n$($r.Out)"
+            Assert ($text -notmatch '(?m)^\s*@\.?/?AGENTS\.md' -and $text -notmatch 'framework-rules\.instructions\.md') "CLAUDE.md still imports the framework files. Got:`n$text"
+            $trimmed = $text.TrimStart("`r", "`n")
+            Assert ($trimmed.EndsWith($team.TrimStart("`r", "`n"), [StringComparison]::Ordinal)) "the team lines changed. Got:`n$text"
+            Assert-BytesEqual -Expected ($s3Utf8.GetBytes($team.TrimStart("`r", "`n"))) -Actual ($s3Utf8.GetBytes($trimmed)) -Message 'the kept text is not the team lines byte for byte'
+            $notice = @($r.Out -split '\r?\n' | Where-Object { $_ -match '^[ ]*NOTICE: kept CLAUDE\.md' })
+            Assert ($notice.Count -eq 1) "expected one kept-NOTICE, got $($notice.Count). Output:`n$($r.Out)"
+            Assert ($notice[0] -match 'docs/upgrade-checklist\.md, section "A CLAUDE\.md your team edited"' -and $notice[0] -match 'where each line of it would go in AGENTS\.md' -and $notice[0] -match 'delete CLAUDE\.md yourself only after the person agrees' -and $notice[0] -match 'with nobody to ask, leave the file and say so') "the NOTICE lacks the agent's instructions: $($notice[0])"
+            $commit = Get-S3Recovery -Output $r.Out -Relative 'CLAUDE.md'
+            Assert ($null -ne $commit) "no printed line gives the original back. Output:`n$($r.Out)"
+            Assert-BytesEqual -Expected $r.ClaudeBefore -Actual (Get-B469ShowBytes -Target $r.Target -Spec "${commit}:./CLAUDE.md") -Message 'the printed commit does not hold the original CLAUDE.md'
+            Assert (Test-Path -LiteralPath (Join-Path $r.Target '.claude/rules/framework.md')) 'the bridge was not written'
+        }
+        It 'B-572 S3: a second update leaves the edited CLAUDE.md alone, prints the same NOTICE, and a later one removes it once only white space remains' {
+            Assert ($second.Exit -eq 0 -and $second.Status -eq '') "a second update exited $($second.Exit) and left changes: $($second.Status). Output:`n$($second.Out)"
+            Assert ($second.Out -match '(?m)^[ ]*NOTICE: kept CLAUDE\.md') "a second update does not repeat the NOTICE. Output:`n$($second.Out)"
+            Assert ($second.Health.DoctorExit -eq 0 -and $second.Health.Doctor -match '(?m)^\[PENDING\] Leftover Claude instruction files') "the doctor does not point at the kept file. Doctor:`n$($second.Health.Doctor)"
+            # The agent moved the lines and the person agreed; once only white space is left, the file is the framework's to remove.
+            [IO.File]::WriteAllText((Join-Path $r.Target 'CLAUDE.md'), "`r`n`r`n", [Text.UTF8Encoding]::new($false))
+            & git -C $r.Target add -A 2>&1 | Out-Null; & git -C $r.Target commit -qm 'lines moved' 2>&1 | Out-Null
+            $third = Invoke-Installer -Dist 'dotnet' -Target $r.Target
+            Assert ($LASTEXITCODE -eq 0) "the third update exited ${LASTEXITCODE}: $third"
+            Assert (-not (Test-Path -LiteralPath (Join-Path $r.Target 'CLAUDE.md'))) "CLAUDE.md, now white space, was not removed. Output:`n$third"
+        }
+    } finally { Remove-Item -Recurse -Force $r.Work -ErrorAction SilentlyContinue }
+}
+
+# A stub in another encoding (BOM, CRLF, a trailing blank) is still the stub.
+& {
+    $r = Invoke-S3Scenario -Tag 'v0.99.2' -Prepare { param($t) $p = Join-Path $t 'CLAUDE.md'; [IO.File]::WriteAllText($p, ([IO.File]::ReadAllText($p)).Replace("`r`n", "`n").Replace("`n", "`r`n") + "`r`n", [Text.UTF8Encoding]::new($true)) }
+    try {
+        It 'B-572 S3: a stub saved with a BOM, CRLF line endings and a trailing blank line is removed too' {
+            Assert ($r.Exit -eq 0) "update exited $($r.Exit): $($r.Out)"
+            Assert ($r.ClaudeBefore[0] -eq 0xEF) 'calibration: the fixture has no BOM'
+            Assert (-not (Test-Path -LiteralPath (Join-Path $r.Target 'CLAUDE.md'))) "the re-encoded stub was kept. Output:`n$($r.Out)"
+            $commit = Get-S3Recovery -Output $r.Out -Relative 'CLAUDE.md'
+            Assert ($null -ne $commit) "no printed recovery line. Output:`n$($r.Out)"
+            Assert-BytesEqual -Expected $r.ClaudeBefore -Actual (Get-B469ShowBytes -Target $r.Target -Spec "${commit}:./CLAUDE.md") -Message 'the printed commit does not hold the original bytes'
+        }
+    } finally { Remove-Item -Recurse -Force $r.Work -ErrorAction SilentlyContinue }
+}
+
+# No Git: nothing holds the original, so a copy is saved under the folder Git ignores before the file is removed.
+& {
+    $r = Invoke-S3Scenario -Tag 'v0.99.2' -NoGit
+    try {
+        It 'B-572 S3: in a target that is not a Git repository the stub is removed after a copy is saved under .claude/framework-update-backup' {
+            Assert ($r.Exit -eq 0) "update exited $($r.Exit): $($r.Out)"
+            Assert (-not (Test-Path -LiteralPath (Join-Path $r.Target 'CLAUDE.md'))) "CLAUDE.md is still there. Output:`n$($r.Out)"
+            $copy = Join-Path $r.Target '.claude/framework-update-backup/instruction-files/CLAUDE.md'
+            Assert (Test-Path -LiteralPath $copy) "no copy was saved. Output:`n$($r.Out)"
+            Assert-BytesEqual -Expected $r.StubBytes -Actual ([IO.File]::ReadAllBytes($copy)) -Message 'the saved copy is not the original stub'
+            Assert ($r.Out -match 'removed: CLAUDE\.md \(the framework''s import stub; original in \.claude/framework-update-backup/instruction-files/CLAUDE\.md\)') "the closing line does not name the copy. Output:`n$($r.Out)"
+        }
+    } finally { Remove-Item -Recurse -Force $r.Work -ErrorAction SilentlyContinue }
+}
+
+# -Reinstall: the stub is removed and held by the commit; a file with team lines moves its text into AGENTS.md as before.
+& {
+    $r = Invoke-S3Scenario -Tag 'v0.99.2' -Reinstall
+    try {
+        It 'B-572 S3: -Reinstall removes the CLAUDE.md stub, writes the bridge and says no CLAUDE.md is written' {
+            Assert ($r.Exit -eq 0) "-Reinstall exited $($r.Exit): $($r.Out)"
+            Assert (-not (Test-Path -LiteralPath (Join-Path $r.Target 'CLAUDE.md'))) "CLAUDE.md is still there. Output:`n$($r.Out)"
+            Assert (Test-Path -LiteralPath (Join-Path $r.Target '.claude/rules/framework.md')) "the bridge is missing. Output:`n$($r.Out)"
+            Assert ($r.Out -notmatch 'CLAUDE\.md is now the import stub') "-Reinstall still describes an import stub. Output:`n$($r.Out)"
+        }
+    } finally { Remove-Item -Recurse -Force $r.Work -ErrorAction SilentlyContinue }
+}
+
+# An old layout (CLAUDE.md carried the team text, v0.85.0): its text moves into AGENTS.md, then CLAUDE.md is removed with the original held.
+& {
+    $r = Invoke-S3Scenario -Tag 'v0.85.0' -Prepare { param($t) [IO.File]::AppendAllText((Join-Path $t 'CLAUDE.md'), "`nB-572 TEAM SENTINEL`n", [Text.UTF8Encoding]::new($false)) }
+    try {
+        It 'B-572 S3: an old-layout install has its CLAUDE.md text moved into AGENTS.md and CLAUDE.md removed, the original held by the commit' {
+            Assert ($r.Exit -eq 0) "update exited $($r.Exit): $($r.Out)"
+            Assert (-not (Test-Path -LiteralPath (Join-Path $r.Target 'CLAUDE.md'))) "CLAUDE.md is still there. Output:`n$($r.Out)"
+            Assert (([IO.File]::ReadAllText((Join-Path $r.Target 'AGENTS.md'))).Contains('B-572 TEAM SENTINEL')) "the team line did not reach AGENTS.md. Output:`n$($r.Out)"
+            Assert (Test-Path -LiteralPath (Join-Path $r.Target '.claude/rules/framework.md')) "the bridge is missing. Output:`n$($r.Out)"
+            $commit = Get-S3Recovery -Output $r.Out -Relative 'CLAUDE.md'
+            Assert ($null -ne $commit) "no printed recovery line. Output:`n$($r.Out)"
+            Assert-BytesEqual -Expected $r.ClaudeBefore -Actual (Get-B469ShowBytes -Target $r.Target -Spec "${commit}:./CLAUDE.md") -Message 'the printed commit does not hold the original CLAUDE.md'
+        }
+    } finally { Remove-Item -Recurse -Force $r.Work -ErrorAction SilentlyContinue }
+}
+
+
+# Where the bridge cannot be written (.claude/rules is a link), CLAUDE.md stays Claude Code's route to the rules and is kept as it is.
+& {
+    $r = Invoke-S3Scenario -Tag 'v0.99.2' -Prepare {
+        param($t)
+        $outside = Join-Path (Split-Path -Parent $t) 'outside-rules'
+        [void][IO.Directory]::CreateDirectory($outside)
+        New-Item -ItemType Junction -Path (Join-Path $t '.claude/rules') -Target $outside | Out-Null
+    }
+    try {
+        It 'B-572 S3: when .claude/rules is a link the bridge is not written through it and the CLAUDE.md stub stays' {
+            Assert ($r.Exit -eq 0) "update exited $($r.Exit): $($r.Out)"
+            Assert-BytesEqual -Expected $r.StubBytes -Actual ([IO.File]::ReadAllBytes((Join-Path $r.Target 'CLAUDE.md'))) -Message "the stub changed although Claude Code has no other route. Output:`n$($r.Out)"
+            Assert (@(Get-ChildItem -LiteralPath (Join-Path $r.Work 'outside-rules') -Force).Count -eq 0) 'the update wrote through the link'
+            Assert ($r.Out -match 'CANT-VERIFY: did not write \.claude/rules/framework\.md: it is, or lies below, a link') "the refusal is not named. Output:`n$($r.Out)"
+            Assert ($r.Out -match 'NOTICE: kept CLAUDE\.md as it is') "no NOTICE says the file stays. Output:`n$($r.Out)"
+        }
+    } finally { Remove-Item -Recurse -Force $r.Work -ErrorAction SilentlyContinue }
+}
+
+# A brownfield install archives a team's CLAUDE.md and .claude/CLAUDE.md like any collision, and writes none.
+& {
+    $bf = Join-Path ([IO.Path]::GetTempPath()) ('b572-bf-' + [guid]::NewGuid().ToString('N'))
+    [void][IO.Directory]::CreateDirectory((Join-Path $bf '.claude'))
+    [IO.File]::WriteAllText((Join-Path $bf 'CLAUDE.md'), "# Team`nB572 TEAM LINE`n", [Text.UTF8Encoding]::new($false))
+    [IO.File]::WriteAllText((Join-Path $bf '.claude/CLAUDE.md'), "# Local`nB572 LOCAL LINE`n", [Text.UTF8Encoding]::new($false))
+    & git -C $bf init -q 2>&1 | Out-Null
+    & git -C $bf config user.email 'fixture@example.test'; & git -C $bf config user.name 'Fixture'; & git -C $bf config core.autocrlf false
+    & git -C $bf add -A 2>&1 | Out-Null; & git -C $bf commit -qm base 2>&1 | Out-Null
+    try {
+        $out = Invoke-Installer -Dist 'dotnet' -Target $bf
+        $exit = $LASTEXITCODE
+        It 'B-572 S3: a brownfield install archives CLAUDE.md and .claude/CLAUDE.md, byte for byte, and writes no CLAUDE.md' {
+            Assert ($exit -eq 0 -and $out -match 'mode: brownfield') "the brownfield install failed (exit $exit): $out"
+            Assert (-not (Test-Path -LiteralPath (Join-Path $bf 'CLAUDE.md')) -and -not (Test-Path -LiteralPath (Join-Path $bf '.claude/CLAUDE.md'))) "a CLAUDE.md is still in the target. Output:`n$out"
+            Assert ([IO.File]::ReadAllText((Join-Path $bf 'docs/pre-adoption/CLAUDE.md')).Contains('B572 TEAM LINE')) 'the team CLAUDE.md was not archived'
+            Assert ([IO.File]::ReadAllText((Join-Path $bf 'docs/pre-adoption/.claude/CLAUDE.md')).Contains('B572 LOCAL LINE')) 'the .claude/CLAUDE.md was not archived'
+            Assert (Test-Path -LiteralPath (Join-Path $bf '.claude/rules/framework.md') -PathType Leaf) 'the bridge was not written'
+        }
+    } finally { Remove-Item -Recurse -Force $bf -ErrorAction SilentlyContinue }
 }
 
 exit (Write-TestSummary 'UpdateDelivery4.Tests')

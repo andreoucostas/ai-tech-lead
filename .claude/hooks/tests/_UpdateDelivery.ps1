@@ -233,8 +233,10 @@ function New-B194UpdateTarget {
     New-Item -ItemType Directory -Force -Path (Join-Path $target '.claude') | Out-Null
     [IO.File]::WriteAllText((Join-Path $target '.claude/framework-version.json'), "{`"version`":`"0.78.2`"}`n", [Text.UTF8Encoding]::new($false))
     [IO.File]::WriteAllText((Join-Path $target '.claude/settings.json'), "{`n  `"consumerEdit`": `"B194 SETTINGS SENTINEL`"`n}`n", [Text.UTF8Encoding]::new($false))
-    # Already on the B-272 layout (CLAUDE.md imports AGENTS.md), so update must leave it untouched.
-    [IO.File]::WriteAllText((Join-Path $target 'CLAUDE.md'), "@AGENTS.md`nB194 PROTECTED UPDATE SENTINEL`n", [Text.UTF8Encoding]::new($false))
+    # A CLAUDE.md of the team's own lines (B-572: an update drops only the framework's import lines from one, so a file of the team's own is left untouched).
+    [IO.File]::WriteAllText((Join-Path $target 'CLAUDE.md'), "# Team notes`nB194 PROTECTED UPDATE SENTINEL`n", [Text.UTF8Encoding]::new($false))
+    # A hand-written AGENTS.md keeps the layout move away (B-272), so CLAUDE.md is the team's file this update must leave untouched.
+    [IO.File]::WriteAllText((Join-Path $target 'AGENTS.md'), "# Agents`nB194 AGENTS SENTINEL`n", [Text.UTF8Encoding]::new($false))
     return $target
 }
 
@@ -409,3 +411,56 @@ function Write-B429Files {
     }
 }
 
+
+# S3 (B-572): from 1.0.0 no release ships CLAUDE.md. A test that needs the stub older releases shipped reads it from the last release
+# that did, not from dist/.
+function Get-ReleasedStubBytes {
+    param([string]$Stack = 'dotnet', [string]$Tag = 'v0.99.2')
+    return , (Get-GitBlobBytes -Spec "${Tag}:dist/$Stack/CLAUDE.md")
+}
+# A consumer installed by a RELEASE'S OWN installer, read from its tag (git archive, then that tag's scripts/install.ps1 run against a fresh
+# repository) and committed: what a team has before it takes the update. -NoGit leaves the target outside a repository.
+function New-ReleasedInstall {
+    param([Parameter(Mandatory)][string]$Tag, [string]$Stack = 'dotnet', [switch]$NoGit)
+    $work = Join-Path ([IO.Path]::GetTempPath()) ('relinst-' + [guid]::NewGuid().ToString('N').Substring(0, 10))
+    $stage = Join-Path $work 'rel'
+    $target = Join-Path $work 't'
+    New-Item -ItemType Directory -Force -Path $stage, $target | Out-Null
+    $archive = Join-Path $work 'rel.tar'
+    & git -C $repoRoot archive --format=tar "--output=$archive" $Tag "dist/$Stack" 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "calibration: could not archive $Tag dist/$Stack" }
+    # The Windows tar, as other tests use: a GNU tar earlier on PATH reads 'C:' as a remote host.
+    $tarExe = Join-Path $env:SystemRoot 'System32/tar.exe'
+    if (-not (Test-Path -LiteralPath $tarExe)) { $tarExe = 'tar' }
+    & $tarExe -xf $archive -C $stage 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "calibration: could not extract the $Tag archive" }
+    if (-not $NoGit) {
+        & git -C $target init -q 2>&1 | Out-Null
+        & git -C $target config user.email 'fixture@example.test'
+        & git -C $target config user.name 'Fixture'
+        & git -C $target config core.autocrlf false
+    }
+    $out = & (Get-PsExe) -NoProfile -File (Join-Path $stage "dist/$Stack/scripts/install.ps1") -Target $target 2>&1 | Out-String
+    if ($LASTEXITCODE -ne 0) { throw "calibration: the $Tag installer exited ${LASTEXITCODE}: $out" }
+    if (-not $NoGit) {
+        & git -C $target add -A 2>&1 | Out-Null
+        & git -C $target commit -qm "install $Tag" 2>&1 | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'calibration: could not commit the released install' }
+    }
+    return [pscustomobject]@{ Work = $work; Target = $target; Stage = $stage; Tag = $Tag; Stack = $Stack }
+}
+# What a team that finished set-up has: the marker the health check skips its layout check for is gone.
+function Clear-SetupMarker {
+    param([Parameter(Mandatory)][string]$Target)
+    $agents = Join-Path $Target 'AGENTS.md'
+    [IO.File]::WriteAllText($agents, ([IO.File]::ReadAllText($agents)).Replace('BOOTSTRAP_PENDING', 'BOOTSTRAP_DONE'), [Text.UTF8Encoding]::new($false))
+}
+# The doctor and the template check, run in the target as a team runs them.
+function Invoke-TargetHealth {
+    param([Parameter(Mandatory)][string]$Target)
+    $doctor = & (Get-PsExe) -NoProfile -File (Join-Path $Target 'scripts/framework-doctor.ps1') 2>&1 | Out-String
+    $doctorExit = $LASTEXITCODE
+    Push-Location $Target
+    try { $checks = & (Get-PsExe) -NoProfile -File (Join-Path $Target 'scripts/template-checks.ps1') 2>&1 | Out-String; $checksExit = $LASTEXITCODE } finally { Pop-Location }
+    return [pscustomobject]@{ DoctorExit = $doctorExit; Doctor = $doctor; ChecksExit = $checksExit; Checks = $checks }
+}
