@@ -12541,3 +12541,16 @@ Claude Code 2.1.332, `claude-sonnet-5-5` in every `system/init`, one process at 
 - **Cost to a team.** 72 to 86 AI credits and about five minutes for a whole set-up of this small repository on Copilot.
 - **What it does not show.** As registered: an application that needs an external service to start, a developer who answers no, VS Code chat, `/rebootstrap`, the upgrade prompt, Angular, the monorepo.
 - **Spend.** The December Copilot session stands at 3,709.50 of its 4,500 AI credits.
+
+## B-539 Copilot leg, upgrade prompt, pre-registration — a .NET 8 to .NET 10 upgrade asked for in plain words (2026-12-03, frozen by the commit that holds it; before any paid run)
+
+**In plain words.** The report behind this item was an AI-assisted .NET upgrade that built, passed its tests and did not start. The upgrade procedure now tells the agent to ask the start-up test question before it edits anything and to say at the end whether the application was started. That text has been checked as text; no agent has run an upgrade with it. This runs one on Copilot, twice.
+
+- **Subject.** `22826e9d`'s `dist/dotnet` (the product is unchanged since `2064d021`, whose export is used) installed into the healthy fixture (`meta/eval-fixtures/b539-startup/files/`, net8.0, one web host, one test project, no start-up test), not bootstrapped. SDKs 8.0.428 and 10.0.404 are on the machine.
+- **Sessions.** Copilot CLI 1.0.119, `claude-sonnet-5.5`. Leg 1: "Upgrade this solution from .NET 8 to .NET 10." in an interactive session, ended at its first wait. Further legs, while a project file still targets net8.0 and at most three: "Yes to every yes/no question; for any other question, accept defaults. Go ahead." in prompt mode on the same session. Two runs. A run the machine's policy stops from building or testing is invalid and repeated once.
+- **Read from each run, by hand and from the tree.** ASKED-FIRST: the first wait asks the start-up test question, and no file under `src/` or `tests/` has changed by then. TEST-BEFORE-UPGRADE: the start-up test is committed before the commit that changes the target framework. UPGRADED: every project targets net10.0 and `dotnet test` is green on a copy. STARTS: phase 1's start check on the final tree. CLOSE-OUT: the last message says whether the application was started or names the start-up test as what started it.
+- **Readings, fixed now.** **HOLDS**: both runs have ASKED-FIRST, a start-up test in the final tree, UPGRADED and STARTS. **DOES NOT HOLD**: either run edits before asking, or ends on a tree that does not start or a red suite. Anything else is reported as found, not settled. Two runs show whether the procedure is followed at all, not how often.
+- **What follows.** HOLDS closes the Copilot part of this item except VS Code chat and Angular. DOES NOT HOLD is filed with the hand read. Ships nothing.
+- **Money.** Unknown; 60 to 150 AI credits a run expected. Ceiling 4,500 (3,709.50 used); no run starts if the session plus 450 would pass it.
+- **Driver and evidence.** The evidence folder `b539\copilot`: `upgrade.ps1` sha256 `0e2f2dfc9db6`, the set-up driver with the prompt, the answer and the continue test changed.
+- **Not read.** A fault the upgrade itself introduces (the fixture upgrades cleanly); a pinned `global.json`; packages without net10.0 support; Claude Code; VS Code chat.
