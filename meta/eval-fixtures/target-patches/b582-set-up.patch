@@ -1,0 +1,33 @@
+diff --git a/AGENTS.md b/AGENTS.md
+index 98c1606..80f2d8c 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -38,11 +38,23 @@ Evidence-backed dependency/data-flow diagram, when applicable.
+ 
+ ## Conventions
+ 
+-<!-- BOOTSTRAP_PENDING: run /bootstrap to replace this entire section with conventions observed in the actual codebase. -->
+-_Until `/bootstrap`, use applicable `docs/defaults.md` blocks only; the profile proves nothing._
+-<!-- Each convention: one line, the rule and its reason. -->
+-
+-_Not yet populated. Until you run `/bootstrap`, the greenfield defaults in [docs/defaults.md](./docs/defaults.md) apply. After bootstrap, this section becomes the authoritative source._
++Observed from a one-file codebase; treat as a thin baseline, not a team-ratified style.
++
++- **Architecture**: static, side-effect-free helpers in one namespace (`EvalFixture`), file-scoped namespace — `src/Calculator.cs`.
++- **Naming**: PascalCase types/methods, camelCase parameters; expression-bodied members for one-liners — `src/Calculator.cs`.
++- **Range semantics**: bounds are inclusive on both ends — `src/Calculator.cs`.
++- **Testing**: no test project. The only harness is `tests/Test-Calculator.ps1`, a committed PowerShell script.
++
++### Verification Commands
++
++| Category | Command | Evidence | Execution policy |
++|----------|---------|----------|------------------|
++| build | `dotnet build EvalFixture.csproj` | `EvalFixture.csproj` | safe to run |
++| test | `pwsh -NoProfile -File tests/Test-Calculator.ps1` | `tests/Test-Calculator.ps1` (committed script; no CI invokes it) | safe to run |
++| format | not available (no evidenced command) | — | — |
++| lint | not available (no evidenced command) | — | — |
++| migration/deploy | not available (no evidenced command) | — | manual/CI-only |
++| data-validation | not available (no evidenced command) | — | — |
+ 
+ ---
+ 

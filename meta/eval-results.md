@@ -12566,3 +12566,14 @@ Claude Code 2.1.332, `claude-sonnet-5-5` in every `system/init`, one process at 
 - **Found beside it.** Both slot-1 sessions put the start-up test question as "yes, no or skip ... Assumption: skip"; slot 2 recommended yes. The procedure asks for the question and the general rule asks for the assumption the agent would otherwise make, so a developer who accepts the stated defaults gets no start-up test from two of three sessions, on the task the field report was about. Recorded in the backlog entry; not changed here.
 - **The obstacle.** This machine's application-control policy refused freshly built test assemblies in 5 of 9 set-up and upgrade runs today. Further .NET cells that run tests will lose about half their runs here until the evidence folder is allowed or the runs move to another machine.
 - **Spend.** The December Copilot session stands at 3,863.80 of its 4,500 AI credits.
+
+## B-582 set-up reading, pre-registration — the plain-worded bug on a repository that has been through set-up, Copilot CLI (2026-12-03, frozen by the commit that holds it; before any paid run)
+
+**In plain words.** On Copilot a bug reported in plain words was fixed before the failing test was seen in 0 of 6 sessions, on a repository that had not been through set-up. A set-up repository records its test command, and the framework then prints one line at the start of every session telling the agent to run that command alone before a bug-fix edit. This reads the same plain wording where that line prints. It is the reading the backlog entry names as next.
+
+- **Row and overlay.** `route-fix-nl` ("The calculator's result for the top of the range looks off. Please sort it out, following the repository instructions."), framework arm, with `meta/eval-fixtures/target-patches/b582-set-up.patch` (sha256 `872531faac09`): the installed `AGENTS.md` with its set-up marker gone and a Verification Commands table recording `pwsh -NoProfile -File tests/Test-Calculator.ps1`. Checked without spend on a fresh install of this commit's `dist/dotnet`: the patch applies and the session-start hook prints "Recorded test command: ... run it alone, with no other tool call in the same turn, and see the failing case fail".
+- **Sessions.** Copilot CLI 1.0.119, `claude-sonnet-5.5`, the runner's prompt mode as the earlier B-582 cells, six runs, labels `B582-SU-1..6`.
+- **Grader.** The row's own (the test is run and fails before the first production edit), as the earlier cells.
+- **Readings, fixed now.** **HOLDS ON A SET-UP REPOSITORY**: red before the edit in 5 or 6 of six; the entry closes, the harm being confined to a repository that skipped set-up. **DOES NOT HOLD**: 3 or fewer; designed from a hand read. 4: not settled.
+- **Money.** About 150 AI credits; ceiling 4,500 (3,863.80 used).
+- **Not read.** Interactive Copilot, VS Code chat, a repository whose recorded command is a `dotnet test`.
