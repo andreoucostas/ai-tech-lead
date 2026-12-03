@@ -112,7 +112,7 @@ bundle.
 Then merge every reviewer's findings and your own into one Issues table. Rows on the same `file:line`
 become one row that names every reviewer who raised it and keeps the highest severity. Map each
 reviewer's own scale onto one: `critical` and `high` become `blocker`, `medium` becomes `should-fix`,
-`low` becomes `note`. Any `blocker` means REQUEST CHANGES. `debt-radar`'s entries are context, not
+`low` becomes `note`. Any `blocker` means REQUEST CHANGES. Read `SECURITY_FINDINGS.md` when it exists: an `Open` row rated critical or high whose affected area this change adds or edits is a `blocker` too, whether or not a reviewer raised it; name its ID. `debt-radar`'s entries are context, not
 findings on the diff: they go to Architecture Notes, never into the Issues table, and never count as
 blockers. A high `bloat-radar` finding the developer justifies with a documented second consumer or
 planned next change becomes a `note`.

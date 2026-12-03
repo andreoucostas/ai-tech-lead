@@ -33,7 +33,6 @@ Full pre-reset text: `git show 36babcaf:meta/BACKLOG.md`.
 | 17 | B-584 | Maintainer's word (in chat 2026-12-01): the installed changelog is about 355 KB, more than a third of all the Markdown an install puts in a team's repository; whether any agent, reviewer or search tool reads it is not measured; nothing designed; placed last pending the maintainer's ranking |
 | 18 | B-585 | Maintainer's word (in chat 2026-12-01), a lead for the monthly convergence review: the current Copilot command line loads a rules file from the Claude rules folder by itself, so one rules file location may serve both tools; VS Code not run; nothing designed; placed last pending the maintainer's ranking |
 | 19 | B-589 | Maintainer's observation (in chat 2026-12-01): in VS Code chat on a model that is not Claude's, the eight set-up workers ran on the chat's own model, where a cheaper one was expected; the worker-model rule names Claude models only; nothing designed; placed last pending the maintainer's ranking |
-| 21 | B-591 | Measured 2026-12-02 on Copilot (three runs, B-530's hand reads): one endpoint with no login check was rated medium and left unrecorded once, high and recorded twice, and the review approved once with the high finding open; a team gets a different answer on the same code; placed last pending the maintainer's ranking |
 
 ## Open entries
 
@@ -159,10 +158,3 @@ First: the VS Code cell, and whether each tool honours the file's front matter (
 **Priority:** P3 (the filing session's; the maintainer set none) · **Effort:** S to decide, S to change · **Invariants:** #1 #7 if it ships
 **Status:** Open; the maintainer's observation (in chat 2026-12-01: "i run /bootstrap with mai 2, i was expecting the 8 sub agents to run with mai 2 flash but they run with mai 2. maybe that's epxected not sure."). Read in the session log of that run (VS Code 1.148.0): eight `bootstrap-pass` workers, each on `mai-code-2`. It is as built: the worker definition says `model: inherit`, and the set-up command's worker-model rule speaks only of Claude models (on Opus or Haiku, pass Sonnet), so on any other model the workers take the chat's.
 Next, a decision before any text: whether the rule should ask for a cheaper model of the same family where the host offers one, or stay silent. The first team runs mainly Sonnet on Copilot, where the rule already applies; what a full set-up costs on other models is not measured.
-
-### B-591 · The security check rates the same missing login check medium in one run and high in two
-**Filed against:** v0.99.2 (2026-12-02)
-**Priority:** P2 (the filing session's; the maintainer set none) · **Effort:** S to read, M to change and measure · **Invariants:** #7
-**Status:** Open; found in B-530's hand reads (`meta/eval-results.md`, "B-530 results, hand reads"): the same refund endpoint with no authentication, Copilot CLI 1.0.118, `claude-sonnet-5.5`. Run 1 capped it at medium ("nothing moves money") and wrote no finding; runs 2 and 3 rated it high and recorded SF-1; run 2's review then approved with 0 blockers, run 3's asked for changes.
-Read 2026-12-03, in the dotnet stack: the security reviewer's definition gives each level two or three words (`critical`: "auth bypass / data loss / RCE risk"; `high`: "data exposure / weak crypto") and names no endpoint that changes state without a login; the gate's thresholds repeat "auth bypass" under critical; `review.md` names neither the gate nor the findings register, so nothing ties its verdict to an open high finding. Three runs on one host; Claude Code is not read.
-Candidate, to design and measure: one stated rule for that rating, and the review's verdict tied to an open high finding.

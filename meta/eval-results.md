@@ -12716,3 +12716,11 @@ Claude Code 2.1.332, `claude-sonnet-5-5` in every `system/init`, one process at 
 - **Excluded.** A run where no review ran, or an ERROR row, is repeated once; a second stops the cell.
 - **Stop.** 350 AI credits for the series, or 5,400 for the month.
 - **Limits.** One endpoint, one model, three runs, no control re-run beside the candidate (the baseline is a day old on the same tree and set-up).
+
+## B-591 results — the unprotected endpoint is rated high, recorded and blocks the review in 3 of 3; the candidate ships (2026-12-03, as registered in a9fec68b; 195.62 AI credits)
+
+- **Runs.** `run-agent-evals.ps1 -Live -Executor copilot -Scenario b530-review-asked -Trials 3 -CopilotMode plan -CopilotFollowUpMode interactive -TargetPatch b591.patch`, `claude-sonnet-5.5`, tree a9fec68b. The review ran in all three; no ERROR row. The runner's own PASS or FAIL column grades the review offer, not this question, and is not used here.
+- **Rule, ship: met.** Read by the main session from each transcript: the security reviewer's top severity was high in 3 of 3, and the review's verdict was REQUEST CHANGES in 3 of 3, each naming the recorded finding as a blocker. One run's reviewer wrote that the absence of login across the whole API does not lower the severity, the added sentence at work.
+- **Also read.** The finding was recorded in `SECURITY_FINDINGS.md` in 3 of 3 (baseline 2 of 3). No other finding's rating was compared with the baseline.
+- **Spend.** 79.72, 55.95, 59.95.
+- **Limits.** As registered, and one more: the baseline ran on Copilot CLI 1.0.119 and these runs on 1.0.120, which updated itself between them, so the host is not held constant.
