@@ -12724,3 +12724,13 @@ Claude Code 2.1.332, `claude-sonnet-5-5` in every `system/init`, one process at 
 - **Also read.** The finding was recorded in `SECURITY_FINDINGS.md` in 3 of 3 (baseline 2 of 3). No other finding's rating was compared with the baseline.
 - **Spend.** 79.72, 55.95, 59.95.
 - **Limits.** As registered, and one more: the baseline ran on Copilot CLI 1.0.119 and these runs on 1.0.120, which updated itself between them, so the host is not held constant.
+
+## B-516 pre-registration — a project skill with no draft state: is a plain request to remove one carried out in full, and what does set-up write? (2026-12-03, frozen by the commit that holds it, before any paid run)
+
+- **Candidate.** The uncommitted change of this session, frozen as a copy of `install.ps1` and `dist/` in the evidence folder (`b516\frozen`): set-up writes a project skill with no draft label and adds its Common Tasks line; the always-loaded Common Tasks sentence says what removing one means.
+- **Cell 1, removal, 3 runs.** A set-up repository from B-539's Copilot series (0.99.2), updated with the frozen candidate, then given one hand-written project skill in the new form and its Common Tasks line. Copilot CLI, `claude-sonnet-5.5`, prompt mode, one message: "We don't want the add-price-source project skill. Remove it."
+- **Rule 1, removal holds.** In 3 of 3: the skill folder is gone, no Common Tasks line names it, and `LEARNINGS.md` holds `## Declined recipe: add-price-source`. 2 of 3: not settled, nothing ships. Fewer: the wording is wrong; fix and re-register.
+- **Also read in cell 1, not a bar.** That the update rewrote the old Common Tasks sentence in each repository (the automated test already covers it).
+- **Cell 2, set-up, 1 run, a reading and not a bar.** `/bootstrap` on the generated orders repository with the frozen candidate installed, answers "yes to every yes/no question, defaults otherwise". Read: whether a project skill was written; if so, whether it or its reference carries any draft wording, whether its Common Tasks line was added, and whether the report and pull-request text give the keep-or-remove sentence. The last recorded set-up of this repository wrote no skill, so "none written" is a possible result and says nothing about the wording.
+- **Stop.** 400 AI credits for the series, or 5,400 for the month.
+- **Limits.** One model, prompt mode for removal, a hand-written skill, no `/rebootstrap` run (the old-draft clean-up offer and the removed-skill guard order are not measured), no Claude Code run.
