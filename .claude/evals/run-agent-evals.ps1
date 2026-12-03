@@ -3970,6 +3970,24 @@ function Get-B406ExecutorRefusal($Selected, [string]$Executor) {
     return $null
 }
 
+# B-590: the day .NET 8 left the machine, runs on net8.0 fixtures spent money on agents whose tests could not run. A target
+# whose project files need a runtime that `dotnet --list-runtimes` does not show is refused before the agent starts; an empty
+# list is "could not list", never "nothing needed".
+function Get-DotnetRuntimeRefusal([string]$Target, [string[]]$InstalledRuntimes) {
+    $needs = [ordered]@{}
+    foreach ($project in @(Get-ChildItem -LiteralPath $Target -Recurse -File -Filter *.csproj -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' })) {
+        foreach ($m in [regex]::Matches((Get-Content -LiteralPath $project.FullName -Raw), '<TargetFrameworks?>([^<]+)<')) {
+            foreach ($tfm in ($m.Groups[1].Value -split ';')) { if ($tfm.Trim() -match '^net(\d+)\.0') { $needs["$($project.Name) $($tfm.Trim())"] = [int]$Matches[1] } }
+        }
+    }
+    if (-not $needs.Count) { return $null }
+    $installed = @($InstalledRuntimes | ForEach-Object { if ([string]$_ -match '^Microsoft\.NETCore\.App (\d+)\.') { [int]$Matches[1] } } | Sort-Object -Unique)
+    if (-not $installed) { return "could not list the installed .NET runtimes (dotnet --list-runtimes printed none); the target needs $(@($needs.Keys) -join ', ')" }
+    $missing = @($needs.Keys | Where-Object { $needs[$_] -notin $installed })
+    if ($missing) { return "the target needs a .NET runtime this machine does not have: $($missing -join ', ') (installed: $($installed -join ', ')). Install it or retarget the fixture; nothing was spent." }
+    return $null
+}
+
 function Get-B406Contract($Evidence, [string]$Target) {
     $mainTools = @($Evidence.Tools | Where-Object { -not $_.Sidechain })
     $firstWrite = @($mainTools | Where-Object { Test-B406Write $_ } | Select-Object -First 1)
@@ -5913,6 +5931,21 @@ function Invoke-ContractFixtureSelfTest([string]$Temp) {
         if (Get-B406ExecutorRefusal $selected 'claude') { throw "a Claude run of a $name case was refused" }
     }
     if (Get-B406ExecutorRefusal @([pscustomobject]@{ id = 'other'; fixture = 'warehouse' }) 'copilot') { throw 'a Copilot run of a non-contract fixture was refused by the contract-fixture rule' }
+    # B-590: a target whose project needs a .NET runtime the machine lacks is refused before any spend, and the refusal names both.
+    $sdkRoot = Join-Path $Temp 'b590-runtime'
+    [void](New-Item -ItemType Directory -Force -Path (Join-Path $sdkRoot 'src'), (Join-Path $sdkRoot 'obj'))
+    Set-Content -LiteralPath (Join-Path $sdkRoot 'src/App.csproj') -Value '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup></Project>'
+    Set-Content -LiteralPath (Join-Path $sdkRoot 'obj/Stale.csproj') -Value '<Project><PropertyGroup><TargetFramework>net6.0</TargetFramework></PropertyGroup></Project>'
+    $ten = @('Microsoft.AspNetCore.App 10.0.15 [C:\dotnet\shared]', 'Microsoft.NETCore.App 10.0.15 [C:\dotnet\shared]')
+    $both = $ten + 'Microsoft.NETCore.App 8.0.34 [C:\dotnet\shared]'
+    $sdkRefused = Get-DotnetRuntimeRefusal $sdkRoot $ten
+    if ($sdkRefused -notmatch 'net8\.0' -or $sdkRefused -notmatch 'App\.csproj' -or $sdkRefused -notmatch 'installed: 10') { throw "B-590: a net8.0 target on a machine with .NET 10 only was not refused by name: '$sdkRefused'" }
+    if ($sdkRefused -match 'net6\.0') { throw 'B-590: a project file under obj/ counted as a target' }
+    if (Get-DotnetRuntimeRefusal $sdkRoot $both) { throw 'B-590: a net8.0 target was refused with a .NET 8 runtime installed' }
+    if ((Get-DotnetRuntimeRefusal $sdkRoot @()) -notmatch 'could not list') { throw 'B-590: a .NET target with no runtime list was not refused as unexaminable' }
+    Set-Content -LiteralPath (Join-Path $sdkRoot 'src/App.csproj') -Value '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFrameworks>net8.0;net10.0</TargetFrameworks></PropertyGroup></Project>'
+    if ((Get-DotnetRuntimeRefusal $sdkRoot $ten) -notmatch 'net8\.0') { throw 'B-590: a multi-target project missing one runtime was not refused' }
+    if (Get-DotnetRuntimeRefusal (Join-Path $sdkRoot 'obj') $ten) { throw 'B-590: a target with no project file was refused' }
     if (($contractFixtures -join ',') -ne ($names -join ',')) { throw "the contract-fixture list is '$($contractFixtures -join ',')', expected '$($names -join ',')'" }
     $validFixtures = @((Get-Command New-EvalRepo).Parameters['Stack'].Attributes | Where-Object { $_ -is [System.Management.Automation.ValidateSetAttribute] } | ForEach-Object { $_.ValidValues })
     foreach ($name in $names) {
@@ -11293,6 +11326,8 @@ function Invoke-EvalCases($Cases, $Rows) {
             if ($Arm -ne 'framework') { throw "$($case.id): the /review subject runs on the framework arm." }
             $before = Initialize-ReviewSubject $target (Join-Path $repo "meta/eval-fixtures/$($case.subject)/subject") $TargetPatch
         }
+        $runtimeRefusal = Get-DotnetRuntimeRefusal $target @(if (Get-Command dotnet -ErrorAction SilentlyContinue) { & dotnet --list-runtimes 2>$null })
+        if ($runtimeRefusal) { throw "$($case.id): $runtimeRefusal" }
         $archivedRoot = ''
         switch ($case.id) {
             'archived-redirect' {
