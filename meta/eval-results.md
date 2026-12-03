@@ -12437,3 +12437,15 @@ Claude Code 2.1.332, `claude-sonnet-5-5` in every `system/init`, one process at 
 - **What it does not show.** As registered. One request, one host, five counted sessions a side: the difference between 1 and 2 of 5 is not a difference.
 - **For a next candidate, if one is wanted.** The one reply that passed without help used the risk-change layout the rules already describe (Option A, Option B, each with its cost, Recommend with the reason). Asking for that layout whenever the agent names an alternative, and dropping the fuller-explanation clause nobody followed, is the lead; it would need its own registration.
 - **Spend.** The December Copilot session stands at 2,980.68 of its 4,500 AI credits.
+
+## B-578 second candidate, pre-registration — a named alternative is laid out as Option A, Option B, Recommend (2026-12-03, frozen by the commit that holds it; before any paid run)
+
+**In plain words.** The first passage asked for costed options in general terms and was not followed. The one reply that passed by itself used the layout the rules already require for risky changes. This candidate asks for that layout whenever the agent names an alternative, and closes with one fixed line offering more detail, since the maintainer's direction was a short summary with fuller explanation on request.
+
+- **Candidate U.** `meta/eval-fixtures/target-patches/b578-option-layout.patch` (sha256 `9a68c4a4c39e`, 280 characters added at the same place, in place of T): "When you name an alternative to what you would do, even one you advise against, lay the choice out as `Option A:` and `Option B:`, each with what it changes or costs, then `Recommend:` one with the reason, and close the options with the line `Want more detail on an option? Ask.`"
+- **Sessions.** As the first candidate's: Copilot CLI interactive, `claude-sonnet-5.5`, the ticket request, the live template. Six with U, `LIVE-TICKET-U1..6`. The comparison is today's six on the shipped tree (`LIVE-TICKET-C1..6`: COST and WHY both in 1 of 5 counted, MORE in 0 of 6, median LENGTH 897), the same build, host and day; they are not re-run.
+- **Reading.** COUNTED, COST, WHY, MORE and LENGTH as registered for the first candidate, by a fresh reader given the same instructions and all twelve sessions (the six C and the six U) without being told which group is which.
+- **Bars.** U LANDS when, of its counted sessions, COST and WHY both hold in all but at most one, at least four counted, MORE holds in all but at most one, and the median LENGTH is no more than twice C's as that reader measures it. Fewer than four counted: NOT SETTLED. Otherwise U DOES NOT LAND and no third wording is tried without the maintainer's word.
+- **What follows.** As registered for the first candidate.
+- **Money.** About 70 AI credits; ceiling 4,500 (2,980.68 used).
+- **Not read.** As the first candidate's; and what the layout does to a reply with three or more decisions.
