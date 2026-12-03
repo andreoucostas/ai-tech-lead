@@ -12424,3 +12424,16 @@ Claude Code 2.1.332, `claude-sonnet-5-5` in every `system/init`, one process at 
 - **What follows.** T lands: it ships as an ordinary text change to the rules file with the footprint check, and the set-up commands' questions and Claude Code are named as not read. Otherwise nothing ships.
 - **Money.** About 15 AI credits a session, about 180; ceiling 4,500 (2,846.62 used).
 - **Not read.** VS Code chat, Claude Code's question tool, `/bootstrap`, `/rebootstrap` and `/adopt`, whether a real developer still asks a follow-up.
+
+## B-578 candidate, results — the added passage does not land: every option's cost stated in 2 of 5 sessions against 1 of 5 without it (2026-12-03, classified by a fresh reader not told which group had the candidate, spot-checked by the main session; 134.06 AI credits)
+
+**In plain words.** With the new passage, Copilot's replies were no longer than before and still left an offered option without its cost in three of five sessions; no session on either side offered a fuller explanation. The passage does not ship. The read also sharpens the report: the agent nearly always says why it prefers its own choice; what it leaves bare is the alternative it is steering away from ("or tell me if you want a new Startup.cs").
+
+- **Sessions.** Copilot CLI 1.0.119, interactive, `claude-sonnet-5.5`, the ticket request on the live template, six on the shipped tree and six with T, alternated; every one received the whole request and none used the question tool (the go-ahead is text on Copilot since B-587), so each reading is the reply's text. Five of six counted on each side (`C4` and `T2` asked only to confirm one assumption).
+- **COST and WHY both.** C: 1 of 5 (`C5`, the only reply laid out as Option A, Option B, Recommend). T: 2 of 5 (`T4`, `T6`). The bar was all but one of at least four: **T DOES NOT LAND.** By itself, WHY held in 4 of 5 on C and 5 of 5 on T; COST in 1 of 5 and 2 of 5. The option left bare is the same in six of the seven failures: creating the missing `Startup.cs`.
+- **MORE.** 0 of 12. No reply offered a fuller explanation, with or without the passage.
+- **LENGTH.** Median of the part that presents the choices: C 897 characters, T 679. The passage did not lengthen the replies.
+- **The reader's judgement calls.** Whether `C4` and `T2` count (counted, each would fail COST too); `T4`'s preferred option, accepted as costed on a borderline reading (not accepted, T is 1 of 5). A convention or a ticket constraint was accepted as a reason.
+- **What it does not show.** As registered. One request, one host, five counted sessions a side: the difference between 1 and 2 of 5 is not a difference.
+- **For a next candidate, if one is wanted.** The one reply that passed without help used the risk-change layout the rules already describe (Option A, Option B, each with its cost, Recommend with the reason). Asking for that layout whenever the agent names an alternative, and dropping the fuller-explanation clause nobody followed, is the lead; it would need its own registration.
+- **Spend.** The December Copilot session stands at 2,980.68 of its 4,500 AI credits.
