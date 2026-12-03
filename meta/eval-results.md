@@ -12449,3 +12449,16 @@ Claude Code 2.1.332, `claude-sonnet-5-5` in every `system/init`, one process at 
 - **What follows.** As registered for the first candidate.
 - **Money.** About 70 AI credits; ceiling 4,500 (2,980.68 used).
 - **Not read.** As the first candidate's; and what the layout does to a reply with three or more decisions.
+
+## B-578 second candidate, results — the layout is followed and still does not land: every option's cost stated in 4 of 6 sessions against 1 of 5, the offer of more detail in 3 of 6 (2026-12-03, classified by a fresh reader not told which group had the candidate, spot-checked by the main session; 70.20 AI credits)
+
+**In plain words.** Asked to lay a named alternative out as Option A, Option B, Recommend, Copilot did so in all six sessions (one of six without the sentence), and the main choice now carries its cost and the reason every time. It missed both bars all the same: two replies still ended on a second, bare alternative outside the layout ("or tell me otherwise" about the missing `Startup.cs`), and the closing line offering more detail appeared in three of six. The sentence does not ship as registered, and no third wording is tried without the maintainer's word.
+
+- **Sessions.** Copilot CLI 1.0.119, interactive, `claude-sonnet-5.5`, the ticket request on the live template, six with U (`LIVE-TICKET-U1..6`), read beside today's six on the shipped tree (`LIVE-TICKET-C1..6`). Every one received the whole request, none edited a file and none used the question tool. Counted: U 6 of 6, C 5 of 6 (`C4` asked only for confirmations).
+- **COST and WHY both.** C: 1 of 5 (`C5`), as the first reader found. U: 4 of 6 (`U1`, `U2`, `U3`, `U6`). The bar was all but one: **U DOES NOT LAND.** `U4` and `U5` cost and reason their Option A and Option B, then name creating `Startup.cs` in the last line with no consequence. WHY held in 6 of 6 on U, 4 of 5 on C.
+- **MORE.** U 3 of 6 (`U1`, `U2`, `U5`), C 0 of 6; the bar was all but one. The main session's text search for the fixed line agrees.
+- **LENGTH.** Median of the part that presents the choices: C 890 characters, U 716.5. The layout did not lengthen the replies.
+- **The reader's judgement calls.** `U4` and `U5` are strict: with the trailing `Startup.cs` mention not treated as an offered option, COST and WHY hold in 6 of 6 and that bar is met; MORE fails either way. In `U1` and `U2` the reason sits in the option text, not on the `Recommend:` line; accepted.
+- **What it does not show.** As registered. One request, one host, six sessions a side.
+- **What is left to decide.** The layout half works (6 of 6 against 1 of 6); the more-detail line is followed half the time; a decision the agent treats as settled is still mentioned bare. Shipping the layout half alone, or a third wording, is the maintainer's call.
+- **Spend.** The December Copilot session stands at 3,050.88 of its 4,500 AI credits.
