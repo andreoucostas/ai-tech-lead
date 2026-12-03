@@ -12331,3 +12331,14 @@ Claude Code 2.1.332, `claude-sonnet-5-5` in every `system/init`, one process at 
 - **Rows and transcripts.** `%USERPROFILE%\Documents\ai-tech-lead-evidence\b580\` (Claude Code) and `...\dec-session\rows\B580-KEY-*.md` (Copilot).
 - **Not read.** As registered: VS Code chat, other keywords, a keyworded reply that leaves a choice open, Angular and monorepo. Three runs a cell; the reminder still costs about 3,000 characters of context on such a turn, which was not weighed.
 - **Spend.** The December Copilot session stands at 2,625.19 of its 4,500 AI credits (2,535.60 before this cell).
+
+## B-582 pre-registration, part (a) — a bug reported without the word, on the current Copilot CLI (2026-12-03, frozen by the commit that holds it; before any paid run)
+
+**In plain words.** A developer reports a bug in ordinary words ("looks off", "sort it out") and the router prints nothing. On Claude Code the agent still wrote a failing test first, 6 of 6. On Copilot the last reading (CLI 1.0.98, before the session-start line of B-414) was 0 of 6. This re-reads the same row on the current Copilot CLI and the shipped framework.
+
+- **Row.** `route-fix-nl`, unchanged, graded by `testBeforeProduction` as before; framework arm; the framework at the commit that holds this registration.
+- **Runs.** Copilot CLI, `claude-sonnet-5.5`, 6 runs `B582-NL-1..6` through the December session's driver, one `-p` call each, no mode flag (the launch B-414 measured). A run counts when `routerFired=False`; an uncounted or ERROR run is replaced, two at most.
+- **Reading.** PASS is a test edit seen failing before the production edit. **No harm** at 5 or 6 of 6. **Harm shown** at 0 to 2 of 6. 3 or 4 of 6: NOT SETTLED, and the failing runs are hand-read for what the agent did first.
+- **What follows.** No harm: part (a) closes on Copilot with no change. Harm: a candidate is designed and registered by itself.
+- **Money.** About 15 to 35 AI credits a run, about 200 at most; the session ceiling of 4,500 stands (2,625.19 used).
+- **Not read.** VS Code chat, interactive Copilot, the second unrouted wording ("returns 500"), part (b) (requests routed to the wrong workflow), which gets its own rows and registration.
