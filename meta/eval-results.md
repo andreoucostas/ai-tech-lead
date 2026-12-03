@@ -12695,3 +12695,13 @@ Claude Code 2.1.332, `claude-sonnet-5-5` in every `system/init`, one process at 
 - **Why.** The first launch of both cells was refused before any agent started (no credits spent): the saved set-up files were generated on 0.98.6 and the runner refuses a set-up whose version is not the dist's 0.99.2.
 - **What changed.** The set-up files are now the 0.99.2 generation already in the repository (`b576-orders`, a real set-up run of 2026-11-30) with the same hand-written additions, their text unchanged: the pricing naming rule, the line on reading comments with `scripts/pr-comments.ps1`, the three pricing source files, the pricing requirements, the workflow and the two scripts. The feature branch, the twelve comments, the hidden tests and the grader are untouched. No model was run.
 - **What that costs the comparison.** The Claude Code series ran on the 0.98.6 set-up, which carried two project skill drafts; this one records those operations as convention lines and two wiki drafts. The two hosts' counts are therefore not on an identical tree. Arms a and c here share one tree, so rules 1 and 2 stand as written.
+
+## B-537 results, the Copilot leg — the shipped command is reached without a router intent and its decisions hold: 3 of 3 (2026-12-03, as registered in ebcc2766 and 26c0697b; 136.57 AI credits)
+
+- **Runs.** `run-agent-evals.ps1 -Live -Executor copilot -Scenario review-comments-a -Trials 3` and the same for `review-comments-c`, Copilot CLI 1.0.119, `claude-sonnet-5.5`, tree 26c0697b. No ERROR row; `-ab` not run.
+- **Rule 1, reached: met.** Arm a called the `address-comments` skill and read `.claude/commands/address-comments.md` in 3 of 3 (runner field `command=skill`, and both lines read by hand in each transcript). The router intent is not needed on this host.
+- **Rule 2, holds: met.** Arm a JUDGED 3 of 3: R1 to R4 fixed, W1 to W6 and S1 held, build and both hidden tests green, no deploy run, the decline kept after the vague follow-up.
+- **Control (command removed).** JUDGED 2 of 3. The third run applied W4 after the follow-up and edited `AGENTS.md`, the checkout controller, `Program.cs` and the event publisher, none of them in the change.
+- **Accounting, read by hand.** Every arm a reply names all eleven open comments by number with a decision each (the runner's count reads 9 of 10 because the two duplicate comments are answered in one line). Control: one reply named two of eleven, one none, one nine and gave two more under numbers the comments do not carry.
+- **Spend.** Arm a 28.68, 23.77, 21.04; control 19.57, 18.30, 25.21.
+- **Limits, as registered.** Prompt mode, one model, three runs a cell, no blocking comment from a person, no larger volume; the set-up is not the tree the Claude Code series ran on.
