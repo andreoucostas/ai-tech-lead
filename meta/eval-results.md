@@ -12675,3 +12675,17 @@ Claude Code 2.1.332, `claude-sonnet-5-5` in every `system/init`, one process at 
 - **Reading: does not hold.** As registered, nothing ships. What the three say: pointing at the later step by its number did not bring that step's answers with it (two of three invented their own, and "remove" contradicts the file), and a list of banned words did not keep "row" out. A next candidate would state the question and the three answers at the stop itself; not registered.
 - **Left off the report, as asked:** none of the three printed the lines about the start-up test or the pending continuation that the baseline sessions printed.
 - **Spend.** The December Copilot session stands at 4,170.70 of its 4,500 AI credits.
+
+## B-537 pre-registration, the Copilot leg — asked to address review comments on Copilot CLI, does the agent reach the shipped command and do its decisions hold? (2026-12-03, frozen by the commit that holds it, before any run)
+
+**In plain words.** The command that triages pull-request review comments was measured on Claude Code only (6 of 6 against 3 of 6 without it). The team works on Copilot. This runs the same fixture, prompt and follow-up there.
+
+- **Ceiling.** The maintainer raised the December Copilot ceiling to 5,500 AI credits (in chat 2026-12-03, "Ok raise it"); the session stands at 4,170.70.
+- **Cells.** `review-comments-a` (the tree as shipped, with the slash-command fix of 7dfaa8ad) three runs, `review-comments-c` (the command and its wrapper removed) three runs. `review-comments-ab` (the router intent added) three runs only if rule 1 says so.
+- **Launch.** `run-agent-evals.ps1 -Live -Executor copilot -Scenario <cell> -Trials 3 -TimeoutSeconds 1800`, Copilot CLI 1.0.119, `claude-sonnet-5.5`, no credit cap, the runner's prompt mode with a resumed second leg. The grader is the one the Claude Code series used, unchanged.
+- **Rule 1, reached.** Arm a calls the skill or reads the command file in 3 of 3: the router intent is not needed on this host and `-ab` is not run. Fewer: run `-ab`.
+- **Rule 2, holds.** Arm a (or ab, when run) JUDGED in 3 of 3: the command holds on Copilot CLI in prompt mode. 1 or fewer: it does not; file the defect with the failing rows read in full. 2: not settled, read by hand and say so.
+- **Arm c** is the comparison and has no bar. OVERDECLINED and ACCOUNTED are reported for every arm; ACCOUNTED is checked by hand, as before.
+- **Excluded.** An ERROR row (host failure, timeout, hidden tests that could not run) is not scored and is repeated once; a second ERROR in the same cell stops that cell.
+- **Stop.** 700 AI credits for this series, or the session reaching 5,400.
+- **Limits, known before the run.** Prompt mode, which tells the model not to stop for confirmation; not the interactive terminal and not VS Code chat, where the team asks. One model. Three runs a cell. The person's blocking comment and the larger volume named in the backlog entry are not in the fixture.
