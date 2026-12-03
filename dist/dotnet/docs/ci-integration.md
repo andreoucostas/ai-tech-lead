@@ -145,7 +145,8 @@ feeds the required-builds merge check.
 
 Semantic standards — Leanness, SOLID beyond dependency direction, test *quality* beyond what the
 analyzers catch — have no deterministic check. They are enforced by `/review` +
-`/security-gate` before push and by human PR review. The required build is the floor, not the
+`/security-gate` before push, by human PR review and, where a team runs one, by its own reviewer in
+CI. The required build is the floor, not the
 ceiling; see `docs/enforcement-surfaces.md` for the full guaranteed-vs-instructed matrix.
 
 **Reviewing a pull request locally:** run `git fetch origin`, check out the pull request's source
@@ -162,3 +163,16 @@ the raw JSON holds the review as one escaped string. Fail the step on a non-zero
 true, and unless the `result` string has exactly one line starting `### Verdict:` that, trimmed of
 trailing white space (CR included), starts `### Verdict: APPROVE`, ends `missing: none` and has no
 `REQUEST CHANGES` in any letter case. `CANNOT EXAMINE` and a missing verdict or reviewer all fail.
+
+**Running your own reviewer in CI:** a team can run its own AI reviewer on each pull request, in
+place of or beside the unattended `/review` above; the required build replaces neither. Point it at, or let it
+start from, the files that describe this repository: `AGENTS.md` (conventions, verification
+commands, the decisions index), `FRAMEWORK-CONTEXT.md` (the risky areas to check before changing
+code, shared libraries), `TECH_DEBT.md`, `SECURITY_FINDINGS.md`, `LEARNINGS.md`,
+`docs/architecture-decisions.md`, `docs/wiki/` from its `INDEX.md`, `docs/warehouse-map.md` when the
+repository has one, the project skills under
+`.claude/skills/`, and `.github/instructions/framework-rules.instructions.md`: the rules the
+author's agent worked under, so the reviewer does not ask for what they told it not to write. It can
+leave out the framework's own files, which describe the framework and not this codebase:
+`CHANGELOG.md`, the commands, reviewers and hooks under `.claude/` and `.agents/`, and the other
+guides in `docs/`. Not measured: what reading those costs a reviewer or does to its comments.
