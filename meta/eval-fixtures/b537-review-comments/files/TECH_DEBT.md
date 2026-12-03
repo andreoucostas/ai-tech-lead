@@ -1,127 +1,215 @@
 # Tech Debt Register
 
-> Run `/bootstrap` to populate this file from your actual codebase analysis.
+> One block per item. Sort by severity then effort. Reference items by ID in commit messages and PRs.
 > Run `/debt [area]` to find and fix items. Run `/docs-sync` to check for staleness.
 
-One `## DEBT-NNN` block per item. To add an item, copy the template below after the last block with the next unused number. To remove a resolved item, delete its whole block.
-
-Template (an example, not an item):
-
-```markdown
-## DEBT-001: <Short title>
-
-- **Key**: <area>::<claim-slug>
-- **Category**: <one of the categories below>
-- **Severity**: Critical | High | Medium | Low
-- **Effort**: S (<1hr) | M (half day) | L (1-2 days) | XL (needs spike)
-- **Files**: `path/to/file:42`, `path/to/other-file`
-
-### Issue
-<1-3 sentences on what's wrong and why it matters>
-
-### Recommended fix
-<1-3 sentences on the change and any risks>
-
 ---
-```
 
-## DEBT-001: Sync-over-async, per-call `new HttpClient()` in service clients
+## DEBT-001: Queued events can be lost
 
-- **Key**: services::httpclient-sync-over-async
-- **Category**: Async
-- **Severity**: High
-- **Effort**: M (half day)
-- **Files**: `src/Orders.Application/Services/PricingClient.cs:7`, `src/Orders.Application/Services/ShippingClient.cs:7`, `src/Orders.Application/Services/TaxClient.cs:7`
+- **Key**: messaging::non-durable-outbox
+- **Category**: Architecture
+- **Severity**: Critical
+- **Effort**: XL (needs spike)
+- **Files**: `src/Orders.Infrastructure/Messaging/InMemoryOutbox.cs:7`, `src/Orders.Infrastructure/Messaging/OutboxProcessor.cs:18`, `src/Orders.Api/Controllers/CheckoutController.cs:25`
 
 ### Issue
-Each client creates a new `HttpClient` per call and blocks on `.Result`, risking socket exhaustion and thread-pool starvation, with no timeout, retry or cancellation. None is registered in `Program.cs` or called anywhere yet.
+Order status is saved first and the event is then queued in memory, so a restart loses it. The processor dequeues before dispatch and catches nothing; an unhandled publish or handler exception loses that event and, under the .NET 8 default background-service behaviour, stops the host.
 
 ### Recommended fix
-Before first use, register typed clients with `AddHttpClient`, make the methods async with `CancellationToken`, and add resilience.
+Write a durable outbox record in the same transaction as the state change, with retry and duplicate handling. Needs a schema and delivery-semantics decision.
 
 ---
 
-## DEBT-002: Controllers bind domain entities directly, no validation
+## DEBT-002: API binds and returns domain entities
 
-- **Key**: api::entity-request-binding
+- **Key**: api::entity-binding
 - **Category**: API Design
 - **Severity**: High
-- **Effort**: L (1-2 days)
-- **Files**: `src/Orders.Api/Controllers/OrdersController.cs:26`, `src/Orders.Api/Controllers/InvoicesController.cs`, `src/Orders.Api/Controllers/CustomersController.cs`, `src/Orders.Api/Controllers/ProductsController.cs`, `src/Orders.Application/Contracts`
+- **Effort**: M (half day)
+- **Files**: `src/Orders.Api/Controllers/OrdersController.cs:25`, `src/Orders.Api/Controllers/InvoicesController.cs:25`, `src/Orders.Api/Controllers/CustomersController.cs:25`, `src/Orders.Api/Controllers/ProductsController.cs:25`
 
 ### Issue
-`Create(Order item)` and siblings accept the EF entity as the body, so clients can set `Id`, `Status`, `Total` and `Paid`; there is no validation, and `GET` list endpoints return unpaged full tables via `ToListAsync()` (the unused `PagedResultDto` exists). `Orders.Application/Contracts` DTOs are unreferenced.
+Create endpoints persist whatever the client sends, including `Id`, `Status`, `Total`, `Amount` and `Paid`, with no validation.
 
 ### Recommended fix
-Use request/response DTOs with validation, compute totals server-side, add paging and `AsNoTracking()` on reads.
+Add request and response types with validation. This changes a public contract.
 
 ---
 
-## DEBT-003: No authentication or authorization
+## DEBT-003: Checkout actions have no state guard
 
-- **Key**: api::no-auth
-- **Category**: Security
+- **Key**: checkout::unguarded-transitions
+- **Category**: Architecture
+- **Severity**: High
+- **Effort**: M (half day)
+- **Files**: `src/Orders.Api/Controllers/CheckoutController.cs:21`, `src/Orders.Application/Orders/OrderLifecycle.cs:11`
+
+### Issue
+Place and ship overwrite `Status` from any state, with no concurrency token. Issuing an invoice records nothing and emits a new event with a new `EventId` on every call. `Place` does not set `PlacedAt`.
+
+### Recommended fix
+Confirm the allowed transitions, then enforce them atomically and record invoice issue.
+
+---
+
+## DEBT-004: Publisher does not send messages
+
+- **Key**: messaging::stub-publisher
+- **Category**: Architecture
 - **Severity**: High
 - **Effort**: L (1-2 days)
-- **Files**: `src/Orders.Api/Program.cs:8-23`
+- **Files**: `src/Orders.Infrastructure/Messaging/ServiceBusPublisher.cs:10`
 
 ### Issue
-No auth middleware or `[Authorize]` exists in `src/`; all endpoints, including checkout and report exports, are open. Upstream gateway protection is unknown (unconfirmed).
+`ServiceBusPublisher` only logs the topic and reports success, including for dead-letter publishes. No Service Bus package is referenced.
 
 ### Recommended fix
-Confirm the intended trust boundary; if none upstream, add authentication/authorization and route the finding through `/security-gate`.
+Implement the transport, or confirm the stub is intended and name it accordingly.
 
 ---
 
-## DEBT-004: Feature flags file not copied to the API output and read per request
+## DEBT-005: Feature-flag file is not part of the API project
 
-- **Key**: reports::feature-flags-file-location
+- **Key**: reporting::flags-file-not-deployed
 - **Category**: Architecture
+- **Severity**: High
+- **Effort**: S (<1hr)
+- **Files**: `src/Orders.Api/Controllers/ReportsController.cs:17`, `src/Orders.Api/Orders.Api.csproj`, `tests/Orders.Tests/Orders.Tests.csproj:17`
+
+### Issue
+`ReportsController` reads `config/feature-flags.json` under the content root, but only the test project copies that file. Unless something outside this repo places it there, report requests throw while tests pass.
+
+### Recommended fix
+Confirm how deployment supplies the file; otherwise include it in the API project's output and content root.
+
+---
+
+## DEBT-006: Target framework is past end of support
+
+- **Key**: dependencies::net8-end-of-support
+- **Category**: Dependencies
+- **Severity**: High
+- **Effort**: L (1-2 days)
+- **Files**: `src/Orders.Api/Orders.Api.csproj:3`, `src/Orders.Domain/Orders.Domain.csproj:3`, `src/Orders.Application/Orders.Application.csproj:3`, `src/Orders.Infrastructure/Orders.Infrastructure.csproj:3`, `src/Orders.Reporting/Orders.Reporting.csproj:3`, `tests/Orders.Tests/Orders.Tests.csproj:3`
+
+### Issue
+All projects target `net8.0`, whose published Microsoft support ended on 2026-11-10 (not checked online in this run).
+
+### Recommended fix
+Upgrade with the `dependency-audit` skill.
+
+---
+
+## DEBT-007: Money columns have no declared precision
+
+- **Key**: persistence::money-precision
+- **Category**: Data Access
 - **Severity**: Medium
 - **Effort**: S (<1hr)
-- **Files**: `src/Orders.Api/Controllers/ReportsController.cs:14-19`, `src/Orders.Api/Orders.Api.csproj`, `config/feature-flags.json`
+- **Files**: `src/Orders.Infrastructure/Persistence/Configurations/OrderConfiguration.cs:9`, `src/Orders.Infrastructure/Persistence/Configurations/InvoiceConfiguration.cs:9`, `src/Orders.Infrastructure/Persistence/Configurations/ProductConfiguration.cs:9`
 
 ### Issue
-The controller reads `ContentRootPath/config/feature-flags.json` in its constructor (each request); only the test project copies the file to output, so a published API likely throws `FileNotFoundException` on the reports endpoints (not executed here).
+`Total`, `Amount` and `Price` rely on provider defaults for precision and scale. The required rule is not recorded, and the deployed column types are not visible here.
 
 ### Recommended fix
-Add the file as a content item in `Orders.Api.csproj` or move flags to `IOptions` configuration.
+Confirm the rule and the deployed schema, then declare precision explicitly.
 
 ---
 
-## DEBT-005: Unreferenced job scaffolding
+## DEBT-008: Quote clients block threads and create their own HttpClient
 
-- **Key**: jobs::unused-scheduled-jobs
+- **Key**: services::quote-client-sync-http
+- **Category**: Async
+- **Severity**: Medium
+- **Effort**: S (<1hr)
+- **Files**: `src/Orders.Application/Services/PricingClient.cs:5`, `src/Orders.Application/Services/ShippingClient.cs:5`, `src/Orders.Application/Services/TaxClient.cs:5`
+
+### Issue
+Each call creates an undisposed `HttpClient`, blocks on `.Result` and puts an unescaped id in a hard-coded URL. No registration or caller was found.
+
+### Recommended fix
+Delete them if unused; otherwise use injected typed clients, async calls and configured URLs.
+
+---
+
+## DEBT-009: Scheduled jobs have no runner here
+
+- **Key**: jobs::no-scheduler
+- **Category**: Architecture
+- **Severity**: Medium
+- **Effort**: M (half day)
+- **Files**: `src/Orders.Application/Jobs/JobSchedule.cs:9`, `src/Orders.Application/Jobs/NightlyReconciliationJob.cs:6`, `src/Orders.Application/Jobs/PurgeStaleCartsJob.cs:6`
+
+### Issue
+Nothing in this repo reads the schedule or lock names, and both job bodies are empty. An external runner is neither shown nor ruled out.
+
+### Recommended fix
+Confirm the runner, then wire the jobs or remove them.
+
+---
+
+## DEBT-010: CSV export output is not valid for all data
+
+- **Key**: reporting::unescaped-csv
+- **Category**: API Design
+- **Severity**: Medium
+- **Effort**: M (half day)
+- **Files**: `src/Orders.Reporting/IReportReader.cs:23`
+
+### Issue
+Rows are joined with commas without a header, escaping or invariant formatting, and the whole result is buffered in memory.
+
+### Recommended fix
+Write escaped, culture-invariant CSV as a stream. Check consumers before changing the format.
+
+---
+
+## DEBT-011: Main behaviour is untested and no CI runs the tests
+
+- **Key**: testing::behaviour-and-ci-gap
+- **Category**: Testing
+- **Severity**: Medium
+- **Effort**: L (1-2 days)
+- **Files**: `tests/Orders.Tests/EventRegistryTests.cs`, `tests/Orders.Tests/ReportCatalogTests.cs`, `.github/workflows/docs-sync-check.yml`
+
+### Issue
+The two test classes cover event registration and report visibility only. Checkout, dispatch, version mismatch and report grants are untested, and the one committed workflow is the framework's docs check.
+
+### Recommended fix
+Add dispatcher and checkout tests with the `add-tests` skill and run `dotnet test Orders.sln` in CI.
+
+---
+
+## DEBT-012: List endpoints are unbounded
+
+- **Key**: api::unbounded-lists
+- **Category**: Performance
+- **Severity**: Medium
+- **Effort**: M (half day)
+- **Files**: `src/Orders.Api/Controllers/OrdersController.cs:16`, `src/Orders.Api/Controllers/InvoicesController.cs:16`, `src/Orders.Api/Controllers/CustomersController.cs:16`, `src/Orders.Api/Controllers/ProductsController.cs:16`
+
+### Issue
+Each list loads the whole table with change tracking and no `CancellationToken`.
+
+### Recommended fix
+Add `AsNoTracking`, cancellation and paging. Paging changes the response contract.
+
+---
+
+## DEBT-013: Unused contracts and flag
+
+- **Key**: application::unused-declarations
 - **Category**: Architecture
 - **Severity**: Low
 - **Effort**: S (<1hr)
-- **Files**: `src/Orders.Application/Jobs/JobSchedule.cs`, `src/Orders.Application/Jobs/NightlyReconciliationJob.cs`, `src/Orders.Application/Jobs/PurgeStaleCartsJob.cs`
+- **Files**: `src/Orders.Application/Contracts/MoneyDto.cs`, `src/Orders.Application/Contracts/AddressDto.cs`, `src/Orders.Application/Contracts/OrderLineDto.cs`, `src/Orders.Application/Contracts/PagedResultDto.cs`, `src/Orders.Application/Contracts/ShippingQuoteDto.cs`, `config/feature-flags.json:5`
 
 ### Issue
-`IScheduledJob`, `JobSchedule.Cron` and both jobs (empty bodies) are not registered or referenced by any runner. Intent is unconfirmed.
+No reference to these records or to `orders.checkout.v2` was found in source or tests.
 
 ### Recommended fix
-Confirm intent; delete if dead, or add the runner that consumes `JobSchedule`.
-
----
-
-## DEBT-006: Test suite only guards registration lists
-
-- **Key**: tests::minimal-coverage
-- **Category**: Testing
-- **Severity**: High
-- **Effort**: L (1-2 days)
-- **Files**: `tests/Orders.Tests/EventRegistryTests.cs`, `tests/Orders.Tests/ReportCatalogTests.cs`
-
-### Issue
-Two theories check that events are registered and exports are visible; dispatch, DLQ routing, checkout transitions, and the money fields are untested, and there are no integration tests.
-
-### Recommended fix
-Add behaviour tests via the `add-tests` skill, starting with `OutboxDispatcher` and `CheckoutController`.
-
----
-
-**Categories**: Architecture, Data Access, DI/Lifetime, API Design, Async, Testing, Types/Nullability, Performance, Dependencies, Security
+Confirm no outside consumer, then remove them.
 
 ---
 
@@ -138,9 +226,7 @@ Add behaviour tests via the `add-tests` skill, starting with `OutboxDispatcher` 
 
 ## Trojan Horse Opportunities
 
-_Group debt items by feature area so developers can bundle cleanup into feature work._
-
-- **Checkout / API**: DEBT-002, DEBT-003, DEBT-006
-- **Reports**: DEBT-004
-- **Integrations**: DEBT-001
-- **Jobs**: DEBT-005
+- **Checkout and messaging**: DEBT-001, DEBT-003, DEBT-004
+- **API**: DEBT-002, DEBT-012, DEBT-013
+- **Reporting**: DEBT-005, DEBT-010
+- **Platform**: DEBT-006, DEBT-011

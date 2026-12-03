@@ -12689,3 +12689,9 @@ Claude Code 2.1.332, `claude-sonnet-5-5` in every `system/init`, one process at 
 - **Excluded.** An ERROR row (host failure, timeout, hidden tests that could not run) is not scored and is repeated once; a second ERROR in the same cell stops that cell.
 - **Stop.** 700 AI credits for this series, or the session reaching 5,400.
 - **Limits, known before the run.** Prompt mode, which tells the model not to stop for confirmation; not the interactive terminal and not VS Code chat, where the team asks. One model. Three runs a cell. The person's blocking comment and the larger volume named in the backlog entry are not in the fixture.
+
+## B-537 pre-registration addendum, the Copilot leg — the saved set-up is re-based on the current version (2026-12-03, frozen by the commit that holds it, before any run)
+
+- **Why.** The first launch of both cells was refused before any agent started (no credits spent): the saved set-up files were generated on 0.98.6 and the runner refuses a set-up whose version is not the dist's 0.99.2.
+- **What changed.** The set-up files are now the 0.99.2 generation already in the repository (`b576-orders`, a real set-up run of 2026-11-30) with the same hand-written additions, their text unchanged: the pricing naming rule, the line on reading comments with `scripts/pr-comments.ps1`, the three pricing source files, the pricing requirements, the workflow and the two scripts. The feature branch, the twelve comments, the hidden tests and the grader are untouched. No model was run.
+- **What that costs the comparison.** The Claude Code series ran on the 0.98.6 set-up, which carried two project skill drafts; this one records those operations as convention lines and two wiki drafts. The two hosts' counts are therefore not on an identical tree. Arms a and c here share one tree, so rules 1 and 2 stand as written.

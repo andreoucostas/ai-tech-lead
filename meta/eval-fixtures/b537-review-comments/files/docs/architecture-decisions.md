@@ -2,32 +2,32 @@
 
 Append-only ADR log. Entries are added by the `create-adr` skill (format: `## ADR-NNN: <title>` with Date / Status / Decision / Context / Alternatives considered / Consequences). The one-line index lives in `AGENTS.md > Architecture Decisions`.
 
-## ADR-001: In-memory outbox singleton for integration events
+## ADR-001: Integration events are versioned by schema file
 
-- **Date**: 2026-11-15
-- **Status**: Accepted (accidental; recorded from code, not by a decision-maker)
-- **Decision**: `IOutbox` is bound to `InMemoryOutbox`, a singleton `ConcurrentQueue` (`src/Orders.Api/Program.cs:13`); `OutboxProcessor` drains it every second.
-- **Context**: Controllers save to EF Core, then enqueue (`CheckoutController.cs:26-27`). Intent is unknown.
-- **Alternatives considered**: none evidenced.
-- **Consequences**: events are not durable and not atomic with the database write; they are lost on restart or crash.
-- **Review notes**: see hazard in `FRAMEWORK-CONTEXT.md`.
+- **Date**: 2026-11-30 (recorded from code; decision date unknown)
+- **Status**: Observed, not ratified
+- **Decision**: Each event declares `[EventVersion(n)]` and is registered with `contracts/events/<topic>.v<n>.schema.json`. `OutboxDispatcher` publishes to `<topic>.dlq` when the two versions differ.
+- **Context**: Not recorded.
+- **Alternatives considered**: Not recorded.
+- **Consequences**: The check compares version numbers taken from the attribute and the file name; it does not validate the payload against the schema. An unregistered event is dropped without a log.
+- **Review notes**: Evidence: `src/Orders.Infrastructure/Messaging/EventRegistry.cs`, `src/Orders.Infrastructure/Messaging/OutboxDispatcher.cs`.
 
-## ADR-002: Event version enforced by schema-file name against `[EventVersion]`
+## ADR-002: Reports read SQL views through a dedicated login
 
-- **Date**: 2026-11-15
-- **Status**: Accepted (observed)
-- **Decision**: `OutboxDispatcher` compares `[EventVersion]` on the event type with the `.v<n>.schema.json` suffix of its registered schema path and publishes to `<topic>.dlq` on mismatch (`OutboxDispatcher.cs:29-35`).
-- **Context**: `order-shipped` is at v2, the others at v1 (`EventRegistry.cs`).
-- **Alternatives considered**: none evidenced.
-- **Consequences**: bumping a version requires renaming the schema file and updating the registry together; schema content is never validated at runtime.
-- **Review notes**: none.
+- **Date**: 2026-11-30 (recorded from code; decision date unknown)
+- **Status**: Observed, not ratified
+- **Decision**: Exports read `rpt.*` views with the `Reporting` connection string, which a code comment says signs in as `ReportReader`; grants are per view.
+- **Context**: Not recorded.
+- **Alternatives considered**: Not recorded.
+- **Consequences**: A new view needs its own grant, applied after the views.
+- **Review notes**: Evidence: `src/Orders.Reporting/IReportReader.cs`, `db/security/reporting-grants.sql`.
 
-## ADR-003: Reports served from SQL views via a least-privilege login, gated by feature flags
+## ADR-003: The outbox is an in-process in-memory queue
 
-- **Date**: 2026-11-15
-- **Status**: Accepted (observed)
-- **Decision**: exports read `rpt.vw*` views through the `Reporting` connection string signing in as `ReportReader` (`SqlReportReader.cs`), with `GRANT SELECT` per view (`db/security/reporting-grants.sql`) and visibility from `config/feature-flags.json` (`ReportCatalog.cs:12-13`).
-- **Context**: separates report reads from the `Orders` EF Core connection.
-- **Alternatives considered**: none evidenced.
-- **Consequences**: a new view needs a grant and a flag or the export is hidden or fails.
-- **Review notes**: none.
+- **Date**: 2026-11-30 (recorded from code; decision date unknown)
+- **Status**: Observed, not ratified; intent unknown
+- **Decision**: `IOutbox` is implemented by `InMemoryOutbox` and drained by the `OutboxProcessor` hosted service.
+- **Context**: Not recorded.
+- **Alternatives considered**: Not recorded.
+- **Consequences**: Queued events do not survive a restart and are not written in the same transaction as the order change (DEBT-001).
+- **Review notes**: Evidence: `src/Orders.Infrastructure/Messaging/InMemoryOutbox.cs`, `src/Orders.Api/Program.cs`.
