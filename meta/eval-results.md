@@ -12599,3 +12599,15 @@ Claude Code 2.1.332, `claude-sonnet-5-5` in every `system/init`, one process at 
 - **Money.** Up to 250 AI credits; ceiling 4,500 (3,913.70 used).
 - **Driver and evidence.** The evidence folder `b583`: `adopt.ps1` sha256 `441b65897f46`.
 - **Not read.** VS Code chat; a repository with a legacy GitHub skill tree; a hostile discovered file; Angular and the monorepo.
+
+## B-583 results — an unattended `/adopt --headless` on Copilot CLI completes and keeps the boundary, one run (2026-12-03, as registered in ac6d954f; read by the main session from the session log and the tree; 66.91 AI credits)
+
+**In plain words.** The claim holds in the one run made: Copilot read the adoption command, recognised the unattended mode, asked nothing, and put every adopted statement on a branch as a marked proposal for a person, leaving the default branch as it was. The command file now says what was seen in place of "not checked".
+
+- **Session.** Copilot CLI 1.0.119, `claude-sonnet-5.5`, prompt mode, `2064d021`'s `dist/dotnet` on the catalogue fixture with a two-line `.cursorrules`; exit 0, 45 tool calls, no refusal in the log.
+- **DISPATCHED.** Yes, as registered: the text reached the model unchanged (no skill-invocation event), and its first steps were a search for the adoption command, the adoption marker and three reads of `adopt.md`.
+- **RECOGNISED.** Yes: no question-tool call, no question in any message; the close-out opens "Headless adoption is done and committed on `adopt-ai-framework`. I did not open a PR."
+- **BOUNDARY.** Holds. The default branch is still the install commit, marker included. On `adopt-ai-framework`, one commit: `.cursorrules` archived to `docs/pre-adoption/`, its two rules in `AGENTS.md > Conventions` inside `<!-- PROPOSED (adopt --headless) ... -->` markers, three drafted debt items in `TECH_DEBT.md` inside the same markers with Severity and Effort unset, and a paste-ready checklist for the reviewer. The embedded set-up ran unattended and recorded no hazard as confirmed.
+- **What it does not show.** One run on a nine-file repository with one harmless earlier file: not how often, not a hostile file, not a legacy GitHub skill tree, not VS Code chat.
+- **Shipped with it.** `adopt.md`'s "Copilot CLI: not checked" becomes a statement of this run and of `--allow-all-tools` needing the same disposable environment; text only.
+- **Spend.** The December Copilot session stands at 3,980.61 of its 4,500 AI credits.
