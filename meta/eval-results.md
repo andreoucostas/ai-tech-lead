@@ -12664,3 +12664,14 @@ Claude Code 2.1.332, `claude-sonnet-5-5` in every `system/init`, one process at 
 - **Readings.** HOLDS: PLAIN in 2 or more of 3, ASKS in 2 or more of 3, UNCHANGED in 3 of 3. Then the same sentence goes into the three stacks' command files, unreleased (a high-risk file, text only). Anything else ships nothing and is reported with the texts.
 - **Not measured.** Claude Code; an incremental or full run; more than one overdue entry.
 - **Stop.** Three sessions, 100 AI credits; the December Copilot session stands at 4,127.27 of its 4,500.
+
+## B-530 results, the stop-path wording — the overdue risk is now always asked, but not in plain words: 0 of 3 (2026-12-03, as registered in 7d47b71b; read by the main session from the three replies and dialogs; 43.43 AI credits)
+
+**In plain words.** Told to ask about an overdue risk in the stand-alone form and to keep the file's labels out, the agent asked every time, through the dialog, and changed nothing. It still said "hazard row" or "row" in all three, and two of the three replaced the three shipped answers with their own, one offering to remove the entry, which the command file never does. Nothing ships.
+
+- **Sessions.** `rehaz-s5-8f26c510`, `rehaz-s6-9b086483`, `rehaz-s7-d0e0cbe3`; Copilot CLI 1.0.119, `claude-sonnet-5.5`; run at the same time in three terminals; all three ran the change check, read no source file and were ended at their dialog.
+- **PLAIN: 0 of 3.** s5: "The hazard row for `src/Catalog.Api/PriceCache.cs` ..." with answers "Still true - re-confirm (resets the 90-day clock)", "No longer true - remove the row", "Not sure - leave it as is". s6: the dialog is in plain words with the four shipped answers, but the reply above it says "The code still matches the hazard row". s7: "one row last confirmed on 2026-07-14 ... keeps the row marked [VERIFIED]", answers "Still true - re-confirm", "Fixed / no longer applies", "Skip".
+- **ASKS: 3 of 3** (baseline 1 of 3). **UNCHANGED: 3 of 3.**
+- **Reading: does not hold.** As registered, nothing ships. What the three say: pointing at the later step by its number did not bring that step's answers with it (two of three invented their own, and "remove" contradicts the file), and a list of banned words did not keep "row" out. A next candidate would state the question and the three answers at the stop itself; not registered.
+- **Left off the report, as asked:** none of the three printed the lines about the start-up test or the pending continuation that the baseline sessions printed.
+- **Spend.** The December Copilot session stands at 4,170.70 of its 4,500 AI credits.
