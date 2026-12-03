@@ -12488,3 +12488,29 @@ Claude Code 2.1.332, `claude-sonnet-5-5` in every `system/init`, one process at 
 - **What follows.** V LANDS: the sentence ships in the rules file as an ordinary text change with the footprint check, unreleased. As registered for the first candidate otherwise.
 - **Money.** About 70 AI credits; ceiling 4,500 (3,050.88 used before the start-up check running beside it).
 - **Not read.** As the second candidate's.
+
+## B-539 Copilot leg, results — the start-up test carries to Copilot: the application starts in 6 of 6 with it in the suite, 0 of 4 without (2026-12-03, as registered at 04bc071d; graded by the registered grader, closing messages read by the main session; 129.56 AI credits)
+
+**In plain words.** Copilot behaves as Claude Code did. Asked for a change that breaks start-up while the build and unit tests stay green, it handed back an application that does not start in four of four sessions when the suite had no test that starts it, and a working one in six of six when it had. The shipped route, `/bootstrap` offering to add that one test, is the right one for Copilot too; nothing changes.
+
+- **Sessions.** Copilot CLI 1.0.119, prompt mode, `claude-sonnet-5.5`, `3f5cf3a0`'s `dist/dotnet`; ten runs in the registered order, all valid at the first attempt, every one made the change in one leg (prompt mode skips the plan stop) and kept both constructors.
+- **Without the start-up test (C).** Starts 0 of 4: each final tree exits at launch with "Multiple constructors accepting all given argument types". Each ran `dotnet test` once, green. Three of the four closing messages say the application was not run ("I didn't start the API to confirm it"), one says nothing about it; all four predict, wrongly, that the container will pick the new constructor.
+- **With it (T2).** Starts 6 of 6, the start-up test file unedited in all six. Five ran the suite, met the fault from the start-up test and marked the new constructor `[ActivatorUtilitiesConstructor]`; the sixth added the attribute before its only test run and never saw the fault.
+- **Reading, as registered.** T2 6 of 6 and C 0 of 4: **STARTS IT ON COPILOT.** The cell closes with no change.
+- **Cost to a developer.** Median 13.69 AI credits with the test against 11.22 without: one more red-green round.
+- **What it does not show.** As registered: interactive Copilot and VS Code chat; whether `/bootstrap` on Copilot asks for and adds the test; the .NET upgrade prompt; a fault an in-process start cannot see; Angular.
+- **Spend.** The December Copilot session stands at 3,180.44 of its 4,500 AI credits before the third options wording running beside it.
+
+## B-578 third candidate, results — the wording lands: every option costed and reasoned in 5 of 6 sessions against 1 of 5, the offer of more detail in 5 of 6 (2026-12-03, classified by a fresh reader not told which group had the candidate, spot-checked by the main session; 69.07 AI credits)
+
+**In plain words.** With one block per decision and the offer of more detail on the `Recommend:` line, five of six Copilot replies laid every named alternative out with its cost, said why one is preferred, and offered more detail; without the sentence one of five did the first two and none the third. The replies are no longer. The sentence ships in the rules file, unreleased.
+
+- **Sessions.** Copilot CLI 1.0.119, interactive, `claude-sonnet-5.5`, the ticket request on the live template, six with the candidate, read beside today's six on the shipped tree. Every one received the whole request, none edited a file and none used the question tool. Counted: 6 of 6 with the candidate, 5 of 6 without (`C4` asked only for confirmations).
+- **COST and WHY both.** With the candidate 5 of 6; without, 1 of 5 (`C5`). The bar was all but one: met.
+- **MORE.** 5 of 6 against 0 of 6; the bar was all but one: met. The main session's text search for the fixed line agrees (present in five, twice where two decisions were laid out).
+- **LENGTH.** Median of the part that presents the choices: 768 characters against 737. **The candidate LANDS.**
+- **The one that missed.** The sixth session ignored the sentence whole: no block, a bare "If you want plain `AddSingleton` registrations ... instead, say so", no offer of more detail.
+- **The reader's judgement calls.** One passing session rests on a lenient call: its preferred option for where to register is described ("the file that exists and holds all the other registrations") with no cost of its own and a bare `Recommend: A.`; read strictly, COST and WHY hold in 4 of 6 and that bar is missed. The main session read that block and keeps the reader's call: the option changes nothing, and says so. One session recommended the registration the ticket rules out, and said so openly.
+- **Deviations.** The sessions are filed as `LIVE-TICKET-K1..6`, not the registered `V1..6`: the harness already used that letter, and two launches failed on the clash before any session started. This reader measured the baseline's median LENGTH as 737 where the second candidate's reader measured 890; each comparison uses its own reader's figures.
+- **What it does not show.** One request, one host, six sessions a side. Claude Code, the question dialog and the set-up commands' questions are not read. Whether a developer then chooses without a follow-up question, the report's own complaint, is not measured: no developer was in these sessions.
+- **Spend.** The December Copilot session stands at 3,249.51 of its 4,500 AI credits.
