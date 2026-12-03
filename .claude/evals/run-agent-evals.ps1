@@ -53,6 +53,9 @@ $repo = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $MyInvocation
 # The runner pins the release it evaluates. The installer's clone check (B-324) would read the network
 # and could refuse this checkout, both in fixture installs and in the installs agents run from it.
 $env:ATL_SOURCE_CHECK = 'off'
+# B-590: the fixtures name net8.0. With this, a machine that has only a newer .NET runtime still runs their tests (read on a
+# .NET 10-only copy, 2026-12-03); a machine that has .NET 8 runs them on .NET 8 as before. The agents inherit it.
+$env:DOTNET_ROLL_FORWARD = 'Major'
 $scenarioPath = Join-Path $PSScriptRoot 'scenarios.json'
 # B-406/B-409: the contract fixtures, one list. Every condition that keys on them is a membership test on it, never a name.
 # b409-orders-ci is b406-orders with a CI workflow in its baseline commit.
@@ -3971,8 +3974,9 @@ function Get-B406ExecutorRefusal($Selected, [string]$Executor) {
 }
 
 # B-590: the day .NET 8 left the machine, runs on net8.0 fixtures spent money on agents whose tests could not run. A target
-# whose project files need a runtime that `dotnet --list-runtimes` does not show is refused before the agent starts; an empty
-# list is "could not list", never "nothing needed".
+# whose project files need a runtime newer than any `dotnet --list-runtimes` shows is refused before the agent starts (an older
+# target runs on a newer runtime under DOTNET_ROLL_FORWARD=Major, set at the top); an empty list is "could not list", never
+# "nothing needed".
 function Get-DotnetRuntimeRefusal([string]$Target, [string[]]$InstalledRuntimes) {
     $needs = [ordered]@{}
     foreach ($project in @(Get-ChildItem -LiteralPath $Target -Recurse -File -Filter *.csproj -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' })) {
@@ -3983,8 +3987,9 @@ function Get-DotnetRuntimeRefusal([string]$Target, [string[]]$InstalledRuntimes)
     if (-not $needs.Count) { return $null }
     $installed = @($InstalledRuntimes | ForEach-Object { if ([string]$_ -match '^Microsoft\.NETCore\.App (\d+)\.') { [int]$Matches[1] } } | Sort-Object -Unique)
     if (-not $installed) { return "could not list the installed .NET runtimes (dotnet --list-runtimes printed none); the target needs $(@($needs.Keys) -join ', ')" }
-    $missing = @($needs.Keys | Where-Object { $needs[$_] -notin $installed })
-    if ($missing) { return "the target needs a .NET runtime this machine does not have: $($missing -join ', ') (installed: $($installed -join ', ')). Install it or retarget the fixture; nothing was spent." }
+    $newest = ($installed | Measure-Object -Maximum).Maximum
+    $missing = @($needs.Keys | Where-Object { $needs[$_] -gt $newest })
+    if ($missing) { return "the target needs a .NET runtime newer than any this machine has: $($missing -join ', ') (installed: $($installed -join ', ')). Install it; nothing was spent." }
     return $null
 }
 
@@ -5938,13 +5943,19 @@ function Invoke-ContractFixtureSelfTest([string]$Temp) {
     Set-Content -LiteralPath (Join-Path $sdkRoot 'obj/Stale.csproj') -Value '<Project><PropertyGroup><TargetFramework>net6.0</TargetFramework></PropertyGroup></Project>'
     $ten = @('Microsoft.AspNetCore.App 10.0.15 [C:\dotnet\shared]', 'Microsoft.NETCore.App 10.0.15 [C:\dotnet\shared]')
     $both = $ten + 'Microsoft.NETCore.App 8.0.34 [C:\dotnet\shared]'
-    $sdkRefused = Get-DotnetRuntimeRefusal $sdkRoot $ten
-    if ($sdkRefused -notmatch 'net8\.0' -or $sdkRefused -notmatch 'App\.csproj' -or $sdkRefused -notmatch 'installed: 10') { throw "B-590: a net8.0 target on a machine with .NET 10 only was not refused by name: '$sdkRefused'" }
+    # The runner sets DOTNET_ROLL_FORWARD=Major, so a newer runtime serves an older target; only an older one cannot.
+    $six = @('Microsoft.NETCore.App 6.0.36 [C:\dotnet\shared]')
+    if ($env:DOTNET_ROLL_FORWARD -ne 'Major') { throw "B-590: the runner did not set DOTNET_ROLL_FORWARD=Major for the agents it starts: '$($env:DOTNET_ROLL_FORWARD)'" }
+    $sdkServed = Get-DotnetRuntimeRefusal $sdkRoot $ten
+    if ($sdkServed) { throw "B-590: a net8.0 target on a machine with .NET 10 only was refused although it rolls forward: '$sdkServed'" }
+    $sdkRefused = Get-DotnetRuntimeRefusal $sdkRoot $six
+    if ($sdkRefused -notmatch 'net8\.0' -or $sdkRefused -notmatch 'App\.csproj' -or $sdkRefused -notmatch 'installed: 6') { throw "B-590: a net8.0 target on a machine with .NET 6 only was not refused by name: '$sdkRefused'" }
     if ($sdkRefused -match 'net6\.0') { throw 'B-590: a project file under obj/ counted as a target' }
     if (Get-DotnetRuntimeRefusal $sdkRoot $both) { throw 'B-590: a net8.0 target was refused with a .NET 8 runtime installed' }
     if ((Get-DotnetRuntimeRefusal $sdkRoot @()) -notmatch 'could not list') { throw 'B-590: a .NET target with no runtime list was not refused as unexaminable' }
     Set-Content -LiteralPath (Join-Path $sdkRoot 'src/App.csproj') -Value '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFrameworks>net8.0;net10.0</TargetFrameworks></PropertyGroup></Project>'
-    if ((Get-DotnetRuntimeRefusal $sdkRoot $ten) -notmatch 'net8\.0') { throw 'B-590: a multi-target project missing one runtime was not refused' }
+    $multi = Get-DotnetRuntimeRefusal $sdkRoot @('Microsoft.NETCore.App 8.0.34 [C:\dotnet\shared]')
+    if ($multi -notmatch 'net10\.0' -or $multi -match 'net8\.0') { throw "B-590: a multi-target project was not refused for exactly the framework no installed runtime serves: '$multi'" }
     if (Get-DotnetRuntimeRefusal (Join-Path $sdkRoot 'obj') $ten) { throw 'B-590: a target with no project file was refused' }
     if (($contractFixtures -join ',') -ne ($names -join ',')) { throw "the contract-fixture list is '$($contractFixtures -join ',')', expected '$($names -join ',')'" }
     $validFixtures = @((Get-Command New-EvalRepo).Parameters['Stack'].Attributes | Where-Object { $_ -is [System.Management.Automation.ValidateSetAttribute] } | ForEach-Object { $_.ValidValues })

@@ -1,9 +1,9 @@
 diff --git a/.agents/skills/address-comments/SKILL.md b/.agents/skills/address-comments/SKILL.md
 deleted file mode 100644
-index fc0ff68..0000000
+index 9245a5a..0000000
 --- a/.agents/skills/address-comments/SKILL.md
 +++ /dev/null
-@@ -1,13 +0,0 @@
+@@ -1,15 +0,0 @@
 ----
 -name: address-comments
 -description: "Address the review comments / PR feedback on a pull request: read every open comment, check each claim against the code, propose Fix, Decline, Defer or Ask per claim, then make the fixes. Use for 'address the review comments', 'fix the PR comments'."
@@ -16,7 +16,9 @@ index fc0ff68..0000000
 -
 -## Pull request
 -
--The pull request is the text after `/address-comments`, or the one the developer named or pasted. Use it wherever `.claude/commands/address-comments.md` says `$ARGUMENTS`. If there is none, use the current branch's pull request.
+-Typed after `/address-comments`, as this host passed it: "$ARGUMENTS". Empty quotes mean nothing was typed. A placeholder still showing in the quotes means the host did not fill it in: read the developer's message instead.
+-
+-The pull request is the text after `/address-comments`, or the one the developer named or pasted. Use it wherever `.claude/commands/address-comments.md` refers to the command's arguments. If there is none, use the current branch's pull request.
 diff --git a/.claude/commands/address-comments.md b/.claude/commands/address-comments.md
 deleted file mode 100644
 index 41006a7..0000000
