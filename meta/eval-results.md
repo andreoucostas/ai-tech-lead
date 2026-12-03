@@ -12392,3 +12392,12 @@ Claude Code 2.1.332, `claude-sonnet-5-5` in every `system/init`, one process at 
 - **Row.** `route-fix`, unchanged, the shipped framework at the commit that holds this registration, no patch. Copilot CLI, `claude-sonnet-5.5`, 6 runs `B582-RF-1..6`, the driver and launch of part (a).
 - **Reading.** The row's own grader. **Holds** at 5 or 6 of 6, and the gap is then the unrouted wording's alone. **Regressed** at 0 to 3: the failing-test-first rule on Copilot is no longer delivered by the router plus the session-start line, on any wording, and the entry is re-scoped to that. 4 of 6: NOT SETTLED, the failures hand-read.
 - **Money.** About 60 AI credits.
+
+## B-582 control, results — the routed bug report still holds on the current Copilot CLI, 5 of 6 (2026-12-03, hand-written from the result lines; 50.15 AI credits)
+
+**In plain words.** Told "the check is broken, diagnose and fix it", Copilot ran the failing test before the edit in five of six runs. Told "the result looks off, please sort it out" it did so in none of six, and in two of six when the router gave it the very same bug-fix reminder. So the reminder is not what makes the difference: the developer's own wording is. No router change closes this gap.
+
+- **Copilot CLI 1.0.119, `claude-sonnet-5.5`, `route-fix`, `B582-RF-1..6`, the framework at `a366fe81`.** PASS 5 of 6 (`redTestEvent=6 productionEdit=9` in the five; `B582-RF-5` edited first). **Holds.** 50.15 AI credits.
+- **The three cells side by side, same host, fixture and day.** Routed wording, shipped: 5 of 6. Plain wording, shipped (no reminder): 0 of 6. Plain wording with the candidate (the same reminder as the first cell): 2 of 6. The fix was right in 18 of 18.
+- **A limit of all three cells.** The fixture is not set up (`AGENTS.md` unbootstrapped, no test command recorded), so the session-start line that says to run the recorded test alone before the edit never printed; the sessions got the "unrecorded test entry points" line, which does not say that. A set-up repository was read on the routed wording only (B-414c). Whether the plain wording holds there is not known.
+- **Spend.** The December Copilot session stands at 2,846.62 of its 4,500 AI credits. This entry's readings today: 221.43 AI credits and 1.51 USD.
