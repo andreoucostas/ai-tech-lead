@@ -58,8 +58,9 @@ and its files then sit among your uncommitted ones in `git status`.
    not build output: every developer who clones needs them. The commit is part of installing: an
    uncommitted install reaches no teammate and is easily lost.
 
-4. **Populate it from your codebase.** A developer starts a Claude Code session, or an interactive
-   Copilot CLI session, in the repository and types one command:
+4. **Populate it from your codebase.** A developer starts a Claude Code session, an interactive
+   Copilot CLI session, or Copilot's Agent chat in VS Code, in the repository and types one command
+   (in VS Code the framework's commands are in the chat's `/` list, below the built-in ones):
    - `/bootstrap` if the repository had no AI tooling before;
    - `/adopt` if it already had some (a `CLAUDE.md`, `.cursorrules`, Copilot instructions and so on).
      The installer says which: it moves any file it would have overwritten to `docs/pre-adoption/`

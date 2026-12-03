@@ -40,7 +40,7 @@ command above to read them (it runs `claude --version` and `copilot --version`).
 
 ## 2. Populate `AGENTS.md` from your code (once per repository)
 
-Start Claude Code, or an interactive Copilot CLI session, at the repository root and type:
+Start Claude Code, an interactive Copilot CLI session, or Copilot's Agent chat in VS Code with the repository open, and type (in VS Code the framework's commands are in the chat's `/` list, below the built-in ones; `/bootstrap` was started there on VS Code 1.148, `/adopt` is listed and has not been run there):
 
 - `/bootstrap` if the repository had no AI tooling before, or
 - `/adopt` if it had some (a `CLAUDE.md`, `.cursorrules`, Copilot instructions). The installer moved
