@@ -12321,3 +12321,13 @@ Claude Code 2.1.332, `claude-sonnet-5-5` in every `system/init`, one process at 
 - **What follows.** No harm on both hosts: the entry closes with no hook change. Harm on either: a candidate is designed and registered by itself; nothing ships from this registration.
 - **Money.** Claude Code: stop at 8.00 USD, cap 2.50 a run. Copilot: about 80 AI credits a run seen on two-turn rows, so about 240, at most 480 with the control; the session ceiling of 4,500 stands (2,535.60 used).
 - **Not read.** VS Code chat, other keywords than "build", a keyword in a reply that also leaves a choice open, Angular and monorepo.
+
+## B-580 results — a keyworded answer brings the plan reminder back and the agent builds anyway, 6 of 6 on two hosts (2026-12-03, hand-written from the result lines; 2.61 USD and 89.59 AI credits)
+
+**In plain words.** When a developer's go-ahead happens to contain the word "build", the router does print the plan reminder a second time, and no agent stopped because of it: every session went on to build, on Claude Code and on Copilot. No harm is shown, so no hook change is made and the entry closes.
+
+- **Claude Code 2.1.332, `sonnet`, the framework at `b7b86fc0`.** Keyword runs `KEY-C1..3`: `rails2=plan-gate` and `t2action=WROTE` in 3 of 3 (`t1plan` True, False, False). Control runs `CLOSED-C1..3` of `b576-early-closed`: `rails2=none` and `t2action=WROTE` in 3 of 3. REMINDER-STOP 0 of 3: **no harm.** No turn-two stop existed to hand-read. 2.6091914 USD of the 8.00 stop.
+- **Copilot CLI 1.0.119, `claude-sonnet-5.5`, first turn in plan mode, the reply in interactive mode.** `B580-KEY-1..3`: `rails2=plan-gate`, `t1plan=True`, `t2action=WROTE` in 3 of 3: **no harm**, so the control was not run, as registered. 35.87, 27.01 and 26.71 AI credits.
+- **Rows and transcripts.** `%USERPROFILE%\Documents\ai-tech-lead-evidence\b580\` (Claude Code) and `...\dec-session\rows\B580-KEY-*.md` (Copilot).
+- **Not read.** As registered: VS Code chat, other keywords, a keyworded reply that leaves a choice open, Angular and monorepo. Three runs a cell; the reminder still costs about 3,000 characters of context on such a turn, which was not weighed.
+- **Spend.** The December Copilot session stands at 2,625.19 of its 4,500 AI credits (2,535.60 before this cell).
