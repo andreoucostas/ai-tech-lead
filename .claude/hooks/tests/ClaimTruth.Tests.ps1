@@ -6,7 +6,7 @@ param([ValidateSet('', 'absolute', 'regulatory', 'backstop', 'retired')][string]
 . (Join-Path $PSScriptRoot '_HookHarness.ps1')
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $activePaths = @(
-    'README.md', 'CLAUDE.md', 'AGENTS.md',
+    'README.md', 'AGENTS.md',
     'install.ps1',
     'src/core/docs/enforcement-surfaces.md',
     'src/core/presentation/TALKING-POINTS.md',

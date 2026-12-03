@@ -1,7 +1,7 @@
 # DEVELOPING — operational runbook
 
 Commands, not philosophy. The rules, the change classes and the meta-invariant list live in
-`AGENTS.md` (the canonical maintainer file, imported by `CLAUDE.md`); this file **references** them by
+`AGENTS.md` (the canonical maintainer file; `.claude/rules/agents.md` imports it for Claude Code); this file **references** them by
 number and never restates them. Paths assume cwd = the repo root.
 
 ## Repo map
@@ -183,7 +183,7 @@ parser gates (v0.26.3). These two cover what a parser cannot. Drop a new `*.Test
 | Gate | What it drives | The defect class it exists to catch |
 |------|----------------|--------------------------------------|
 | `InstallerContract.Tests.ps1` | **Runs the shipped PowerShell installer** for all three dists in greenfield and brownfield modes and asserts its **stdout** states the whole agent contract (commit the files; task NOT complete until handoff; don't hand-replicate `/bootstrap`\|`/adopt`; `docs-sync-check` is red by design). | A mode branch that quietly stops printing part of the contract. Greenfield had drifted weaker than brownfield and a real agent duly copied files and walked away without committing them. |
-| `DocTruth.Tests.ps1` | The **authoring** docs vs the repo that exists: one version stamp everywhere, README's claimed version == what's shipped, no phantom marker syntax, every `scripts/…` path in a root doc resolves, every script `ci.yml` invokes exists, root `CLAUDE.md` carries a live `@AGENTS.md` import and both root files stay under their line/byte ceilings (B-241). `MetaHooks.Tests.ps1` guards the wiring beside it: every `settings.json` hook target resolves, `plansDirectory` exists, auto-memory is off, each `meta-*` skill's frontmatter names its directory. | Docs that lie to the *maintainer* — which is how the next defect gets authored. A marker syntax that the composer has never implemented was documented in four files at once. |
+| `DocTruth.Tests.ps1` | The **authoring** docs vs the repo that exists: one version stamp everywhere, README's claimed version == what's shipped, no phantom marker syntax, every `scripts/…` path in a root doc resolves, every script `ci.yml` invokes exists, no root `CLAUDE.md` exists, `.claude/rules/agents.md` holds the one import of `AGENTS.md`, and that file stays under its line/byte ceilings (B-241). `MetaHooks.Tests.ps1` guards the wiring beside it: every `settings.json` hook target resolves, `plansDirectory` exists, auto-memory is off, each `meta-*` skill's frontmatter names its directory. | Docs that lie to the *maintainer* — which is how the next defect gets authored. A marker syntax that the composer has never implemented was documented in four files at once. |
 
 Red-test them the same way as any gate — plant the defect, watch it fail, restore:
 

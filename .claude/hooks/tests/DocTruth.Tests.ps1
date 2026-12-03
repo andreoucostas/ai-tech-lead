@@ -12,7 +12,7 @@
 # checkable subset -- prose claims about CI ("CI runs X") are deliberately not asserted here,
 # because detecting a claim in prose is NLP, not a gate. See meta/LEARNINGS.md, 2026-07-12.
 # Since B-241 (WSD-089) it also guards the root instruction topology: AGENTS.md is the canonical
-# maintainer file, CLAUDE.md imports it with one live `@AGENTS.md` line, and both sit under ceilings.
+# maintainer file, `.claude/rules/agents.md` holds the one import of it for Claude Code, no CLAUDE.md exists, and AGENTS.md sits under its ceilings.
 param([switch]$B231ScopeMutation)
 
 if ($B231ScopeMutation) {
@@ -27,7 +27,7 @@ if ($B231ScopeMutation) {
 . (Join-Path $PSScriptRoot '_HookHarness.ps1')
 . (Join-Path $PSScriptRoot '_MutationHelper.ps1')
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
-$rootDocs = @('README.md', 'CLAUDE.md', 'AGENTS.md', 'DEVELOPING.md')
+$rootDocs = @('README.md', 'AGENTS.md', 'DEVELOPING.md')
 
 Reset-Tests
 
@@ -184,39 +184,40 @@ It 'every live backlog item has a unique id' {
 }
 
 # --- 6. root instruction topology: one canonical file, one import, ceilings (B-241 / WSD-089) ------
-# Root AGENTS.md is the canonical maintainer instruction file; root CLAUDE.md imports it with one live
-# `@AGENTS.md` line and adds Claude-specific notes. This replaced B-82's heading-topology mapping,
+# Root AGENTS.md is the canonical maintainer instruction file and the only one. Claude Code reaches it
+# through `.claude/rules/agents.md`, which holds only the import `@../../AGENTS.md` (the shape the product
+# ships and the one measured); no CLAUDE.md exists here. This replaced B-82's heading-topology mapping,
 # which its own header admitted was blind to body deletion: with one canonical file there is nothing
 # to mirror. The ceilings are budgets in the WSD-055 sense, applied to the maintainer file: AGENTS.md
 # within 130 lines (WSD-125 raised WSD-093's "under 120"; the file states the rule itself) and <= 19,500 LF bytes (1.2x the 16,043 measured
-# at adoption, 2026-09-16); CLAUDE.md <= 40 lines; AGENTS.md plus a fixed allowance for the parent
+# at adoption, 2026-09-16); AGENTS.md plus a fixed allowance for the parent
 # container's ~1 KB stub stays under Codex's 32 KiB project-document cap (Codex concatenates root ->
 # cwd and silently stops adding files at the cap). Hermetic: the allowance is a constant, not a read
 # of a file outside this repository. Raising a ceiling is a recorded WSD-089 amendment.
-$rootInstructionCeilings = @{ ClaudeMaxLines = 40; AgentsMaxLines = 130; AgentsMaxBytes = 19500; ParentStubAllowanceBytes = 4096; CodexCapBytes = 32768 }
+$rootInstructionCeilings = @{ AgentsMaxLines = 130; AgentsMaxBytes = 19500; ParentStubAllowanceBytes = 4096; CodexCapBytes = 32768 }
 
 function Get-RootInstructionTopologyViolations {
     param(
-        [AllowEmptyString()][string]$Claude,
+        # Every Markdown file under `.claude/rules`, subfolders included (Claude Code loads them all): path below it -> text.
+        [Parameter(Mandatory)][AllowEmptyCollection()][hashtable]$Rules,
+        # Which of `CLAUDE.md` and `.claude/CLAUDE.md` exist (never `CLAUDE.local.md`: it is gitignored and personal).
+        [AllowEmptyCollection()][string[]]$ClaudeFiles = @(),
         [AllowEmptyString()][string]$Agents,
         [Parameter(Mandatory)][hashtable]$Ceilings
     )
     $bad = @()
-    if ([string]::IsNullOrWhiteSpace($Claude)) { $bad += 'could not examine root CLAUDE.md: empty or unreadable' }
     if ([string]::IsNullOrWhiteSpace($Agents)) { $bad += 'could not examine root AGENTS.md: empty or unreadable' }
+    if (-not $Rules.ContainsKey('agents.md') -or [string]::IsNullOrWhiteSpace([string]$Rules['agents.md'])) { $bad += 'could not examine .claude/rules/agents.md: missing, empty or unreadable -- without it Claude Code does not load AGENTS.md' }
     if ($bad.Count -gt 0) { return $bad }
-    $claudeLf = $Claude.Replace("`r`n", "`n")
+    foreach ($f in $ClaudeFiles) { $bad += "$f exists -- this repository keeps no CLAUDE.md: AGENTS.md is the one instruction file and .claude/rules/agents.md imports it" }
     $agentsLf = $Agents.Replace("`r`n", "`n")
-    # A live import is a line that is exactly `@AGENTS.md`, outside fenced code. A backticked mention
-    # is prose (the host skips code spans), so it must not satisfy this check.
-    $inFence = $false; $liveImport = 0
-    foreach ($line in ($claudeLf -split "`n")) {
-        if ($line.TrimStart() -match '^(?:```|~~~)') { $inFence = -not $inFence; continue }
-        if (-not $inFence -and $line.Trim() -ceq '@AGENTS.md') { $liveImport++ }
+    # The bridge holds the import and nothing else: a rules file mixing prose with an import is unmeasured.
+    if (([string]$Rules['agents.md']).Replace("`r`n", "`n").TrimEnd("`n") -cne '@../../AGENTS.md') { $bad += ".claude/rules/agents.md must hold only the line '@../../AGENTS.md'" }
+    # No other rules file may write an `@...AGENTS.md` token at all, in code or out of it: a second live import
+    # loads the rulebook twice, and telling a live one from a quoted one means parsing Markdown as the host does.
+    foreach ($name in @($Rules.Keys | Where-Object { $_ -ne 'agents.md' } | Sort-Object)) {
+        if (([string]$Rules[$name]) -match '(?i)@[^\s`]*AGENTS\.md') { $bad += ".claude/rules/$name writes an import of AGENTS.md ('$($Matches[0])'); only agents.md may -- name the file without the @" }
     }
-    if ($liveImport -ne 1) { $bad += "root CLAUDE.md must carry exactly one live '@AGENTS.md' import line outside code; found $liveImport" }
-    $claudeLines = @($claudeLf.TrimEnd("`n") -split "`n").Count
-    if ($claudeLines -gt $Ceilings.ClaudeMaxLines) { $bad += "root CLAUDE.md is $claudeLines lines; ceiling $($Ceilings.ClaudeMaxLines) -- Claude-specific notes only; everything else belongs in AGENTS.md" }
     $agentsLines = @($agentsLf.TrimEnd("`n") -split "`n").Count
     if ($agentsLines -gt $Ceilings.AgentsMaxLines) { $bad += "root AGENTS.md is $agentsLines lines; ceiling $($Ceilings.AgentsMaxLines) -- adding a clause means cutting one (WSD-093)" }
     $agentsBytes = [Text.Encoding]::UTF8.GetByteCount($agentsLf)
@@ -233,50 +234,62 @@ function Get-RootInstructionTopologyViolations {
     return $bad
 }
 
-It 'root CLAUDE.md imports AGENTS.md exactly once, both stay under their ceilings, and the banner leads' {
-    $claude = Get-Content -Raw (Join-Path $repoRoot 'CLAUDE.md')
+It 'no CLAUDE.md exists at the root, .claude/rules/agents.md holds the one import of AGENTS.md, which stays under its ceilings with the banner leading' {
+    $rules = @{}
+    $rulesDir = Join-Path $repoRoot '.claude/rules'
+    foreach ($f in @(Get-ChildItem -LiteralPath $rulesDir -Filter '*.md' -File -Recurse -ErrorAction SilentlyContinue)) { $rules[[IO.Path]::GetRelativePath($rulesDir, $f.FullName).Replace('\', '/')] = Get-Content -Raw -LiteralPath $f.FullName }
+    $claudeFiles = @('CLAUDE.md', '.claude/CLAUDE.md' | Where-Object { Test-Path -LiteralPath (Join-Path $repoRoot $_) })
     $agents = Get-Content -Raw (Join-Path $repoRoot 'AGENTS.md')
-    $bad = @(Get-RootInstructionTopologyViolations -Claude $claude -Agents $agents -Ceilings $rootInstructionCeilings)
+    $bad = @(Get-RootInstructionTopologyViolations -Rules $rules -ClaudeFiles $claudeFiles -Agents $agents -Ceilings $rootInstructionCeilings)
     Assert ($bad.Count -eq 0) ($bad -join '; ')
 }
 
 It 'a 131-line root AGENTS.md breaks its own "within 130 lines" rule (WSD-125)' {
     $agents131 = "# canonical`n`n> **YOU ARE IN THE FRAMEWORK AUTHORING REPO, NOT A CONSUMER PROJECT.** banner`n" + ("- clause`n" * 128)
-    $bad = @(Get-RootInstructionTopologyViolations -Claude "# entry`n`n@AGENTS.md`n" -Agents $agents131 -Ceilings $rootInstructionCeilings)
+    $bad = @(Get-RootInstructionTopologyViolations -Rules @{ 'agents.md' = "@../../AGENTS.md`n" } -Agents $agents131 -Ceilings $rootInstructionCeilings)
     Assert (@($bad | Where-Object { $_ -match 'AGENTS\.md is 131 lines' }).Count -eq 1) "a 131-line AGENTS.md was accepted: $($bad -join '; ')"
 }
 
-It 'root topology helper rejects a missing or backticked import, oversize files, a missing banner, stray tokens, and empty input' {
+It 'root topology helper rejects a CLAUDE.md, a missing, padded or duplicated bridge import, an oversize AGENTS.md, a missing banner, stray tokens, and empty input' {
     $c = $rootInstructionCeilings
-    $goodClaude = "# entry`n`n> see AGENTS.md`n`n@AGENTS.md`n`n## Claude Code specifics`n- note`n"
-    $goodAgents = "# canonical`n`n> **YOU ARE IN THE FRAMEWORK AUTHORING REPO, NOT A CONSUMER PROJECT.** banner`n`n## Status`nCLAUDE.md imports this file (``@AGENTS.md``).`n"
-    Assert (@(Get-RootInstructionTopologyViolations -Claude $goodClaude -Agents $goodAgents -Ceilings $c).Count -eq 0) 'clean fixture was rejected'
-    $bad = @(Get-RootInstructionTopologyViolations -Claude ($goodClaude.Replace("`n@AGENTS.md`n", "`n``@AGENTS.md```n")) -Agents $goodAgents -Ceilings $c)
-    Assert ($bad.Count -eq 1 -and $bad[0] -match 'exactly one live.*found 0') "a backticked import must not count as live: $($bad -join '; ')"
-    $bad = @(Get-RootInstructionTopologyViolations -Claude ($goodClaude + "@AGENTS.md`n") -Agents $goodAgents -Ceilings $c)
-    Assert ($bad.Count -eq 1 -and $bad[0] -match 'found 2') "a duplicated import must be reported: $($bad -join '; ')"
-    $bad = @(Get-RootInstructionTopologyViolations -Claude ($goodClaude + ("- padding`n" * $c.ClaudeMaxLines)) -Agents $goodAgents -Ceilings $c)
-    Assert ($bad.Count -eq 1 -and $bad[0] -match 'CLAUDE\.md is \d+ lines; ceiling') "an oversize CLAUDE.md must be reported: $($bad -join '; ')"
-    $bad = @(Get-RootInstructionTopologyViolations -Claude $goodClaude -Agents ($goodAgents + ("- padding`n" * $c.AgentsMaxLines)) -Ceilings $c)
+    $goodRules = @{ 'agents.md' = "@../../AGENTS.md`n" }
+    $goodAgents = "# canonical`n`n> **YOU ARE IN THE FRAMEWORK AUTHORING REPO, NOT A CONSUMER PROJECT.** banner`n`n## Status`nA rules file imports this file (``@../../AGENTS.md``).`n"
+    Assert (@(Get-RootInstructionTopologyViolations -Rules $goodRules -Agents $goodAgents -Ceilings $c).Count -eq 0) 'clean fixture was rejected'
+    Assert (@(Get-RootInstructionTopologyViolations -Rules (@{ 'notes.md' = "- a note naming AGENTS.md, and user@example.com`n" } + $goodRules) -Agents $goodAgents -Ceilings $c).Count -eq 0) 'a second rules file that names the rulebook without an import was rejected'
+    $bad = @(Get-RootInstructionTopologyViolations -Rules $goodRules -ClaudeFiles @('CLAUDE.md') -Agents $goodAgents -Ceilings $c)
+    Assert ($bad.Count -eq 1 -and $bad[0] -match '^CLAUDE\.md exists') "a root CLAUDE.md must be reported: $($bad -join '; ')"
+    $bad = @(Get-RootInstructionTopologyViolations -Rules $goodRules -ClaudeFiles @('.claude/CLAUDE.md') -Agents $goodAgents -Ceilings $c)
+    Assert ($bad.Count -eq 1 -and $bad[0] -match '^\.claude/CLAUDE\.md exists') "a .claude/CLAUDE.md must be reported: $($bad -join '; ')"
+    $bad = @(Get-RootInstructionTopologyViolations -Rules @{ 'agents.md' = "``@../../AGENTS.md```n" } -Agents $goodAgents -Ceilings $c)
+    Assert ($bad.Count -eq 1 -and $bad[0] -match 'must hold only the line') "a backticked import in the bridge must be reported: $($bad -join '; ')"
+    $bad = @(Get-RootInstructionTopologyViolations -Rules @{ 'agents.md' = "# notes`n`n@../../AGENTS.md`n" } -Agents $goodAgents -Ceilings $c)
+    Assert ($bad.Count -eq 1 -and $bad[0] -match 'must hold only the line') "a bridge mixing prose with the import must be reported: $($bad -join '; ')"
+    $bad = @(Get-RootInstructionTopologyViolations -Rules (@{ 'other.md' = "@../../AGENTS.md`n" } + $goodRules) -Agents $goodAgents -Ceilings $c)
+    Assert ($bad.Count -eq 1 -and $bad[0] -match 'other\.md writes an import') "a second import in another rules file must be reported: $($bad -join '; ')"
+    $bad = @(Get-RootInstructionTopologyViolations -Rules (@{ 'extra/notes.md' = "Read the rulebook at @../../../AGENTS.md first.`n" } + $goodRules) -Agents $goodAgents -Ceilings $c)
+    Assert ($bad.Count -eq 1 -and $bad[0] -match 'extra/notes\.md writes an import') "an import inside prose in a subfolder's rules file must be reported: $($bad -join '; ')"
+    $bad = @(Get-RootInstructionTopologyViolations -Rules (@{ 'notes.md' = "    ``````n@../../agents.md`n" } + $goodRules) -Agents $goodAgents -Ceilings $c)
+    Assert ($bad.Count -eq 1 -and $bad[0] -match 'notes\.md writes an import') "an import below an indented fence line, in another letter case, must be reported: $($bad -join '; ')"
+    $bad = @(Get-RootInstructionTopologyViolations -Rules @{} -Agents $goodAgents -Ceilings $c)
+    Assert ($bad.Count -eq 1 -and $bad[0] -match 'could not examine \.claude/rules/agents\.md') 'a missing bridge must be unexaminable, not clean'
+    $bad = @(Get-RootInstructionTopologyViolations -Rules $goodRules -Agents ($goodAgents + ("- padding`n" * $c.AgentsMaxLines)) -Ceilings $c)
     Assert ($bad.Count -eq 1 -and $bad[0] -match 'AGENTS\.md is \d+ lines; ceiling') "an oversize AGENTS.md must be reported: $($bad -join '; ')"
-    $bad = @(Get-RootInstructionTopologyViolations -Claude $goodClaude -Agents ($goodAgents + ('x' * $c.AgentsMaxBytes) + "`n") -Ceilings $c)
+    $bad = @(Get-RootInstructionTopologyViolations -Rules $goodRules -Agents ($goodAgents + ('x' * $c.AgentsMaxBytes) + "`n") -Ceilings $c)
     Assert ($bad.Count -eq 1 -and $bad[0] -match 'LF bytes; ceiling') "an over-budget AGENTS.md must be reported: $($bad -join '; ')"
     $tight = @{} + $c; $tight.ParentStubAllowanceBytes = $c.CodexCapBytes
-    $bad = @(Get-RootInstructionTopologyViolations -Claude $goodClaude -Agents $goodAgents -Ceilings $tight)
+    $bad = @(Get-RootInstructionTopologyViolations -Rules $goodRules -Agents $goodAgents -Ceilings $tight)
     Assert ($bad.Count -eq 1 -and $bad[0] -match 'project-document cap') "the Codex cap must be reported when the allowance consumes it: $($bad -join '; ')"
-    $bad = @(Get-RootInstructionTopologyViolations -Claude $goodClaude -Agents ($goodAgents.Replace('> **YOU ARE IN THE FRAMEWORK AUTHORING REPO', '> **you are somewhere')) -Ceilings $c)
+    $bad = @(Get-RootInstructionTopologyViolations -Rules $goodRules -Agents ($goodAgents.Replace('> **YOU ARE IN THE FRAMEWORK AUTHORING REPO', '> **you are somewhere')) -Ceilings $c)
     Assert ($bad.Count -eq 1 -and $bad[0] -match 'authoring-repo banner') "a missing banner must be reported: $($bad -join '; ')"
-    $bad = @(Get-RootInstructionTopologyViolations -Claude $goodClaude -Agents ($goodAgents + "@meta/BACKLOG.md`n") -Ceilings $c)
+    $bad = @(Get-RootInstructionTopologyViolations -Rules $goodRules -Agents ($goodAgents + "@meta/BACKLOG.md`n") -Ceilings $c)
     Assert ($bad.Count -eq 1 -and $bad[0] -match 'stray import token: @meta/BACKLOG\.md') "a stray import token must be reported: $($bad -join '; ')"
-    $bad = @(Get-RootInstructionTopologyViolations -Claude '' -Agents $goodAgents -Ceilings $c)
-    Assert ($bad.Count -eq 1 -and $bad[0] -match 'could not examine root CLAUDE\.md') 'an empty CLAUDE.md must be unexaminable, not clean'
-    $bad = @(Get-RootInstructionTopologyViolations -Claude $goodClaude -Agents '' -Ceilings $c)
+    $bad = @(Get-RootInstructionTopologyViolations -Rules $goodRules -Agents '' -Ceilings $c)
     Assert ($bad.Count -eq 1 -and $bad[0] -match 'could not examine root AGENTS\.md') 'an empty AGENTS.md must be unexaminable, not clean'
 }
 
 # --- 7. root delivery facts ---------------------------------------------------------------
-# Root AGENTS.md is the canonical maintainer file (WSD-089); CLAUDE.md imports it and carries no Status
-# section of its own, so the pointer checks target AGENTS.md alone.
+# Root AGENTS.md is the canonical maintainer file (WSD-089) and the only instruction file, so the pointer
+# checks target it alone.
 function Get-RootDeliveryFactViolations([string]$Readme, [string]$Agents, [hashtable]$ManifestPaths, [hashtable]$DeliveredLegalPaths) {
     $bad = @()
     if ($Readme -match '(?is)\binstall(?:ing|ed)?\b.{0,80}\b[0-9,]+\s+files\b') { $bad += 'README has a brittle installed-file count' }
