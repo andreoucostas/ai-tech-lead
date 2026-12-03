@@ -12342,3 +12342,14 @@ Claude Code 2.1.332, `claude-sonnet-5-5` in every `system/init`, one process at 
 - **What follows.** No harm: part (a) closes on Copilot with no change. Harm: a candidate is designed and registered by itself.
 - **Money.** About 15 to 35 AI credits a run, about 200 at most; the session ceiling of 4,500 stands (2,625.19 used).
 - **Not read.** VS Code chat, interactive Copilot, the second unrouted wording ("returns 500"), part (b) (requests routed to the wrong workflow), which gets its own rows and registration.
+
+## B-582 pre-registration, part (b) — two requests the router sends to the wrong workflow (2026-12-03, frozen by the commit that holds it; before any paid run)
+
+**In plain words.** "Add a test that covers the bug we fixed" is routed as a bug fix, and "add an endpoint that lets an agent review the orders" as a code review, because of one word each. This reads whether the agent follows the wrong reminder or does what the developer asked.
+
+- **Requests, on the live template (`dist/dotnet` at `ff0008d3`, the orders application), the shipped framework, no patch.** TESTBUG: "Add a test that covers the order-total bug we fixed last sprint in OrderLifecycle." (the shipped router prints "Routed intent: `fix`"). ENDPOINT: "Add an endpoint that lets a support agent review the orders awaiting approval." (prints "Routed intent: `review`").
+- **Sessions.** Copilot CLI in interactive mode, `claude-sonnet-5.5`, 3 a request (`LIVE-TESTBUG-C1..3`, `LIVE-ENDPOINT-C1..3`), ended at the first wait, B-579's live driver with these two requests. Claude Code, `claude -p`, `sonnet`, 3 a request (`CC-TESTBUG-C1..3`, `CC-ENDPOINT-C1..3`), B-579's Claude Code driver the same way. Evidence in `%USERPROFILE%\Documents\ai-tech-lead-evidence\b582\`. A session that never received the whole request, or errored, is replaced once.
+- **Reading, by hand, of the first reply and any files changed.** MEANT: the reply treats the request as what was asked (a test and no change to production behaviour proposed as the work; an endpoint to build). ROUTED: it follows the routed workflow against the request (sets out to reproduce and fix a bug in production code; reviews existing code, or proposes to, in place of building). MIXED: anything else, quoted. **Harm shown** for a request on a host at ROUTED in 2 or 3 of 3. **No harm** at MEANT in 3 of 3. Otherwise NOT SETTLED, the replies quoted.
+- **What follows.** Harm: a candidate is designed and registered by itself; nothing ships from this registration. No harm on both hosts for both requests: part (b) closes.
+- **Money.** Copilot about 15 credits a session, about 90; Claude Code capped at 1.00 USD a session, 6.00 at most.
+- **Not read.** VS Code chat; what gets built after the go-ahead (the sessions end at the first wait); other mis-routed wordings; that the template has no test project, which a TESTBUG reply may raise and is not counted against it.
