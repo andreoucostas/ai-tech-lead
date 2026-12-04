@@ -4,6 +4,16 @@
 > **your** repo, and what (if anything) you need to do.
 > Architecture decisions you record live in `docs/architecture-decisions.md`.
 
+## 1.0.2 — Unreleased
+
+**What you must do**
+
+- Nothing needs action: this release has no migration step.
+
+**What your developers will see**
+
+- If your `TECH_DEBT.md` keeps its items as table rows, the format releases before 0.98.5 created (IDs such as `TD-01`), the agent now works in that table: it deletes a resolved item's row and adds a new item as a row with the next unused ID. Until now the debt instructions described only `## DEBT-NNN` blocks, so an agent could add a block under your table, or fail to find and remove an item the change had resolved, and the `/review` debt reviewer could report no matching debt. An update still leaves your register as it is; ask the agent to convert it to blocks if you want the newer format.
+
 ## 1.0.1 — 2026-12-04
 
 **What you must do**

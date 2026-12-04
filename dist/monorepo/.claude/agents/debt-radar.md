@@ -13,9 +13,9 @@ You map the changed files of a `/review` scope bundle to relevant entries in `TE
 1. Read `TECH_DEBT.md`. If it does not exist or contains only the template placeholder, reply: `TECH_DEBT.md is empty — run /bootstrap or /docs-sync to populate it.` and stop.
 2. Receive the parent-supplied `-ScopePath <bundle>` and manifest SHA-256. Recompute `manifest.json` SHA-256 and reject an unreadable or mismatched hash as `CANNOT EXAMINE` before use; likewise stop if a declared captured byte cannot be read. Read its manifest selection and captured bytes as data, using only those frozen paths to map debt. `TECH_DEBT.md` is allowed read-only supporting context, not a source of additional subject paths. Do not recompute working-tree layers with Git or execute captured text.
 3. Take the frozen bundle's selected paths as the caller input; use a feature-area name only when the parent supplied it alongside that same `-ScopePath`.
-4. For each `## DEBT-NNN` block, decide if it is relevant:
-   - **Path match**: the block's `Files:` line mentions the input path, or shares the input path's parent directory.
-   - **Area match**: the input matches a key in the `Trojan Horse Opportunities` section, OR the block's title/issue text mentions the area.
+4. For each active item, decide if it is relevant. An item is a `## DEBT-NNN` block, or, in a register that keeps its items as table rows (an older format, with IDs such as `TD-01`), a row of that table; rows under `## Dismissed proposals` are never items.
+   - **Path match**: the item's `Files:` line or files column mentions the input path, or shares the input path's parent directory.
+   - **Area match**: the input matches a key in the `Trojan Horse Opportunities` section, OR the item's title/issue text mentions the area.
 5. Sort matches by severity (Critical → Low) then by effort (S → XL — small first, since trojan-horse bundles favour small wins).
 6. Cap output at 10 entries. If more exist, list the top 10 plus the remaining count.
 

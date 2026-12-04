@@ -28,11 +28,11 @@ For each item marked "fix now":
 - If an applicable test harness exists but the affected code lacks coverage, add characterization coverage only when it is proportionate to the debt item.
 
 ### Step 3 — Update the register
-- Remove resolved items from TECH_DEBT.md — items are per-block: to remove a resolved item, delete its `## DEBT-NNN` block. To add a new item, follow the template at the top of TECH_DEBT.md.
-- For an item the developer confirms is not debt, remove its active block and append a row under `## Dismissed proposals` with stable key `<area>::<claim-slug>`, affected paths/symbols, evidence reviewed, today's date, and the developer's reason. Preserve every earlier dismissal row.
-- Before adding newly discovered debt, compare its problem, consequence, and path/symbol scope with the dismissal registry. Suppress a match. Reopen only for materially changed evidence, and put `Reopens dismissal: <key>` plus `Evidence delta: <specific change>` in the new active block without deleting the prior row.
+- Remove resolved items from TECH_DEBT.md and add new ones in the register's own format. Items are `## DEBT-NNN` blocks, as in the template at the top of TECH_DEBT.md: delete a resolved item's whole block. A register that keeps its items as table rows instead (an older format, with IDs such as `TD-01`) stays a table: delete the item's row, and add an item as a row in its columns with the next unused ID of its scheme. Convert it to blocks only if the developer asks.
+- For an item the developer confirms is not debt, remove its active item and append a row under `## Dismissed proposals` (add that section at the end of the register if it has none) with stable key `<area>::<claim-slug>`, affected paths/symbols, evidence reviewed, today's date, and the developer's reason. Preserve every earlier dismissal row.
+- Before adding newly discovered debt, compare its problem, consequence, and path/symbol scope with the dismissal registry. Suppress a match. Reopen only for materially changed evidence, and put `Reopens dismissal: <key>` plus `Evidence delta: <specific change>` in the new active item without deleting the prior row.
 - Update the "Trojan Horse Opportunities" section if feature area groupings changed
-- If you discovered new debt during the fix, add it to the register using the per-block format
+- If you discovered new debt during the fix, add it to the register in its format
 
 ### Step 4 — Boy Scout
 Apply Boy Scout Rule (AGENTS.md > Boy Scout Rule) to every file touched during the fix.

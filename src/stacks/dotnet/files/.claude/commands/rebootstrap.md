@@ -212,13 +212,13 @@ Do NOT touch the Codebase Context or Repository Structure sections unless a stru
 
 ### 3b: Update TECH_DEBT.md
 
-For each resolved item found in Phase 2, propose deletion of its `## DEBT-NNN` block.
+For each resolved item found in Phase 2, propose deleting it: its `## DEBT-NNN` block, or its row where the register is a table.
 For each new item found, derive stable key `<area>::<claim-slug>` and compare its problem, consequence, and path/symbol scope with `## Dismissed proposals`. Suppress a matching dismissal. Reopen only for materially changed evidence, preserving the prior row and adding `Reopens dismissal: <key>` plus `Evidence delta: <specific change>` to the proposed active block.
 For each item whose recommended fix has changed, propose an update to the Recommended fix section.
 
 If the developer rejects a proposed new item, distinguish **Reject this run** from **Dismiss as not debt**. Only the latter, with a developer-supplied reason, appends a dismissal row (key, affected paths/symbols, evidence reviewed, date, reason). Never turn defer or silence into a dismissal, and never delete prior dismissal rows.
 
-Reminder: items are per-block — to remove a resolved item, delete its `## DEBT-NNN` block. To add a new item, follow the template at the top of TECH_DEBT.md.
+Reminder: items are `## DEBT-NNN` blocks — to remove a resolved item, delete its block; to add one, follow the template at the top of TECH_DEBT.md. A register that keeps its items as table rows instead (an older format, with IDs such as `TD-01`) stays a table: delete the row, and add a row in its columns with the next unused ID of its scheme.
 
 ### 3c: Re-confirm Known Hazard Areas
 

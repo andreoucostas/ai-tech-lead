@@ -169,4 +169,4 @@ For each 🔴 Critical and any 🟡 Moderate flagged as systematic, offer to app
 <the change and any risks>
 ```
 
-Check `## Dismissed proposals` for the same key first and skip a match. Only append — never overwrite existing blocks.
+Where the register keeps its items as table rows instead (an older format, with IDs such as `TD-01`), add a row in its columns with the next unused ID of its scheme. Check `## Dismissed proposals` for the same key first and skip a match; a register without that section has no dismissals. Only append — never overwrite existing items.

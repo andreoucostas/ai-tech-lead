@@ -15,8 +15,8 @@ Before presenting work as complete:
   as non-mutating validation/dry-run, or the developer explicitly authorizes execution against a
   known target.
 - New pattern introduced? → flag that AGENTS.md may need updating.
-- TECH_DEBT.md item fully resolved by this change (every file it lists)? → delete that item, its
-  whole `## DEBT-NNN` block, in the same change and name it; partly resolved → update the item and
+- TECH_DEBT.md item fully resolved by this change (every file it lists)? → delete that item (its
+  whole `## DEBT-NNN` block, or its row where the register is a table) in the same change and name it; partly resolved → update the item and
   say what remains.
 - Convention contradicted? → ask whether to update the convention or change the implementation.
 - **Close with a Verification & confidence line** (calibration): in one or two lines, separate what
