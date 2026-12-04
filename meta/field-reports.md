@@ -646,6 +646,31 @@ unread) and WSD-136's (reviews running on changes that did not need one) are **n
 
 ---
 
+## Report #21 — an updated repository still asks for an interface per injected service
+
+| | |
+|---|---|
+| **Date received** | 2026-12-04 |
+| **Stack / repo shape** | .NET (the line is the .NET defaults' wording); repository shape not captured |
+| **Framework installed** | first installed "25 or something", updated through several releases, last from 0.95.0 to 1.0.0 |
+| **Host / IDE** | not captured; the model not captured |
+| **What misfired** | Seen by the maintainer in a repository after the update: `AGENTS.md > Conventions`, under `### Dependency Injection`, still held "every injected service is depended on through an interface (SOLID mandatory)", word for word the line the old `docs/defaults.md` carried (maintainer, in chat: "Word for word") |
+| **What fired** | not captured; the update ran and left the line, as no update reads `Conventions` |
+| **What got ignored** | not captured; today's rule (Leanness #2) asks for a seam only where project evidence needs one, so the old line contradicts it |
+| **Hook noise** | not captured |
+| **Token pain** | not captured |
+| **Reporter** | the maintainer, in chat, from a repository they looked at |
+
+**Cause, read 2026-12-04.** An earlier `/bootstrap` copied its release's greenfield defaults into `Conventions`; the
+update's clean-up (WSD-149) removes only text a release shipped in the instruction file, so a copied rule was never
+read. The other old starter text and files an update left were surveyed the same day.
+
+**Outcome:** fixed as B-595 (WSD-161). Decisions indexed on the subject, read at intake: WSD-149's **Reopen** trigger
+("an update that left an old rule the team expected gone") is **met**; WSD-104's (one-method or pass-through services) is
+not. B-543's question (old rule text keeping single-implementation interfaces alive) gains a second carrier.
+
+---
+
 ## Intake gaps (a finding in its own right)
 
 Reports arrive as a sentence or two about one defect, and most table fields go uncaptured.

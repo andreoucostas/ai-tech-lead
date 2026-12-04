@@ -62,7 +62,9 @@ owns, and which are yours, is in [reference.md](reference.md#files-and-ownership
    on your yes. To remove the file, apply the update with `-RemoveLeftovers`; if you already applied it without
    the switch, commit, then run it again with the switch. The file goes once the last commit or a saved
    copy holds it. On a first install, a brownfield install or with `-Reinstall` the switch removes
-   nothing, and a line says so; so does an update that finds nothing for it.
+   nothing, and a line says so; so does an update that finds nothing for it. `-Reinstall` keeps such a
+   file and names it as an update does; to remove it, commit the reinstall, then run a plain update
+   with `-RemoveLeftovers`.
 
    **When the update refuses and names `-Reinstall`:** your install is older than any release the
    installer can clean up after, so a plain update would leave the old hooks, commands and settings
@@ -219,13 +221,15 @@ Most updates need none of these. Do each only when its condition holds.
   see its changes) is kept and named on a `CANT-VERIFY:` line; commit the reinstall and run the installer
   again without `-Reinstall`, and that update saves a copy and replaces it. A first install does not do this.
 
-- **An old seeded file you edited keeps a line that tells agents to run a retired command or to
-  read `CLAUDE.md`.** An update now rewrites such a line to this release's wording when it is exactly
-  what an earlier release shipped there and nothing else of the file changes: the two `/security-review`
-  lines at the top of `SECURITY_FINDINGS.md` and its `Findings` placeholder row, the `CLAUDE.md` line at
-  the top of `FRAMEWORK-CONTEXT.md` and of `docs/architecture-decisions.md`, and in `AGENTS.md` the old
-  `Common Tasks` opening and `/bootstrap` line, the `Registers` line that named `/security-review`, and
-  the comment line under `Architecture Decisions`. The two `CLAUDE.md` lines of `FRAMEWORK-CONTEXT.md`
+- **An old seeded file you edited keeps a line an earlier release shipped there.** An update now
+  rewrites such a line to this release's wording when it is exactly what an earlier release shipped
+  there and nothing else of the file changes: the two `/security-review` lines at the top of
+  `SECURITY_FINDINGS.md` and its `Findings` placeholder row, the `CLAUDE.md` line at the top of
+  `FRAMEWORK-CONTEXT.md` and of `docs/architecture-decisions.md`, the opening line of
+  `docs/wiki/INDEX.md`, and in `AGENTS.md` the old placeholder lines under `Codebase Context`,
+  `Repository Structure` and `Conventions`, the old `Common Tasks` opening, `/bootstrap`, `add-tests` and
+  `dependency-audit` lines, the `Registers` line that named `/security-review`, and the comment line
+  under `Architecture Decisions`. The two `CLAUDE.md` lines of `FRAMEWORK-CONTEXT.md`
   and `docs/architecture-decisions.md`, in a file you edited, change only once the `## Architecture
   Decisions` section is in `AGENTS.md` and no longer in `CLAUDE.md`, each read outside code fences: the
   same update moves it there, or you merged by hand. Before that they stay as they are, with nothing said
@@ -249,6 +253,18 @@ Most updates need none of these. Do each only when its condition holds.
   when your last commit holds the file as it is on disk, and otherwise keeps the file and names it on a
   `CANT-VERIFY:` line; a `CLAUDE.md` it moves to `docs/pre-adoption/` or deletes counts as gone, so the
   two `CLAUDE.md` lines change in the same run. It prints no summary count. A first install does not do this.
+
+- **`AGENTS.md > Conventions` holds a rule an earlier `/bootstrap` copied from `docs/defaults.md`.**
+  An earlier `/bootstrap` could copy its release's greenfield defaults into `Conventions` word for
+  word, such as "every injected service is depended on through an interface (SOLID mandatory)". This
+  release words most of those rules otherwise and no longer sets some. An update now gives a line that
+  is byte for byte such a rule this release's line from `docs/defaults.md`, or removes it where this
+  release sets none, and leaves every other line; a `NOTICE:` line counts the lines, says where they
+  came from and where the original is (the last commit, or a copy under
+  `.claude/framework-update-backup/instruction-files/`). A rule your team reworded, by one character or more,
+  is never changed; one with a line of yours indented under it stays as it is and a `NOTICE:` line names
+  it. To keep an old rule, reword it, or restore it from the commit the `NOTICE:` line names and reword
+  it: the next update leaves it. A first install does not do this.
 
 - **`.claude/ai-audit.log` is tracked by Git.** From the repository root, run
   `git ls-files -- .claude/ai-audit.log`. A non-zero exit means tracking could not be examined;

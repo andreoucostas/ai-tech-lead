@@ -113,11 +113,18 @@ if (-not (Get-Command git -CommandType Application -ErrorAction SilentlyContinue
             $t = $fx.Path
             $toolBefore = [IO.File]::ReadAllBytes((Join-Path $t 'scripts/consumer-tool.ps1'))
             $localBefore = [IO.File]::ReadAllBytes((Join-Path $t '.claude/settings.local.json'))
+            $copilotBefore = [IO.File]::ReadAllBytes((Join-Path $t '.github/copilot-instructions.md'))
             $r = Invoke-ReinstallInstaller -Target $t -Switches @('-Reinstall')
             $o = $r.Out
             Assert ($r.Exit -eq 0) "expected exit 0 from -Reinstall, got $($r.Exit): $o"
             Assert-BytesEqual $toolBefore ([IO.File]::ReadAllBytes((Join-Path $t 'scripts/consumer-tool.ps1'))) "scripts/consumer-tool.ps1 bytes changed: $o"
             Assert-BytesEqual $localBefore ([IO.File]::ReadAllBytes((Join-Path $t '.claude/settings.local.json'))) ".claude/settings.local.json bytes changed: $o"
+            # B-595: the sweep never reaches the retired Copilot file; it stays as it is and is named as a plain update names it.
+            Assert-BytesEqual $copilotBefore ([IO.File]::ReadAllBytes((Join-Path $t '.github/copilot-instructions.md'))) ".github/copilot-instructions.md bytes changed: $o"
+            $copilotNotice = @($o -split '\r?\n' | Where-Object { $_ -match 'NOTICE: kept \.github/copilot-instructions\.md: ' })
+            Assert ($copilotNotice.Count -eq 1 -and $copilotNotice[0].Contains('commit this reinstall, then run a plain update with -RemoveLeftovers')) "-Reinstall kept .github/copilot-instructions.md without one NOTICE saying how to remove it: $o"
+            # B-595: the eval runner v0.26.0 installed is in the ledger now, so the sweep takes it with the other retired files.
+            foreach ($e in 'tests/evals/run_evals.py', 'tests/evals/requirements.txt') { Assert (-not (Test-Path -LiteralPath (Join-Path $t $e))) "$e, retired in 0.52.1, is still present after -Reinstall: $o" }
             $text = ''
             foreach ($n in 'docs/pre-adoption/AGENTS.md', 'docs/pre-adoption/CLAUDE.md') { $p = Join-Path $t $n; if (Test-Path -LiteralPath $p) { $text += [IO.File]::ReadAllText($p) } }
             Assert ($text -match 'CONSUMER SENTINEL 7f3a') "the project text did not survive into docs/pre-adoption/: $o"
@@ -1972,8 +1979,8 @@ $copilotGenerated = $copilotUtf8.GetBytes("$copilotOpening`n`n## Naming`n`n- Acm
     }
 }
 
-# -Reinstall never reads the retired file: over a committed generated copy and a committed released copy it changes nothing and
-# prints nothing about either, with the switch given.
+# -Reinstall never changes the retired file: over a committed generated copy and a committed released copy, with the switch
+# given, it keeps each byte for byte and names it as an update does, saying how to remove it (B-595; it used to say nothing).
 & {
     $targets = foreach ($kind in 'generated', 'released') {
         $tr = Join-Path ([IO.Path]::GetTempPath()) "copilot-reinstall-$kind-$(Get-Random)"
@@ -1997,12 +2004,14 @@ $copilotGenerated = $copilotUtf8.GetBytes("$copilotOpening`n`n## Naming`n`n- Acm
             $x | Add-Member -NotePropertyName Exit -NotePropertyValue $LASTEXITCODE
         }
 
-        It 'retired copilot file: -Reinstall with -RemoveLeftovers leaves a committed generated or released copy alone and says nothing about it' {
+        It 'retired copilot file: -Reinstall with -RemoveLeftovers leaves a committed generated or released copy alone and names it' {
             foreach ($x in $targets) {
                 Assert ($x.Exit -eq 0) "$($x.Kind): -Reinstall exited $($x.Exit): $($x.Out)"
                 Assert (Test-Path -LiteralPath (Join-Path $x.Target $copilotRel) -PathType Leaf) "$($x.Kind): the copy is gone. Output:`n$($x.Out)"
                 Assert-BytesEqual -Expected $x.Bytes -Actual ([IO.File]::ReadAllBytes((Join-Path $x.Target $copilotRel))) -Message "$($x.Kind): -Reinstall changed the copy. Output:`n$($x.Out)"
-                Assert ((Get-CopilotLines $x.Out 'NOTICE: (kept|removing) \.github/copilot-instructions\.md').Count -eq 0) "$($x.Kind): a kept or removing NOTICE about the copy. Output:`n$($x.Out)"
+                Assert ((Get-CopilotLines $x.Out 'NOTICE: removing \.github/copilot-instructions\.md').Count -eq 0) "$($x.Kind): a removing NOTICE about the copy. Output:`n$($x.Out)"
+                $kept = Get-CopilotLines $x.Out 'NOTICE: kept \.github/copilot-instructions\.md: '
+                Assert ($kept.Count -eq 1 -and $kept[0].Contains('commit this reinstall, then run a plain update with -RemoveLeftovers')) "$($x.Kind): no one kept NOTICE saying how to remove the copy. Output:`n$($x.Out)"
                 Assert ((Get-CopilotLines $x.Out 'CANT-VERIFY: \.github/copilot-instructions\.md').Count -eq 0) "$($x.Kind): a CANT-VERIFY line about the copy. Output:`n$($x.Out)"
             }
         }
@@ -2839,6 +2848,71 @@ foreach ($oslSplit in @(
         }
     } finally { Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue }
 }
+
+# B-595: rules an earlier /bootstrap copied into AGENTS.md > Conventions from that release's docs/defaults.md (an interface for
+# every injected service, fixed DI lifetimes, one test naming scheme) that this release words otherwise or no longer sets. A plain
+# update gives a line that is byte for byte such a rule this release's line, or removes it where this release sets none, keeps
+# every other byte and says where the line came from; a rule the team reworded is never changed, and one a team line hangs on is
+# kept and named.
+$cdOldDefaults = $copilotUtf8.GetString((Get-CopilotReleasedBytes 'v0.26.0:dist/dotnet/docs/defaults.md')) -split '\r?\n'
+$cdNewDefaults = $copilotUtf8.GetString([IO.File]::ReadAllBytes((Join-Path $repoRoot 'dist/dotnet/docs/defaults.md'))) -split '\r?\n'
+$cdPick = {
+    param([string[]]$Lines, [string]$Prefix)
+    $hit = @($Lines | Where-Object { $_.StartsWith($Prefix, [StringComparison]::Ordinal) })
+    if ($hit.Count -ne 1) { throw "calibration: $($hit.Count) lines start with $Prefix" }
+    return $hit[0].TrimEnd()
+}
+$cdDipOld = & $cdPick $cdOldDefaults '- **DIP (mandatory'
+$cdDipNew = & $cdPick $cdNewDefaults '- **DIP (see the framework rules'
+$cdLifeOld = & $cdPick $cdOldDefaults '- Services: scoped.'
+$cdLifeNew = & $cdPick $cdNewDefaults '- Where the project already evidences DI'
+$cdNamingOld = & $cdPick $cdOldDefaults '- Test naming:'
+$cdReworded = '- Services: scoped, except the cache, which is a singleton.'
+
+# Committed: the two DI rules get this release's lines, the naming rule goes, and the team's lines and reworded rule stay.
+& {
+    $text = "# Acme`n`n## Conventions`n`n### Dependency Injection`n$cdDipOld`n$cdLifeOld`n- We register services in ``ServiceCollectionExtensions.cs``.`n$cdReworded`n`n### Testing`n$cdNamingOld`n- Our tests live in ``tests/Acme.Tests``.`n`n## Architecture Decisions`n`n- ADR-001: we keep one ADR log.`n"
+    $expected = $text.Replace("$cdDipOld`n", "$cdDipNew`n").Replace("$cdLifeOld`n", "$cdLifeNew`n").Replace("$cdNamingOld`n", '')
+    $t = New-SeedConsumer -Files @{ 'AGENTS.md' = $copilotUtf8.GetBytes($text) } -Git
+    try {
+        $head = (& git -C $t rev-parse HEAD).Trim()
+        $out = Invoke-Installer -Dist 'dotnet' -Target $t
+        $exit = $LASTEXITCODE
+        $after = $copilotUtf8.GetString((Get-SeedBytes $t 'AGENTS.md'))
+
+        It 'B-595 copied defaults: AGENTS.md > Conventions gets today''s DI rules for the copied old ones, loses the old naming rule, and keeps the team''s lines and reworded rule' {
+            Assert ($exit -eq 0) "update exited ${exit}: $out"
+            Assert ($cdDipOld -cne $cdDipNew -and $cdLifeOld -cne $cdLifeNew -and -not ($cdNewDefaults -ccontains $cdNamingOld)) 'calibration: today''s defaults still hold an old line'
+            Assert ($after -ceq $expected) "AGENTS.md is not the team's file with only the three copied rules changed. Output:`n$out"
+            $notice = Get-CopilotLines $out "NOTICE: updating 3 old template lines in AGENTS\.md > Conventions: 2 to this release's wording and 1 removed, as this release no longer sets it \("
+            Assert ($notice.Count -eq 1) "expected one NOTICE counting 3 lines, 2 reworded and 1 removed. Output:`n$out"
+            Assert ($notice[0].Contains('/bootstrap copied') -and $notice[0].Contains('docs/defaults.md')) "the NOTICE does not say /bootstrap copied the lines from docs/defaults.md: $($notice[0])"
+            Assert ($notice[0].Contains($head)) "the NOTICE does not name commit ${head}: $($notice[0])"
+            Assert (-not $notice[0].Contains('except the cache')) "the NOTICE mentions the reworded rule: $($notice[0])"
+        }
+    } finally { Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue }
+}
+
+# A team line indented under a copied rule continues it: the rule stays as it is, and the NOTICE names it, where it came from,
+# and whether this release words it otherwise or no longer sets it.
+& {
+    $text = "# Acme`n`n## Conventions`n`n### Dependency Injection`n$cdLifeOld`n  The cache is the one exception: it is scoped per tenant.`n`n### Testing`n$cdNamingOld`n  Integration tests add the endpoint name in front.`n`n## Architecture Decisions`n`n- ADR-001: we keep one ADR log.`n"
+    $t = New-SeedConsumer -Files @{ 'AGENTS.md' = $copilotUtf8.GetBytes($text) } -Git
+    try {
+        $out = Invoke-Installer -Dist 'dotnet' -Target $t
+        $exit = $LASTEXITCODE
+        $after = $copilotUtf8.GetString((Get-SeedBytes $t 'AGENTS.md'))
+
+        It 'B-595 copied defaults: copied rules with a team line indented under each stay as they are and are named as copied, reworded or no longer set' {
+            Assert ($exit -eq 0) "update exited ${exit}: $out"
+            Assert ($after -ceq $text) "AGENTS.md changed. Output:`n$out"
+            $notice = Get-CopilotLines $out 'NOTICE: kept old template text in AGENTS\.md as it is: '
+            Assert ($notice.Count -eq 1) "expected one NOTICE naming the kept rule. Output:`n$out"
+            Assert ($notice[0].Contains('/bootstrap copied') -and $notice[0].Contains('docs/defaults.md') -and $notice[0].Contains("'- Services: scoped.") -and $notice[0].Contains("'The cache is the one exception") -and $notice[0].Contains("'- Test naming:")) "the NOTICE does not name the rules, the lines under them and where they came from: $($notice[0])"
+            Assert ($notice[0].Contains('that this release words otherwise or no longer sets')) "the NOTICE does not say one rule is worded otherwise and one no longer set: $($notice[0])"
+        }
+    } finally { Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue }
+}
 # Old-layout angular installs, committed: after the layout move AGENTS.md holds this release's Common Tasks lines and the
 # Architecture Decisions comment line; a team line right under the old /bootstrap line (not a rename) keeps it, named.
 $oslCtIntro = @('Skills are a delivery-profile superset, not evidence that they apply. Use only when repository', 'evidence satisfies the gate:')
@@ -2889,7 +2963,8 @@ function Invoke-OslOldLayout {
         Assert ($tasks -ccontains $oslCtBootstrap -and $tasks -ccontains $oslCtRegisters) "Common Tasks lacks today's /bootstrap or Registers line: $($tasks -join ' | ')"
         Assert (@($tasks | Where-Object { $_.Contains('Recipes live as') -or $_.Contains('.github/skills') -or $_.Contains('/security-review') }).Count -eq 0) "an old Common Tasks line is left: $($tasks -join ' | ')"
         Assert ((Get-OslSection $run.Agents '## Architecture Decisions') -ccontains $oslAdComment) "the Architecture Decisions comment does not name AGENTS.md: $((Get-OslSection $run.Agents '## Architecture Decisions') -join ' | ')"
-        Assert ((Get-CopilotLines $run.Out "updating 4 old template lines in AGENTS\.md > Architecture Decisions and > Common Tasks to this release's wording").Count -eq 1) "expected one NOTICE counting 4 lines. Output:`n$($run.Out)"
+        # B-595: its old placeholder lines and skill lines are updated in the same NOTICE.
+        Assert ((Get-CopilotLines $run.Out "updating 11 old template lines in AGENTS\.md > Codebase Context, > Repository Structure, > Conventions, > Architecture Decisions and > Common Tasks to this release's wording").Count -eq 1) "expected one NOTICE counting 11 lines. Output:`n$($run.Out)"
         Assert ((Get-CopilotLines $run.Out 'kept old template text').Count -eq 0) "a line was kept by the hanging-line guard. Output:`n$($run.Out)"
     }
 }
@@ -2907,7 +2982,7 @@ function Invoke-OslOldLayout {
         Assert ($tasks -ccontains $oslCtRegisters -and (Get-OslSection $run.Agents '## Architecture Decisions') -ccontains $oslAdComment) "the Registers or comment line is not today's. AGENTS.md:`n$($run.Agents)"
         $kept = Get-CopilotLines $run.Out "NOTICE: kept old template text in AGENTS\.md as it is: the line '``/bootstrap`` adds project-specific skill\.\.\.' under Common Tasks \(under it: 'Our team drafts skills in docs/skill-dra\.\.\.'\)\."
         Assert ($kept.Count -eq 1) "expected one NOTICE naming the kept line and the team line. Output:`n$($run.Out)"
-        Assert ((Get-CopilotLines $run.Out "updating 2 old template lines in AGENTS\.md > Architecture Decisions and > Common Tasks").Count -eq 1) "expected one NOTICE counting 2 lines. Output:`n$($run.Out)"
+        Assert ((Get-CopilotLines $run.Out "updating 6 old template lines in AGENTS\.md > Conventions, > Architecture Decisions and > Common Tasks").Count -eq 1) "expected one NOTICE counting 6 lines. Output:`n$($run.Out)"
     }
 }
 

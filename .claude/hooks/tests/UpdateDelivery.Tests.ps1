@@ -448,6 +448,14 @@ function Get-B561Lines { param([string]$Output, [string]$Pattern) return , @($Ou
             @("- ``add-endpoint`` — add a new HTTP API endpoint end-to-end (domain → service → DTO → validator → controller → integration test)`n", ''),
             @("- ``add-entity`` — add a new EF Core entity with configuration and migration review`n", ''),
             @("- ``register-service`` — register a new service in DI with the right lifetime`n", ''),
+            # The old placeholder and skill lines of the seed, which an update gives this release's wording (B-595).
+            @('What this application does, who uses it, key domain concepts, and critical user journeys.', 'What this repository delivers, who uses its outputs, key domain concepts, and critical journeys.'),
+            @('Project layout, layering strategy, dependency direction between projects, entry points, and where to put new code.', 'Evidence-backed layout, boundaries, entry points, change locations.'),
+            @('Include a text or mermaid diagram showing project dependencies.', 'Evidence-backed dependency/data-flow diagram, when applicable.'),
+            @('<!-- Until /bootstrap runs, defer to docs/defaults.md for greenfield .NET conventions. -->', '_Until `/bootstrap`, use applicable `docs/defaults.md` blocks only; the profile proves nothing._'),
+            @('<!-- Each convention: the rule, then 1-2 sentence rationale. -->', '<!-- Each convention: one line, the rule and its reason. -->'),
+            @('- `add-tests` — add unit/integration tests following project patterns (xUnit + `WebApplicationFactory`)', '- `add-tests` — add unit/integration tests following the repo''s existing test framework, fixtures, and naming'),
+            @('- `dependency-audit` — scan for vulnerable/deprecated/outdated NuGet packages and set up automated dependency scanning (Dependabot or Renovate)', '- `dependency-audit` — scan for vulnerable/deprecated/outdated NuGet packages, set up automated scanning, or upgrade .NET to a newer major'),
             # The old seed lines a release from 0.76.0 still shipped there, which an update gives this release's wording (B-573).
             @('     added by the create-adr skill. Rationale: CLAUDE.md loads on nearly every agent turn and', '     added by the create-adr skill. Rationale: AGENTS.md loads on nearly every agent turn and'),
             @('Recipes live as **skills**, auto-discovered by both Claude Code (`.claude/skills/`) and GitHub Copilot (`.github/skills/`) — the model triggers the relevant one when you describe that kind of task. Current skills:', "Skills are a delivery-profile superset, not evidence that they apply. Use only when repository`nevidence satisfies the gate:"),

@@ -338,7 +338,8 @@ function Read-SupersededSeedFiles {
 # successor (one line, or several joined with LF; $null where the sentence is gone), whether the hanging-line guard applies (a
 # successor that only puts a current name for a retired one does not need it), whether the line is changed only when AGENTS.md
 # holds the project instructions once the run is done (needs-instructions-in-agents: a line that names AGENTS.md as that file)
-# and what the line was about. Returns the
+# and what the line was about. An entry with copied-from 'docs/defaults.md' is a rule an earlier release's /bootstrap copied
+# from that file into AGENTS.md (never a line the release shipped there), and the messages say so. Returns the
 # entries by file; $null when the ledger has no such key; a key in any other shape is refused as the ledger's other errors are.
 function Read-SupersededSeedLines {
     param([Parameter(Mandatory = $true)][string]$Path, [Parameter(Mandatory = $true)][string[]]$Allowed)
@@ -357,9 +358,10 @@ function Read-SupersededSeedLines {
             ($null -ne $entry.replacement -and ($entry.replacement -isnot [string] -or $entry.replacement.Contains([string][char]13) -or
                 @($entry.replacement.Split([char]10) | Where-Object { $_.Trim().Length -eq 0 -or $_ -cne $_.TrimEnd() }).Count -gt 0)) -or
             $entry.'hanging-line-guard' -isnot [bool] -or $entry.'needs-instructions-in-agents' -isnot [bool] -or
-            $entry.about -isnot [string] -or $entry.about.Trim().Length -eq 0 -or $entry.about -match '[\r\n]') { throw "$malformed (an entry)" }
+            $entry.about -isnot [string] -or $entry.about.Trim().Length -eq 0 -or $entry.about -match '[\r\n]' -or
+            ($entry.PSObject.Properties.Name -ccontains 'copied-from' -and ($entry.'copied-from' -isnot [string] -or $entry.'copied-from' -cne 'docs/defaults.md' -or $entry.file -cne 'AGENTS.md'))) { throw "$malformed (an entry)" }
         if (-not $byFile.ContainsKey($entry.file)) { $byFile[$entry.file] = New-Object System.Collections.Generic.List[object] }
-        $byFile[$entry.file].Add([pscustomobject]@{ Place = $entry.place; Digest = $entry.'known-line-sha256'; Replacement = $entry.replacement; Guard = $entry.'hanging-line-guard'; NeedsAgents = $entry.'needs-instructions-in-agents'; About = $entry.about })
+        $byFile[$entry.file].Add([pscustomobject]@{ Place = $entry.place; Digest = $entry.'known-line-sha256'; Replacement = $entry.replacement; Guard = $entry.'hanging-line-guard'; NeedsAgents = $entry.'needs-instructions-in-agents'; About = $entry.about; Copied = ($entry.PSObject.Properties.Name -ccontains 'copied-from') })
     }
     # A successor line that is itself listed in its place would be rewritten again by every update.
     foreach ($file in $byFile.Keys) {
@@ -680,7 +682,7 @@ function Get-SeedLineCleanup {
     param([AllowEmptyString()][string]$Text, [AllowEmptyCollection()][object[]]$Entries)
     $parsed = Get-InstructionSections -Text $Text
     $result = [pscustomobject]@{
-        Text = $Text; Changed = 0
+        Text = $Text; Changed = 0; Dropped = 0; Copied = 0; HungCopied = 0; HungDropped = 0
         About = New-Object System.Collections.Generic.List[string]
         Places = New-Object System.Collections.Generic.List[string]
         HungKept = New-Object System.Collections.Generic.List[string]
@@ -725,15 +727,17 @@ function Get-SeedLineCleanup {
                     $above = Get-InstructionLineCore -Line $lines[$i - 1]
                     if ($above.Length -gt 0 -and $above -cnotmatch '^#{1,6}(\s|$)' -and -not $listed.Contains((Get-InstructionDigest -Text $above))) { $hang = "above it: '$(& $short $above)'" }
                 }
-                if ($hang) { $result.HungKept.Add("the line '$(& $short $core)'$where ($hang)"); continue }
+                if ($hang) { $result.HungKept.Add("the line '$(& $short $core)'$where ($hang)"); if ($entry.Copied) { $result.HungCopied++ }; if ($null -eq $entry.Replacement) { $result.HungDropped++ }; continue }
             }
             if ($null -ne $entry.Replacement) {
                 $out[$i] = @($entry.Replacement.Split([char]10) | ForEach-Object { $_ + $cr }) -join [string][char]10
             } else {
                 $drop[$i] = $true
+                $result.Dropped++
                 if ($i + 1 -lt $region.End -and $i -gt $region.First -and (Get-InstructionLineCore -Line $lines[$i - 1]).Length -eq 0 -and
                     (Get-InstructionLineCore -Line $lines[$i + 1]).Length -eq 0 -and -not $parsed.Fenced[$i + 1]) { $drop[$i + 1] = $true }
             }
+            if ($entry.Copied) { $result.Copied++ }
             $result.Changed++
             if (-not $result.About.Contains($entry.About)) { $result.About.Add($entry.About) }
             if (-not $result.Places.Contains($region.Place)) { $result.Places.Add($region.Place) }
@@ -2540,9 +2544,10 @@ foreach ($entry in $reinstallArchivePlan) { [void]$protectedReferenceCandidates.
 # The retired .github/copilot-instructions.md, read once here, before the stale-reference scan: a plain update (never a first
 # install or -Reinstall) given -RemoveLeftovers removes a copy the framework wrote (Get-RetiredCopilotKind), so the scan
 # leaves such a copy out.
-# What happens to it is decided beside the instruction-file clean-up below, once Git has been asked about the tree.
+# What happens to it is decided beside the instruction-file clean-up below, once Git has been asked about the tree. -Reinstall
+# reads it too and names it as a plain update without the switch does, removing nothing: its sweep never reaches the file.
 $copilotFile = $null
-if ($updateMode -and -not $Reinstall -and $null -ne $retiredCopilot) {
+if ($updateMode -and $null -ne $retiredCopilot) {
     $copilotPath = Get-ContainedTargetPath -Relative $retiredCopilot.Path
     $copilotEntry = $null
     try { $copilotEntry = Get-LiteralItem -Path $copilotPath }
@@ -2565,7 +2570,7 @@ if ($updateMode -and -not $Reinstall -and $null -ne $retiredCopilot) {
         }
     }
     # Only a copy this run goes on to remove leaves the scan: a released or generated copy with -RemoveLeftovers. A kept copy stays in it.
-    if ($null -ne $copilotFile -and -not $copilotFile.Problem -and $copilotFile.Kind -cne 'team' -and $RemoveLeftovers) { [void]$protectedReferenceCandidates.Remove($retiredCopilot.Path) }
+    if ($null -ne $copilotFile -and -not $copilotFile.Problem -and $copilotFile.Kind -cne 'team' -and $RemoveLeftovers -and -not $Reinstall) { [void]$protectedReferenceCandidates.Remove($retiredCopilot.Path) }
 }
 # The seeded team files still exactly a text an earlier release shipped there (Read-SupersededSeedFiles), read once here, before
 # the stale-reference scan: a plain update replaces each with this release's text, so the scan leaves out one it can write. A
@@ -3580,19 +3585,31 @@ function Join-Names {
     return (@($Names | Select-Object -First ($Names.Count - 1)) -join ', ') + ' and ' + $Names[-1]
 }
 # The lines a seed-line clean-up (Get-SeedLineCleanup) prints for one file: what it changed and where the original is, and
-# each old line it kept because a line next to it hangs on it. $Where is lower-case, as the clean-up above writes it.
+# each old line it kept because a line next to it hangs on it. $Where is lower-case, as the clean-up above writes it. A rule
+# /bootstrap copied from docs/defaults.md (Copied, HungCopied) is said to be one, not a line the release shipped there; a line
+# with no successor (Dropped, HungDropped) is said to be one this release no longer sets, not one it words otherwise.
 function Get-SeedLineNotices {
     param([string]$Relative, $Cleanup, [string]$Where)
     $notices = @()
+    $origin = {
+        param([int]$All, [int]$Copied)
+        if ($Copied -eq 0) { 'a line an earlier framework release shipped there' }
+        elseif ($Copied -eq $All) { "a rule an earlier release's /bootstrap copied there from that release's docs/defaults.md" }
+        else { 'a line an earlier framework release shipped there, or a rule its /bootstrap copied there from docs/defaults.md' }
+    }
     if ($Cleanup.HungKept.Count -gt 0) {
         $one = $Cleanup.HungKept.Count -eq 1
-        $notices += "NOTICE: kept old template text in $Relative as it is: $(Join-Names @($Cleanup.HungKept)). $(if ($one) { 'It is' } else { 'Each is' }) byte for byte a line an earlier framework release shipped there that this release words otherwise, but a line right next to $(if ($one) { 'it' } else { 'each' }) (quoted in the brackets), with no empty line between, is not one this update changes and may continue it or depend on it, so rewording the old line could change what that line means. Bring both up to date by hand."
+        $notices += "NOTICE: kept old template text in $Relative as it is: $(Join-Names @($Cleanup.HungKept)). $(if ($one) { 'It is' } else { 'Each is' }) byte for byte $(& $origin $Cleanup.HungKept.Count ([int]$Cleanup.HungCopied)) $(if ([int]$Cleanup.HungDropped -eq 0) { 'that this release words otherwise' } elseif ([int]$Cleanup.HungDropped -eq $Cleanup.HungKept.Count) { 'that this release no longer sets' } else { 'that this release words otherwise or no longer sets' }), but a line right next to $(if ($one) { 'it' } else { 'each' }) (quoted in the brackets), with no empty line between, is not one this update changes and may continue it or depend on it, so rewording the old line could change what that line means. Bring both up to date by hand."
     }
     if ($Cleanup.Changed -gt 0) {
         $one = $Cleanup.Changed -eq 1
         $places = @($Cleanup.Places | Where-Object { $_ -cne '' } | ForEach-Object { "> $($_.Substring(3))" })
         $in = if ($places.Count -eq 0) { $Relative } else { "$Relative $(Join-Names $places)$(if ($Cleanup.Places.Contains('')) { ' and above its first section' })" }
-        $notices += "NOTICE: updating $($Cleanup.Changed) old template $(if ($one) { 'line' } else { 'lines' }) in $in to this release's wording ($($Cleanup.About -join '; ')): $(if ($one) { 'it is' } else { 'each is' }) byte for byte a line an earlier framework release shipped there, and every other line stays as it is. To keep an old line, put it back with any change of wording: a line whose wording differs from the shipped text is never changed, and a line put back word for word is rewritten again by the next update; $Where."
+        $dropped = [int]$Cleanup.Dropped
+        $how = if ($dropped -eq 0) { " to this release's wording" }
+            elseif ($dropped -eq $Cleanup.Changed) { " by removing $(if ($one) { 'it' } else { 'them' }), as this release no longer sets $(if ($one) { 'it' } else { 'them' })" }
+            else { ": $($Cleanup.Changed - $dropped) to this release's wording and $dropped removed, as this release no longer sets $(if ($dropped -eq 1) { 'it' } else { 'them' })" }
+        $notices += "NOTICE: updating $($Cleanup.Changed) old template $(if ($one) { 'line' } else { 'lines' }) in $in$how ($($Cleanup.About -join '; ')): $(if ($one) { 'it is' } else { 'each is' }) byte for byte $(& $origin $Cleanup.Changed ([int]$Cleanup.Copied)), and every other line stays as it is. To keep an old line, put it back with any change of wording: a line whose wording differs from the shipped text is never changed, and a line put back word for word is rewritten again by the next update; $Where."
     }
     return , $notices
 }
@@ -3734,12 +3751,12 @@ if ($updateMode -and -not $Reinstall -and $null -ne $supersededText) {
         }
         # The old seed lines of the instruction file (Read-SupersededSeedLines), on the text the rule clean-up leaves: only in
         # AGENTS.md, the file that holds the instructions after this run; a CLAUDE.md the layout move does not reach keeps them.
-        $lineCleanup = [pscustomobject]@{ Text = $cleanup.Text; Changed = 0; HungKept = @() }
+        $lineCleanup = [pscustomobject]@{ Text = $cleanup.Text; Changed = 0; Dropped = 0; Copied = 0; HungCopied = 0; HungDropped = 0; HungKept = @() }
         if ($relative -ceq 'AGENTS.md' -and $null -ne $supersededLines -and $supersededLines.ContainsKey('AGENTS.md')) {
             $lineCleanup = Get-SeedLineCleanup -Text $cleanup.Text -Entries $supersededLines['AGENTS.md'].ToArray()
             $cleanup.Text = $lineCleanup.Text
             if ($lineCleanup.HungKept.Count -gt 0) {
-                $instructionMessages.Add((Get-SeedLineNotices -Relative $relative -Cleanup ([pscustomobject]@{ HungKept = $lineCleanup.HungKept; Changed = 0 }) -Where '')[0])
+                $instructionMessages.Add((Get-SeedLineNotices -Relative $relative -Cleanup ([pscustomobject]@{ HungKept = $lineCleanup.HungKept; HungCopied = $lineCleanup.HungCopied; HungDropped = $lineCleanup.HungDropped; Changed = 0 }) -Where '')[0])
                 foreach ($hung in $lineCleanup.HungKept) { $keptFrameworkText.Add('hung') }
             }
         }
@@ -3833,7 +3850,7 @@ if ($updateMode -and -not $Reinstall -and $null -ne $supersededText) {
             $done += "removed the $(Join-Names @($cleanup.SkillLinesRemoved | ForEach-Object { "'$_'" })) Common Tasks $(if ($one) { 'line' } else { 'lines' })"
         }
         if ($lineCleanup.Changed -gt 0) {
-            $instructionMessages.Add((Get-SeedLineNotices -Relative $relative -Cleanup ([pscustomobject]@{ HungKept = @(); Changed = $lineCleanup.Changed; Places = $lineCleanup.Places; About = $lineCleanup.About }) -Where $where)[0])
+            $instructionMessages.Add((Get-SeedLineNotices -Relative $relative -Cleanup ([pscustomobject]@{ HungKept = @(); Changed = $lineCleanup.Changed; Dropped = $lineCleanup.Dropped; Copied = $lineCleanup.Copied; Places = $lineCleanup.Places; About = $lineCleanup.About }) -Where $where)[0])
             $done += "updated $($lineCleanup.Changed) old template $(if ($lineCleanup.Changed -eq 1) { 'line' } else { 'lines' })"
         }
         $instructionCleaned[$relative] = "$($done -join ' and ') ($whereShort)"
@@ -4002,14 +4019,14 @@ if ($null -ne $copilotFile) {
         $instructionMessages.Add("CANT-VERIFY: $copilotRel $($copilotFile.Problem), so this update could not tell whether the framework wrote it and left it as it is. The framework stopped shipping that file in $($retiredCopilot.Version) and no longer generates or checks it, and ${copilotLoads}: whether to keep it current or delete it is your team's decision (docs/upgrade-checklist.md).")
     } elseif ($copilotFile.Kind -ceq 'team') {
         $instructionMessages.Add("NOTICE: kept ${copilotRel}: it is not a text a framework release shipped, does not open with the line the retired /generate-copilot command wrote and carries no comment of that command, so this update treats it as yours. The framework no longer generates or checks it, and $copilotLoads, so keep it current with AGENTS.md or delete it.")
-    } elseif (-not $RemoveLeftovers) {
+    } elseif (-not $RemoveLeftovers -or $Reinstall) {
         $leftoverCandidates++
         $keptFrameworkText.Add('copilot')
         $copilotKnown = if ($copilotFile.Kind -ceq 'released') { 'its text, line endings aside, is one a framework release shipped' } else { "$copilotGenerated, so it may hold your team's edits" }
         # Whether the file goes is the team's call: an agent running the update is told to ask, not to decide. A preview
         # names the one run that removes it, so the question can be settled before the update is applied.
         $copilotAsk = "Whether it goes is your team's decision. If you are an AI agent running this update: ask the person you work for whether to remove it, do not decide for them, and do not pass -RemoveLeftovers unless they say yes; with nobody to ask, leave it and say so"
-        $copilotHow = if ($WhatIf) { 'To remove it, run the update with -RemoveLeftovers instead of the plain one' } else { 'To remove it, commit this update, then run it again with -RemoveLeftovers' }
+        $copilotHow = if ($Reinstall) { 'To remove it, commit this reinstall, then run a plain update with -RemoveLeftovers' } elseif ($WhatIf) { 'To remove it, run the update with -RemoveLeftovers instead of the plain one' } else { 'To remove it, commit this update, then run it again with -RemoveLeftovers' }
         $instructionMessages.Add("NOTICE: kept ${copilotRel}: $copilotKnown. The framework stopped shipping and refreshing that file in $($retiredCopilot.Version), and $copilotLoads, so rules in it may compete with the current ones; but $copilotOnly, so your team may still rely on it and an update removes it only with -RemoveLeftovers. $copilotAsk. $copilotHow (the last commit, or a copy saved under .claude/framework-update-backup/instruction-files/, keeps its content). To keep it, do nothing; to keep it for good, make it your own: replace its first line and any '$($retiredCopilot.Marker)' comment, and bring its rules in step with AGENTS.md; later updates then treat it as yours.")
     } else {
         $leftoverCandidates++

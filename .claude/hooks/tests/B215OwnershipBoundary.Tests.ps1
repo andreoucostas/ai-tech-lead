@@ -664,11 +664,14 @@ It 'old seed files: the shipped installer reads superseded-seed-files strictly' 
 }
 
 # B-573: the single old seed lines an update rewords (superseded-seed-lines), one key in the source ledger, its maintainer
-# baseline and the three dists. Each listed line is one a release from 0.76.0 shipped at its file and place (AGENTS.md read in
+# baseline and the three dists. Each listed line is one a release from 0.26.0 shipped at its file and place (AGENTS.md read in
 # CLAUDE.md before the layout moved); each successor's lines stand, in that order, in today's seed at that place for some
 # product; and every distinct old text of each listed slot (found by its opening words) that no product ships there today is
-# listed. The shipped reader takes the key and refuses a malformed one.
-It 'old seed lines: the ledger lists every old text of each listed slot releases from 0.76.0 shipped, each with a successor today ships' {
+# listed. B-595: an entry marked copied-from is instead a rule line ('- ' first) of docs/defaults.md as a release from 0.26.0
+# or the legacy history before it shipped, which /bootstrap copied into AGENTS.md > Conventions; each successor stands in
+# today's docs/defaults.md, and every old rule line no product's docs/defaults.md holds today is listed but the three Angular
+# command lines, which name a team's own commands. The shipped reader takes the key and refuses a malformed one.
+It 'old seed lines: the ledger lists every old text of each listed slot releases from 0.26.0 shipped, each with a successor today ships' {
     $copies = @('src/core/framework-retirements.json', 'meta/framework-retirements-baseline.json', 'dist/dotnet/framework-retirements.json', 'dist/angular/framework-retirements.json', 'dist/monorepo/framework-retirements.json')
     $source = ([IO.File]::ReadAllText((Join-Path $repoRoot $copies[0])) | ConvertFrom-Json).'superseded-seed-lines'
     Assert ($null -ne $source) 'the source ledger has no superseded-seed-lines key'
@@ -682,17 +685,23 @@ It 'old seed lines: the ledger lists every old text of each listed slot releases
     $functions = @($ast.EndBlock.Statements | Where-Object { $_ -is [Management.Automation.Language.FunctionDefinitionAst] -and $wanted -ccontains $_.Name })
     Assert ($functions.Count -eq $wanted.Count) "the shipped installer defines $($functions.Count) of $($wanted -join ', ')"
     . ([scriptblock]::Create((@($functions | ForEach-Object { $_.Extent.Text }) -join "`n")))
-    # The slots the ledger covers, each found in its place by the opening words every text of it shared.
+    # The slots the ledger covers, each found in its place by the opening words every text of it shared. The Findings row
+    # counts from 0.52.1: an older register has other columns, which an update leaves for the team (docs/upgrade-checklist.md).
     $slots = @(
         @{ File = 'SECURITY_FINDINGS.md'; Place = ''; Opening = '^> Managed by ' },
         @{ File = 'SECURITY_FINDINGS.md'; Place = ''; Opening = '^> Run `/security-' },
-        @{ File = 'SECURITY_FINDINGS.md'; Place = '## Findings'; Opening = '^\| _  \| _ ' },
+        @{ File = 'SECURITY_FINDINGS.md'; Place = '## Findings'; Opening = '^\| _  \| _ '; From = '0.52.1' },
         @{ File = 'FRAMEWORK-CONTEXT.md'; Place = ''; Opening = '^> \*\*Precedence\*\*: ' },
         @{ File = 'docs/architecture-decisions.md'; Place = ''; Opening = '^Append-only ADR log\. ' },
         @{ File = 'AGENTS.md'; Place = '## Common Tasks'; Opening = '^(Recipes live as |Skills are a delivery-profile superset|evidence satisfies the gate)' },
         @{ File = 'AGENTS.md'; Place = '## Common Tasks'; Opening = '^`/bootstrap` ' },
         @{ File = 'AGENTS.md'; Place = '## Common Tasks'; Opening = '^\*\*Registers\*\*: ' },
-        @{ File = 'AGENTS.md'; Place = '## Architecture Decisions'; Opening = '^\s+added by the create-adr skill\. ' }
+        @{ File = 'AGENTS.md'; Place = '## Architecture Decisions'; Opening = '^\s+added by the create-adr skill\. ' },
+        @{ File = 'AGENTS.md'; Place = '## Codebase Context'; Opening = '^What this (application|repository) ' },
+        @{ File = 'AGENTS.md'; Place = '## Repository Structure'; Opening = '^(Project layout|Top-level folder layout|Layout for both stacks|Include a text or mermaid diagram|Evidence-backed )' },
+        @{ File = 'AGENTS.md'; Place = '## Conventions'; Opening = '^(<!-- Until /bootstrap|<!-- Each convention|_Until `/bootstrap`)' },
+        @{ File = 'AGENTS.md'; Place = '## Common Tasks'; Opening = '^- `(add-tests|dependency-audit)` ' },
+        @{ File = 'docs/wiki/INDEX.md'; Place = ''; Opening = '^(PR-reviewed, scoped claims|Scoped claims that agents)' }
     )
     $files = @($slots | ForEach-Object { $_.File } | Select-Object -Unique)
     # The non-fenced lines of each place of a text, as the installer reads them.
@@ -707,21 +716,25 @@ It 'old seed lines: the ledger lists every old text of each listed slot releases
     }
     $show = { param([string]$Spec) $r = Invoke-GitBytes @('cat-file', 'blob', $Spec); if ($r.Exit -ne 0) { return $null }; [Text.UTF8Encoding]::new($false).GetString($r.Bytes) }
     $shipped = @{}   # file|place|digest -> text, every line a release shipped there
+    $defaultsBlobs = @()   # (blob spec, where) of every docs/defaults.md a release shipped
     $old = @{}       # file|place|digest -> 'tag/product', the slot texts
-    $tags = @(& git -C $repoRoot tag --list 'v*' | Where-Object { $_ -match '^v(\d+\.\d+\.\d+)$' -and [version]$Matches[1] -ge [version]'0.76.0' })
-    Assert ($tags.Count -ge 48) "expected at least 48 tags from v0.76.0, got $($tags.Count)"
+    $tags = @(& git -C $repoRoot tag --list 'v*' | Where-Object { $_ -match '^v(\d+\.\d+\.\d+)$' -and [version]$Matches[1] -ge [version]'0.26.0' })
+    Assert ($tags.Count -ge 119) "could not examine: expected at least 119 tags from v0.26.0, got $($tags.Count); fetch tags before running"
     foreach ($tag in $tags) { foreach ($p in 'dotnet', 'angular', 'monorepo') {
         $claude = & $show "${tag}:dist/$p/CLAUDE.md"
         $instruction = if ($null -eq $claude -or $claude -match '(?m)^@AGENTS\.md') { 'AGENTS.md' } else { 'CLAUDE.md' }
         foreach ($file in $files) {
             $text = & $show "${tag}:dist/$p/$(if ($file -ceq 'AGENTS.md') { $instruction } else { $file })"
+            # The wiki index first shipped in 0.27.0; every other file and every later release must read.
+            if ($null -eq $text -and $file -ceq 'docs/wiki/INDEX.md' -and [version]$tag.Substring(1) -lt [version]'0.27.0') { continue }
             Assert ($null -ne $text) "could not read $tag dist/$p/$file"
             $map = & $places $text
             foreach ($place in $map.Keys) { foreach ($line in $map[$place]) { $shipped["$file|$place|$(Get-InstructionDigest -Text $line)"] = $line } }
-            foreach ($slot in @($slots | Where-Object { $_.File -ceq $file })) {
+            foreach ($slot in @($slots | Where-Object { $_.File -ceq $file -and (-not $_.From -or [version]$tag.Substring(1) -ge [version]$_.From) })) {
                 foreach ($line in @($map[$slot.Place] | Where-Object { $_ -cmatch $slot.Opening })) { $old["$file|$($slot.Place)|$(Get-InstructionDigest -Text $line)"] = "$tag/$p" }
             }
         }
+        $defaultsBlobs += , @("${tag}:dist/$p/docs/defaults.md", "$tag/$p")
     } }
     $today = @{}     # file|place -> the lines of each product's seed there
     foreach ($p in 'dotnet', 'angular', 'monorepo') { foreach ($file in $files) {
@@ -729,13 +742,54 @@ It 'old seed lines: the ledger lists every old text of each listed slot releases
         foreach ($place in $map.Keys) { if (-not $today.ContainsKey("$file|$place")) { $today["$file|$place"] = @() }; $today["$file|$place"] += , @($map[$place]) }
     } }
     $todayHas = { param([string]$Key, [string]$Line) @($today[$Key] | Where-Object { $_ -ccontains $Line }).Count -gt 0 }
+    # The rule lines of every docs/defaults.md a release shipped: the tags above, then the legacy history the merge kept.
+    $legacy = @(& git -C $repoRoot log HEAD --format=%H -- legacy/dotnet/docs/defaults.md legacy/angular/docs/defaults.md)
+    Assert ($legacy.Count -gt 0) 'could not examine: no legacy docs/defaults.md history; fetch the full history before running'
+    foreach ($commit in $legacy) { foreach ($s in 'dotnet', 'angular') { $defaultsBlobs += , @("${commit}:legacy/$s/docs/defaults.md", "legacy $s $($commit.Substring(0, 9))") } }
+    $defaultsOld = @{}     # digest -> text, every rule line an old docs/defaults.md held
+    $defaultsWhere = @{}   # digest -> where it was seen
+    foreach ($blob in $defaultsBlobs) {
+        $text = & $show $blob[0]
+        if ($null -eq $text) { continue }
+        foreach ($raw in $text.TrimStart([char]0xFEFF).Split([char]10)) {
+            $line = Get-InstructionLineCore -Line $raw
+            if (-not $line.StartsWith('- ')) { continue }
+            $digest = Get-InstructionDigest -Text $line
+            $defaultsOld[$digest] = $line; $defaultsWhere[$digest] = $blob[1]
+        }
+    }
+    $defaultsToday = @(foreach ($p in 'dotnet', 'angular', 'monorepo') { , @([Text.UTF8Encoding]::new($false).GetString([IO.File]::ReadAllBytes((Join-Path $repoRoot "dist/$p/docs/defaults.md"))).TrimStart([char]0xFEFF).Split([char]10) | ForEach-Object { Get-InstructionLineCore -Line $_ }) })
+    $checkCopied = {
+        param($Entries)
+        $listed = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
+        foreach ($entry in $Entries) {
+            $digest = $entry.'known-line-sha256'
+            [void]$listed.Add($digest)
+            if ($entry.file -cne 'AGENTS.md' -or $entry.place -cne '## Conventions') { throw "copied rule $digest is listed at $($entry.file) '$($entry.place)', not AGENTS.md '## Conventions'" }
+            if (-not $defaultsOld.ContainsKey($digest)) { throw "copied rule $digest is no rule line an old docs/defaults.md held" }
+            if (@($defaultsToday | Where-Object { $_ -ccontains $defaultsOld[$digest] }).Count -gt 0) { throw "copied rule '$($defaultsOld[$digest])' is still in today's docs/defaults.md" }
+            if ($null -ne $entry.replacement) {
+                $want = ($entry.replacement.Split([char]10)) -join "`n"
+                $count = $entry.replacement.Split([char]10).Count
+                $found = $false
+                foreach ($lines in $defaultsToday) { for ($i = 0; $i + $count -le $lines.Count -and -not $found; $i++) { $found = (@($lines[$i..($i + $count - 1)]) -join "`n") -ceq $want } }
+                if (-not $found) { throw "successor of copied rule '$($defaultsOld[$digest])' is not in today's docs/defaults.md: $($entry.replacement)" }
+            }
+        }
+        foreach ($digest in $defaultsOld.Keys) {
+            $line = $defaultsOld[$digest]
+            if (@($defaultsToday | Where-Object { $_ -ccontains $line }).Count -gt 0) { continue }
+            if ($line -cmatch '^- \*\*(Build|Test|Lint)\*\*: `ng ') { continue }
+            if (-not $listed.Contains($digest)) { throw "missing copied rule: '$line' ($($defaultsWhere[$digest]))" }
+        }
+    }
     $check = {
         param($Entries)
         $listed = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
         foreach ($entry in $Entries) {
             $key = "$($entry.file)|$($entry.place)|$($entry.'known-line-sha256')"
             [void]$listed.Add($key)
-            if (-not $shipped.ContainsKey($key)) { throw "listed line $key is no line a release from 0.76.0 shipped at that file and place" }
+            if (-not $shipped.ContainsKey($key)) { throw "listed line $key is no line a release from 0.26.0 shipped at that file and place" }
             if ($null -ne $entry.replacement) {
                 $want = @($entry.replacement.Split([char]10))
                 $found = $false
@@ -751,14 +805,20 @@ It 'old seed lines: the ledger lists every old text of each listed slot releases
             if (-not $listed.Contains($key)) { throw "missing old seed line: $($parts[0]) '$($parts[1])' '$($shipped[$key])' ($($old[$key]))" }
         }
     }
-    & $check @($source)
-    Assert (@($source).Count -eq 12) "expected 12 old seed lines, got $(@($source).Count)"
-    # Hostile calibration: drop one entry; the same check must go red.
+    $seedOnly = @($source | Where-Object { -not ($_.PSObject.Properties.Name -ccontains 'copied-from') })
+    $copied = @($source | Where-Object { $_.PSObject.Properties.Name -ccontains 'copied-from' })
+    & $check $seedOnly
+    & $checkCopied $copied
+    Assert ($seedOnly.Count -eq 33 -and $copied.Count -eq 41) "expected 33 old seed lines and 41 copied rules, got $($seedOnly.Count) and $($copied.Count)"
+    # Hostile calibration: drop one entry of each kind; the same checks must go red.
     $caught = $false
-    try { & $check @($source | Select-Object -Skip 1) } catch { $caught = $_.Exception.Message -match 'missing old seed line' }
+    try { & $check @($seedOnly | Select-Object -Skip 1) } catch { $caught = $_.Exception.Message -match 'missing old seed line' }
     Assert $caught 'dropping a listed old seed line did not make the completeness check go red'
-    $read = Read-SupersededSeedLines -Path (Join-Path $repoRoot 'dist/dotnet/framework-retirements.json') -Allowed @('AGENTS.md', 'SECURITY_FINDINGS.md', 'FRAMEWORK-CONTEXT.md', 'docs/architecture-decisions.md')
-    Assert ($read.Count -eq 4 -and $read['AGENTS.md'].Count -eq 7) "the shipped reader returned $($read.Count) files and $($read['AGENTS.md'].Count) AGENTS.md lines, expected 4 and 7"
+    $caught = $false
+    try { & $checkCopied @($copied | Select-Object -Skip 1) } catch { $caught = $_.Exception.Message -match 'missing copied rule' }
+    Assert $caught 'dropping a listed copied rule did not make the completeness check go red'
+    $read = Read-SupersededSeedLines -Path (Join-Path $repoRoot 'dist/dotnet/framework-retirements.json') -Allowed @('AGENTS.md', 'SECURITY_FINDINGS.md', 'FRAMEWORK-CONTEXT.md', 'docs/architecture-decisions.md', 'docs/wiki/INDEX.md')
+    Assert ($read.Count -eq 5 -and $read['AGENTS.md'].Count -eq 68 -and @($read['AGENTS.md'] | Where-Object Copied).Count -eq 41) "the shipped reader returned $($read.Count) files and $($read['AGENTS.md'].Count) AGENTS.md lines, expected 5 and 68, 41 of them copied"
     $scratch = Join-Path ([IO.Path]::GetTempPath()) ('seed-lines-' + [guid]::NewGuid().ToString('N') + '.json')
     try {
         $good = [IO.File]::ReadAllText((Join-Path $repoRoot 'dist/dotnet/framework-retirements.json'))
@@ -776,13 +836,15 @@ It 'old seed lines: the ledger lists every old text of each listed slot releases
             'an empty about' = { param($d) $d.'superseded-seed-lines'[0].about = ' ' }
             'a successor that is itself listed' = { param($d) $d.'superseded-seed-lines'[0].replacement = $d.'superseded-seed-lines'[0].replacement; $d.'superseded-seed-lines'[1].'known-line-sha256' = (Get-InstructionDigest -Text $d.'superseded-seed-lines'[0].replacement) }
             'no entry' = { param($d) $d.'superseded-seed-lines' = @() }
+            'a copied-from that is not docs/defaults.md' = { param($d) $d.'superseded-seed-lines'[0] | Add-Member -NotePropertyName 'copied-from' -NotePropertyValue 'docs/other.md' -Force }
+            'a copied-from outside AGENTS.md' = { param($d) $d.'superseded-seed-lines'[0] | Add-Member -NotePropertyName 'copied-from' -NotePropertyValue 'docs/defaults.md' -Force }
         }
         foreach ($name in $mutations.Keys) {
             $doc = $good | ConvertFrom-Json
             & $mutations[$name] $doc
             [IO.File]::WriteAllText($scratch, ($doc | ConvertTo-Json -Depth 8), [Text.UTF8Encoding]::new($false))
             $refused = $false
-            try { [void](Read-SupersededSeedLines -Path $scratch -Allowed @('AGENTS.md', 'SECURITY_FINDINGS.md', 'FRAMEWORK-CONTEXT.md', 'docs/architecture-decisions.md')) } catch { $refused = $_.Exception.Message -match 'malformed superseded-seed-lines' }
+            try { [void](Read-SupersededSeedLines -Path $scratch -Allowed @('AGENTS.md', 'SECURITY_FINDINGS.md', 'FRAMEWORK-CONTEXT.md', 'docs/architecture-decisions.md', 'docs/wiki/INDEX.md')) } catch { $refused = $_.Exception.Message -match 'malformed superseded-seed-lines' }
             Assert $refused "the reader accepted a superseded-seed-lines key with $name"
         }
     } finally { Remove-Item -LiteralPath $scratch -Force -ErrorAction SilentlyContinue }
@@ -805,8 +867,23 @@ It '0.95.0 ledger contains every released digest of the renamed security-review 
     Assert-TaggedDigestCompleteness $observations (Get-LedgerDigestMap $ledger)
 }
 
-# An update removes a file the product stopped shipping only when the ledger names it. Walk every release from v0.76.0 (49
-# tags, three ls-tree calls each, under ten seconds; the same floor the old Boy Scout line case above uses).
+It '0.52.1 ledger contains every released digest of the eval runner files' {
+    # B-595: 0.52.1 deleted the never-run eval runner and its requirements from all three dists without a ledger entry.
+    $paths = @('tests/evals/requirements.txt', 'tests/evals/run_evals.py')
+    $ledger = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes((Join-Path $repoRoot 'src/core/framework-retirements.json'))).TrimStart([char]0xFEFF) | ConvertFrom-Json
+    foreach ($path in $paths) {
+        Assert (@($ledger.retirements | Where-Object { $_.path -ceq $path -and $_.'retired-in' -ceq '0.52.1' }).Count -eq 1) "no 0.52.1 retirement entry for $path"
+    }
+    $observations = @(Get-TaggedObservations -Paths $paths -Through '0.52.0')
+    foreach ($path in $paths) { foreach ($stack in @('dotnet', 'angular', 'monorepo')) {
+        Assert (@($observations | Where-Object { $_.Path -ceq $path -and $_.Stack -ceq $stack }).Count -gt 0) "no released $stack blob was observed for $path"
+    } }
+    Assert-TaggedDigestCompleteness $observations (Get-LedgerDigestMap $ledger)
+}
+
+# An update removes a file the product stopped shipping only when the ledger names it. Walk every release from v0.26.0, the
+# oldest an update takes (119 tags, three ls-tree calls each). B-595: a floor of v0.76.0 missed tests/evals/run_evals.py and
+# requirements.txt, last shipped in v0.52.0.
 # A path a release shipped, absent from today's dist, and neither in the ledger nor on the kept list below is left in every
 # existing install without anyone having decided so.
 $keptOnPurpose = @{
@@ -824,10 +901,10 @@ It 'every path a release shipped and the product no longer ships is retired in t
 
     $tagResult = Invoke-GitBytes @('tag', '--list', 'v*')
     Assert ($tagResult.Exit -eq 0) "could not examine release tags: $($tagResult.Error)"
-    $tags = @([Text.Encoding]::UTF8.GetString($tagResult.Bytes) -split "`r?`n" | Where-Object { $_ -match '^v(\d+\.\d+\.\d+)$' -and [version]$Matches[1] -ge [version]'0.76.0' } |
+    $tags = @([Text.Encoding]::UTF8.GetString($tagResult.Bytes) -split "`r?`n" | Where-Object { $_ -match '^v(\d+\.\d+\.\d+)$' -and [version]$Matches[1] -ge [version]'0.26.0' } |
         Sort-Object { [version]$_.Substring(1) })
     # A checkout without tags has shown nothing; say so rather than pass.
-    Assert ($tags.Count -ge 48 -and $tags[0] -ceq 'v0.76.0') "could not examine: release tags from v0.76.0 are missing (found $($tags.Count), expected at least 48); fetch tags before running"
+    Assert ($tags.Count -ge 119 -and $tags[0] -ceq 'v0.26.0') "could not examine: release tags from v0.26.0 are missing (found $($tags.Count), expected at least 119); fetch tags before running"
 
     $problems = @()
     foreach ($stack in 'dotnet', 'angular', 'monorepo') {
