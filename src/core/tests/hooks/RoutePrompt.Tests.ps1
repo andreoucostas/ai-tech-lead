@@ -466,6 +466,9 @@ It 'route-prompt.ps1 both surfaces -> design routes a design question and leaves
                 @('Spike: evaluate moving reports to a background job.', 'design'),
                 @('How should I structure the refund flow?', 'design'),
                 @('Write a design doc for the retry policy.', 'design'),
+                @('Draft a design for the invoice export.', 'design'),
+                @('Create a design-system button component.', 'feature'),
+                @('Create the design tokens file for the theme.', 'feature'),
                 @('What are the pros and cons of caching prices in memory?', 'design'))) {
             $ctx = Get-RouteContext $surface $case[0]
             Assert ($ctx -match ('Routed intent: `' + $case[1] + '`')) "$surface '$($case[0])' did not route as $($case[1])"

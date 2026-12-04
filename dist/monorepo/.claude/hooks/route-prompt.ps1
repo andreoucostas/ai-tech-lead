@@ -165,7 +165,7 @@ $hasImperative = $lc -match "^\W*(?:(?:hi|hey|hello)\b[^,.!?\n]{0,40}[,.!]\W*)?(
 # keep their own workflow, whose plan carries the question; "design the" inside "redesign the" no longer decides anything.
 $requestOpen = "^\W*(?:(?:hi|hey|hello)\b[^,.!?\n]{0,40}[,.!]\W*)?(?:(?:$politeOpener)\W+)*"
 $designOpen = $lc -match ($requestOpen + '(spike|design|redesign|architect|propose|compare|evaluate|sketch)\b')
-$designDoc = $lc -match ($requestOpen + '(?:write|create|draft|prepare|produce)\s+(?:up\s+)?(?:(?:a|an|the|some)\s+)?(?:\w+\s+){0,2}(design|proposal|adr|trade.?offs?)\b')
+$designDoc = $lc -match ($requestOpen + '(?:write|create|draft|prepare|produce)\s+(?:up\s+)?(?:(?:a|an|the|some)\s+)?(?:\w+\s+){0,2}(design\s+(?:doc|docs|document|proposal|note|spec|options|for)|proposal|adr|trade.?offs?)\b')
 $designAsk = $lc -match "(how should (i|we)|what'?s the best way|how would you|trade.?offs?|\bapproach (for|to)\b|should (i|we) (use|adopt|choose|pick)\b|pros and cons|\b(to|and|then|us|we|you|i|let'?s|please) design (a|an|the)\b)"
 
 # Priority order: review > debt > design > test > fix > refactor > feature
