@@ -11,8 +11,9 @@
 > preserved legacy changelogs: [`meta/changelogs/legacy-dotnet.md`](meta/changelogs/legacy-dotnet.md)
 > and [`meta/changelogs/legacy-angular.md`](meta/changelogs/legacy-angular.md).
 
-## 1.0.0 — Unreleased
+## 1.0.0 — 2026-12-04
 
+- **What 1.x promises an installed repository is stated to consumers (ordinary, `docs/reference.md`, text only).** The four promises decided on 2026-11-23 (update path, the team's own files, knowledge-file names, host version floors), worded for today's layout, in which `CLAUDE.md` no longer ships.
 - **A design choice made on a plan reaches the commit message and the pull-request description (ordinary, the always-loaded rules, one sentence, +193 characters).** Live Copilot sessions 2026-12-04: on the shipped text the option the developer took appeared in neither, 0 of 2 counted; with the sentence, `Design choice: <taken> over <alternative>, because <reason>` was in the description in 3 of 3 counted and no session recorded a choice its plan had not shown. A second sentence, asking for labelled options on an ordinary plan, did not land and is not shipped (`meta/eval-results.md`, the B-576 sections of 2026-12-04).
 - **The prompt router's design route follows what the request asks for, not a design word inside it (guarded, oute-prompt.ps1).** Read on the shipped hook 2026-12-04: of nine design-flavoured requests six were misrouted, three build or fix requests to the design rails ("do not write any code") and four design questions to nothing. The design route now fires when a request opens by asking for a design (design, redesign, architect, propose, compare, evaluate, sketch, spike; or write, create, draft a design, proposal, ADR or trade-offs), or asks a design question without opening on a build or fix verb. Red first on the shipped hook; old and new compared on 104 design-flavoured prompts from local session history.
 

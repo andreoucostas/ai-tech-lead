@@ -168,7 +168,7 @@
         },
         {
           "path": "AGENTS.md",
-          "chars": 7200,
+          "chars": 7199,
           "tok": 1800
         }
       ],
@@ -185,7 +185,7 @@
         },
         {
           "path": "AGENTS.md",
-          "chars": 7200,
+          "chars": 7199,
           "tok": 1800
         }
       ],
@@ -237,8 +237,8 @@
         },
         {
           "path": "docs/reference.md",
-          "chars": 15993,
-          "tok": 3998
+          "chars": 17241,
+          "tok": 4310
         },
         {
           "path": "docs/upgrade-checklist.md",
@@ -602,7 +602,7 @@
         },
         {
           "path": "AGENTS.md",
-          "chars": 7954,
+          "chars": 7953,
           "tok": 1988
         }
       ],
@@ -619,7 +619,7 @@
         },
         {
           "path": "AGENTS.md",
-          "chars": 7954,
+          "chars": 7953,
           "tok": 1988
         }
       ],
@@ -671,8 +671,8 @@
         },
         {
           "path": "docs/reference.md",
-          "chars": 15887,
-          "tok": 3972
+          "chars": 17135,
+          "tok": 4284
         },
         {
           "path": "docs/upgrade-checklist.md",
@@ -1036,8 +1036,8 @@
         },
         {
           "path": "AGENTS.md",
-          "chars": 9246,
-          "tok": 2312
+          "chars": 9245,
+          "tok": 2311
         }
       ],
       "static.copilot": [
@@ -1053,8 +1053,8 @@
         },
         {
           "path": "AGENTS.md",
-          "chars": 9246,
-          "tok": 2312
+          "chars": 9245,
+          "tok": 2311
         }
       ],
       "instructed": [
@@ -1105,8 +1105,8 @@
         },
         {
           "path": "docs/reference.md",
-          "chars": 16012,
-          "tok": 4003
+          "chars": 17260,
+          "tok": 4315
         },
         {
           "path": "docs/upgrade-checklist.md",
@@ -1329,26 +1329,26 @@
   },
   "derived": {
     "dotnet": {
-      "static.claude.chars": 37946,
+      "static.claude.chars": 37945,
       "static.claude.tok": 9486,
-      "static.copilot.chars": 25872,
+      "static.copilot.chars": 25871,
       "static.copilot.tok": 6468,
       "prompt.max.chars": 4177,
       "prompt.max.tok": 1044
     },
     "angular": {
-      "static.claude.chars": 35362,
+      "static.claude.chars": 35361,
       "static.claude.tok": 8840,
-      "static.copilot.chars": 25762,
+      "static.copilot.chars": 25761,
       "static.copilot.tok": 6440,
       "prompt.max.chars": 3980,
       "prompt.max.tok": 995
     },
     "monorepo": {
-      "static.claude.chars": 41591,
+      "static.claude.chars": 41590,
       "static.claude.tok": 10398,
-      "static.copilot.chars": 28659,
-      "static.copilot.tok": 7165,
+      "static.copilot.chars": 28658,
+      "static.copilot.tok": 7164,
       "prompt.max.chars": 4592,
       "prompt.max.tok": 1148
     },

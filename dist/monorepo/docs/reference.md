@@ -134,6 +134,17 @@ tools, Copilot's workspace index); `AGENTS.md > Repository Structure` says where
 Other tools: Gemini reads `GEMINI.md` by default and Aider reads these files only when configured to.
 Copilot's inline suggestions in VS Code read no instruction file.
 
+### What 1.x promises
+
+Within 1.x, breaking any of the first three takes a 2.0 release.
+
+1. **Update path.** An install from 0.76.0 onward updates to any later release with one installer call; an older one with `-Reinstall`. What to do after an update is in `CHANGELOG.md`.
+2. **Your files.** An update changes a `consumer-owned/protected` file only as the class table above says. A file of yours at a path a new release takes over is replaced, with a `NOTICE:` line naming the commit that holds your copy. `-Reinstall` also moves `AGENTS.md` and `CLAUDE.md` to `docs/pre-adoption/`.
+3. **Knowledge-file names.** `AGENTS.md` with its seven `##` sections and `### Verification Commands`, `FRAMEWORK-CONTEXT.md` with `## Known Hazard Areas`, `docs/wiki/INDEX.md`, `docs/architecture-decisions.md`, `docs/warehouse-map.md`, `LEARNINGS.md`, `TECH_DEBT.md` and `SECURITY_FINDINGS.md` keep their names, so a tool of yours that reads them keeps working.
+4. **Host versions.** A required version under "Supported hosts" in `docs/enforcement-surfaces.md` rises only in a release whose changelog says so.
+
+Not promised: what the hooks block (the guard's scope changes in most releases), what an agent does, or the list and wording of framework-owned files.
+
 ## Version
 
 `.claude/framework-version.json` records the installed version and is authoritative when the

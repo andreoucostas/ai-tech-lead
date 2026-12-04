@@ -4,7 +4,7 @@
 > **your** repo, and what (if anything) you need to do.
 > Architecture decisions you record live in `docs/architecture-decisions.md`.
 
-## 1.0.0 — Unreleased
+## 1.0.0 — 2026-12-04
 
 **What you must do**
 
@@ -21,6 +21,7 @@
 - A project skill that `/bootstrap` or `/rebootstrap` writes for an operation your code repeats is no longer a draft. It is written as a working skill, its line is added to `AGENTS.md > Common Tasks` in the same run, and the report and the "Paste this into your PR" text say what it covers, where it was learned from, and how to drop it. Nothing needs approving: before, the skill was already in use while it waited for two hand edits.
 - To drop a project skill, ask the agent to remove it. It deletes the skill folder and its Common Tasks line and records the removal in `LEARNINGS.md`, so no later run writes that skill again. If you delete one by hand, add a `## Declined recipe: <skill name>` heading to `LEARNINGS.md` yourself.
 - If you already have draft project skills, an update leaves them alone: they are your files. The next `/rebootstrap` offers once to remove the draft wording and add the Common Tasks line. The sentence in `AGENTS.md > Common Tasks` that told you to add a line once the team approves a draft is replaced by this release's wording when it is unchanged.
+- 1.0 states what every 1.x release keeps: the update path from 0.76.0, your own files, the names of the knowledge files, and host version floors that rise only with a changelog line. It is under "What 1.x promises" in `docs/reference.md`.
 - When a plan gave you design options, the commit message and the pull-request description the agent writes now carry one line saying what was chosen, over what, and why (`Design choice: ... over ..., because ...`). Before, the choice you made in chat left no trace for the reviewer. A plan that offered no options adds no such line.
 - A request to build or fix is no longer treated as a design request because it contains a design word. "Implement the design the team agreed in ORD-812", "Fix the approach to caching, it throws on a miss" and "Add a refund endpoint. How would you handle a double refund?" used to get the design reminder, which says to write no code; they now get the feature or fix reminder.
 - A design question now gets the design reminder even with none of the old trigger phrases: "Should we use an outbox or direct publish?", "Compare two options for ...", "Propose an architecture for ...", "Spike: evaluate ...", "What are the pros and cons of ...", "Write a design doc for ...".
