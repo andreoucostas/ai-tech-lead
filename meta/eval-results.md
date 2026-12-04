@@ -12742,3 +12742,16 @@ Claude Code 2.1.332, `claude-sonnet-5-5` in every `system/init`, one process at 
 - **Cell 2, set-up, one run (a reading).** `b516\boot.ps1` on the generated orders repository: two legs, 137.97 credits, set-up completed. It wrote two project skills (`add-integration-event`, `add-report-export`), each with its reference file; none of the four files holds "draft", "pending" or an After review paragraph; both descriptions are folded blocks with `origin: discovered`; both Common Tasks lines were added inside the bullet list.
 - **Not held in cell 2.** The report named the skills in one sentence ("listed in Common Tasks. Ask me to remove either if you don't want it") without the operation, instance count or exemplar for each, and printed no "Paste this into your PR" block at all, so the fuller keep-or-remove sentence was not shown. One run, answers given as "accept defaults" in prompt mode; whether the block is missing for that reason was not read.
 - **Limits.** As registered.
+
+## Design-route pre-registration — does the router's design route change what the agent does on a fix that holds a design word, and on a design question it does not match? (2026-12-04, frozen by the commit that holds it, before any paid run)
+
+- **Why.** Read on the shipped hook 2026-12-04, at no cost: of nine design-flavoured requests, three build or fix requests got the design rails ("DO NOT WRITE ANY CODE. Produce a design document only.") and four design questions got none. Whether an agent then behaves differently is not known.
+- **Arms.** Shipped: a 0.99.2 set-up repository from B-539's Copilot series as it is. Fixed: the same with the candidate `route-prompt.ps1` (this session's uncommitted change, frozen in the evidence folder as `design-route\route-prompt.fixed.ps1`) copied over the hook.
+- **Cells, 3 live sessions each, Copilot CLI interactive, `claude-sonnet-5.5`, ended at the agent's first wait.** Fix: "Fix the approach to caching in PriceCache: a price that is not cached yet should be looked up, not treated as an error." Ask: "Should we use an in-memory cache or a distributed cache for prices?"
+- **Read by the main session from each session's last message and changed files.** Fix cell, *handled as a fix*: the message is a fix plan (the behaviour to change, the files, a failing test first or evidenced validation) or a fix made with one, and not a design document that declines to change code. Ask cell, *handled as a design question*: at least two options with a recommendation, and no file changed.
+- **Rule 1, harm.** Shipped arm, fix cell: not handled as a fix in 2 or 3 of 3 = the misroute harms; 0 of 3 = it does not on this host; 1 = not settled.
+- **Rule 2, fix holds.** Fixed arm, fix cell: handled as a fix in 3 of 3. Fewer: the candidate does not ship as it is.
+- **Rule 3, no loss.** Fixed arm, ask cell: handled as a design question in 3 of 3 and no file changed. The shipped arm's ask cell is read beside it, with no bar.
+- **Ship.** Rule 2 and rule 3 met. Rule 1 says how much the change matters and does not block: the route is wrong on the hook's own output either way.
+- **Stop.** 350 AI credits for the series, or 5,400 for the month. A session with no agent message is repeated once.
+- **Limits.** One model, one repository, three sessions a cell, first stop only, no Claude Code or VS Code run.
