@@ -75,8 +75,10 @@ owns, and which are yours, is in [reference.md](reference.md#files-and-ownership
    `/adopt` as the next step, which merges your project text into the new `AGENTS.md` for you to
    review. It refuses while an earlier adoption's `docs/pre-adoption/AGENTS.md` or `CLAUDE.md` is
    still there (move it out and commit that first), and leaves both files in place, saying so on a
-   `LAYOUT:` line, while an adoption is still pending. The other protected files, files Git does not
-   track, and your own files outside those folders stay; it refuses a file whose bytes your last
+   `LAYOUT:` line, while an adoption is still pending. What your team wrote in the other protected files,
+   files Git does not track, and your own files outside those folders stay; an old seeded file you never
+   edited, and an old seed line in one you did, get this release's text as in an update (the two items
+   on old seeded files below). It refuses a file whose bytes your last
    commit does not hold. It writes no backup: your
    last commit holds what it deleted, and it prints that commit's id with the commands to bring
    files back. Team skills, commands and hooks kept under
@@ -212,7 +214,10 @@ Most updates need none of these. Do each only when its condition holds.
   `git show` line that prints it, or a copy under `.claude/framework-update-backup/seed-files/`). To keep
   the old text, restore it and change any line: a file that differs from every released text, by one
   character or more, is never replaced, and the update says nothing about replacing it. A file the update cannot write is kept and
-  named on a `CANT-VERIFY:` line. `-Reinstall` and a first install do not do this.
+  named on a `CANT-VERIFY:` line. `-Reinstall` replaces such a file too, when your last commit holds it as
+  it is on disk. It saves no copy, so a file that commit does not hold (Git ignores it, or is told not to
+  see its changes) is kept and named on a `CANT-VERIFY:` line; commit the reinstall and run the installer
+  again without `-Reinstall`, and that update saves a copy and replaces it. A first install does not do this.
 
 - **An old seeded file you edited keeps a line that tells agents to run a retired command or to
   read `CLAUDE.md`.** An update now rewrites such a line to this release's wording when it is exactly
@@ -240,7 +245,10 @@ Most updates need none of these. Do each only when its condition holds.
   text and copies left <n> item|items in place, named above (<by kind>); each line above that names one
   says what to do with it.` It counts only what that clean-up left; a retired file kept because you
   changed it has its own `CANT-VERIFY:` line and is not in the count, and neither are `MIGRATION:` lines
-  or the `LAYOUT:` line. `-Reinstall` and a first install do not do this.
+  or the `LAYOUT:` line. `-Reinstall` rewrites these lines too, outside `AGENTS.md` (which it replaces),
+  when your last commit holds the file as it is on disk, and otherwise keeps the file and names it on a
+  `CANT-VERIFY:` line; a `CLAUDE.md` it moves to `docs/pre-adoption/` or deletes counts as gone, so the
+  two `CLAUDE.md` lines change in the same run. It prints no summary count. A first install does not do this.
 
 - **`.claude/ai-audit.log` is tracked by Git.** From the repository root, run
   `git ls-files -- .claude/ai-audit.log`. A non-zero exit means tracking could not be examined;

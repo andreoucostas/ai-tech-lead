@@ -31,6 +31,7 @@ Full pre-reset text: `git show 36babcaf:meta/BACKLOG.md`.
 | 18 | B-585 | Maintainer's word (in chat 2026-12-01), a lead for the monthly convergence review: the current Copilot command line loads a rules file from the Claude rules folder by itself, so one rules file location may serve both tools; VS Code not run; nothing designed; placed last pending the maintainer's ranking |
 | 19 | B-589 | Maintainer's observation (in chat 2026-12-01): in VS Code chat on a model that is not Claude's, the eight set-up workers ran on the chat's own model, where a cheaper one was expected; the worker-model rule names Claude models only; nothing designed; placed last pending the maintainer's ranking |
 | 20 | B-593 | Maintainer's word (in chat 2026-12-04, "yes" to filing it): on Copilot a plan sometimes carries a design choice with no labelled options, the gap closest to the harm B-576 was filed for. Needs a wording that lands; January's allowance. |
+| 21 | B-594 | Field report of 2026-12-04 (stale references to the deleted `CLAUDE.md`): the part that reproduced, a reinstall leaving old starter text, is fixed; left are the reported bridge-file line, which did not reproduce and waits on the reporter, and briefing material that still describes a `CLAUDE.md` import; ordinary, text only; placed last by the filing session (the maintainer set no rank) |
 
 ## Open entries
 
@@ -142,3 +143,9 @@ Next, a decision before any text: whether the rule should ask for a cheaper mode
 **Priority:** P2 (the filing session's; the maintainer said "Options a and b are better" and yes to filing) · **Effort:** M to measure, S to ship · **Invariants:** #1 #7 if it ships
 **Status:** Open; nothing designed. Read 2026-12-04 in live Copilot CLI 1.0.120 sessions (`meta/eval-results.md`, the B-576 sections of that day): a plan for a new endpoint with a data change, which the risk rule gives `Option A` / `Option B`, showed none in 2 of 7 (its choices sat under "Assumptions"); on an ordinary refactor 1 of 3 plans stated its choice as an assumption. One sentence asking for labels was tried and did not land (3 of 5).
 Next: a wording that reaches the "Assumptions" block, where the unlabelled choices sit, measured on both cells with the bars of the 2026-12-04 registration; also read whether the `Design choice:` line should be required in the commit message (it reached it in 1 of 3).
+
+### B-594 · Briefing material still describes a `CLAUDE.md` import, and one reported stale line did not reproduce
+**Filed against:** v1.0.0 (2026-12-04)
+**Priority:** P3 (the filing session's; the maintainer set none) · **Effort:** S · **Invariants:** #1 #7 if it ships
+**Status:** Open; from the field report of 2026-12-04 ("stale references to the deleted claude.md -- .claude/rules/framework.md and framework-context.md still points to it"). The `FRAMEWORK-CONTEXT.md` half was a `-Reinstall` defect, fixed in the commit that files this. Left: (1) the `.claude/rules/framework.md` half did not reproduce: the installed file holds its two import lines and no `CLAUDE.md` after a first install, after updates from 0.80.0 and 0.99.2, and after a reinstall from 0.50.0; (2) found while looking: the shipped `presentation/TALKING-POINTS.md` (lines 59 and 129) and the three HTML briefings beside it still say Claude Code reads `AGENTS.md` through a `CLAUDE.md` import.
+Next: ask the reporter for their `.claude/rules/framework.md` and the release they came from; reword the briefing lines.

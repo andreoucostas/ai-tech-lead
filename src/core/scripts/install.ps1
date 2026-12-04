@@ -39,6 +39,8 @@
 # ledger names, then installs this release fresh. No backup is written: the last commit holds what it deletes.
 # CLAUDE.md and AGENTS.md, written in the old release's format, move to docs/pre-adoption/ as a brownfield
 # install's would, this release's take their place, and .claude/adoption-pending.json hands the old ones to /adopt.
+# The other seeded team files get what a plain update gives them: one still exactly an earlier release's text is replaced, and
+# old seed lines are reworded, when that commit holds the file as it is on disk; otherwise it is kept and named.
 #
 # -RemoveLeftovers (a plain update only; elsewhere it removes nothing and says so): in what is the team's, an update changes
 # on its own only text inside AGENTS.md or CLAUDE.md that is byte for byte what a release shipped there, and removes empty
@@ -1031,7 +1033,7 @@ if ($updateMode) {
         if ($null -eq $ledgerFloor -or (Compare-ReleaseVersion -Left $ledgerEntry.Version -Right $ledgerFloor) -lt 0) { $ledgerFloor = $ledgerEntry.Version }
     }
     if ($ledgerFloor -and (Compare-ReleaseVersion -Left $installedVersion -Right $ledgerFloor) -lt 0 -and -not $Reinstall) {
-        [Console]::Error.WriteLine("ERROR: Refusing to update from $installedVersion before mutation: releases before $ledgerFloor left no ownership manifest or retirement record this installer can use, so an update would leave that release's framework files (old hooks, commands, scripts and settings) in place beside the new ones. Re-run with -Reinstall: it deletes the old framework files Git tracks and installs this release fresh, moving AGENTS.md and CLAUDE.md to docs/pre-adoption/ for /adopt to merge into this release's format, and keeping your other protected files (LEARNINGS.md, TECH_DEBT.md and the others), files Git does not track, and your own code outside the folders it clears (-WhatIf lists every file it would delete or move). It needs a clean Git tree, since your last commit is then the only copy of what it deletes. Nothing was changed.")
+        [Console]::Error.WriteLine("ERROR: Refusing to update from $installedVersion before mutation: releases before $ledgerFloor left no ownership manifest or retirement record this installer can use, so an update would leave that release's framework files (old hooks, commands, scripts and settings) in place beside the new ones. Re-run with -Reinstall: it deletes the old framework files Git tracks and installs this release fresh, moving AGENTS.md and CLAUDE.md to docs/pre-adoption/ for /adopt to merge into this release's format, and keeping what your team wrote in your other protected files (LEARNINGS.md, TECH_DEBT.md and the others), files Git does not track, and your own code outside the folders it clears (-WhatIf lists every file it would delete or move). It needs a clean Git tree, since your last commit is then the only copy of what it deletes. Nothing was changed.")
         exit 4
     }
 }
@@ -1450,31 +1452,37 @@ function Get-HeadState {
     if ($null -ne $script:HeadState) { return $script:HeadState }
     $script:HeadState = [pscustomobject]@{ Commit = $null; Blobs = $null; GitPath = $null }
     if (-not $updateMode -or $Reinstall) { return $script:HeadState }
+    $script:HeadState = Read-HeadState
+    return $script:HeadState
+}
+# Read from Git on every call, in any mode: -Reinstall, which gets no state from Get-HeadState, reads its own commit with this
+# for the seeded team files it rewrites (Get-HeadHeldCommit -HeadState).
+function Read-HeadState {
+    $none = [pscustomobject]@{ Commit = $null; Blobs = $null; GitPath = $null }
     $gitPath = Get-WorkTreeGit
-    if (-not $gitPath) { return $script:HeadState }
+    if (-not $gitPath) { return $none }
     $head = Invoke-GitText -GitPath $gitPath -Arguments @('-C', $tgt, 'rev-parse', '--verify', '--quiet', 'HEAD^{commit}')
-    if (-not ($head.Started -and $head.ExitCode -eq 0 -and $head.Output -cmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$')) { return $script:HeadState }
+    if (-not ($head.Started -and $head.ExitCode -eq 0 -and $head.Output -cmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$')) { return $none }
     $roots = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
     foreach ($relative in $incomingPaths) { [void]$roots.Add($relative.Split('/')[0]) }
     # A protected file no release ships any more (CLAUDE.md) is still read here, to name the commit that holds its bytes.
     foreach ($relative in $protected) { [void]$roots.Add($relative.Split('/')[0]) }
     $records = Invoke-GitRecords -GitPath $gitPath -Arguments (@('-C', $tgt, 'ls-tree', '-r', '-z', $head.Output, '--') + @($roots))
-    if ($null -eq $records) { return $script:HeadState }
+    if ($null -eq $records) { return $none }
     $blobs = New-Object 'System.Collections.Generic.Dictionary[string,string]' ([StringComparer]::Ordinal)
     foreach ($record in @($records)) {
         $entry = [regex]::Match($record, '^100(?:644|755) blob ([0-9a-f]+)\t(.+)$', [Text.RegularExpressions.RegexOptions]::Singleline)
         if ($entry.Success) { $blobs[$entry.Groups[2].Value] = $entry.Groups[1].Value }
     }
-    $script:HeadState = [pscustomobject]@{ Commit = $head.Output; Blobs = $blobs; GitPath = $gitPath }
-    return $script:HeadState
+    return [pscustomobject]@{ Commit = $head.Output; Blobs = $blobs; GitPath = $gitPath }
 }
 # The commit that holds $Bytes at $Relative (target-relative, matched by exact case as Git's trees are), or $null. How it
 # holds them is kept for Format-HeadHeld: as the blob ('blob'), or only as a checkout writes the blob ('checkout').
 $script:HeadHeldAs = New-Object 'System.Collections.Generic.Dictionary[string,string]' ([StringComparer]::Ordinal)
 function Get-HeadHeldCommit {
-    param([Parameter(Mandatory = $true)][string]$Relative, [AllowNull()][byte[]]$Bytes)
+    param([Parameter(Mandatory = $true)][string]$Relative, [AllowNull()][byte[]]$Bytes, $HeadState = $null)
     if ($null -eq $Bytes) { return $null }
-    $state = Get-HeadState
+    $state = if ($null -ne $HeadState) { $HeadState } else { Get-HeadState }
     if ($null -eq $state.Commit -or -not $state.Blobs.ContainsKey($Relative)) { return $null }
     $skipped = Get-GitSkippedFiles
     if ($null -eq $skipped -or $skipped.Contains($Relative)) { return $null }
@@ -2563,8 +2571,17 @@ if ($updateMode -and -not $Reinstall -and $null -ne $retiredCopilot) {
 # the stale-reference scan: a plain update replaces each with this release's text, so the scan leaves out one it can write. A
 # link, a folder, a hard link, a file below a link, an unreadable or oversized file, this release's own text and any other text
 # are left alone and not mentioned. Where the original goes is decided beside the copilot file below.
+# -Reinstall does the same, here and for the old seed lines below, since it takes CLAUDE.md away and these texts still name it;
+# it saves no copy, so a file its commit does not hold as it is on disk (Read-HeadState) is kept and named instead.
+$seedRun = if ($Reinstall) { 'reinstall' } else { 'update' }
+$seedHeadState = $null
+if ($Reinstall) {
+    $seedHeadState = Read-HeadState
+    if ($seedHeadState.Commit -cne $reinstallCommit) { $seedHeadState = [pscustomobject]@{ Commit = $null; Blobs = $null; GitPath = $null } }
+}
+$seedUnheld = "is not in commit $reinstallCommit as it is on disk (Git does not track it, or is told not to see its changes), and -Reinstall saves no copy"
 $seedCandidates = New-Object System.Collections.Generic.List[object]
-if ($updateMode -and -not $Reinstall -and $null -ne $supersededSeeds) {
+if ($updateMode -and $null -ne $supersededSeeds) {
     foreach ($seed in $supersededSeeds) {
         $seedShipped = Join-Path $src $seed.Path
         if (-not (Test-Path -LiteralPath $seedShipped -PathType Leaf)) { continue }
@@ -2587,8 +2604,9 @@ if ($updateMode -and -not $Reinstall -and $null -ne $supersededSeeds) {
         # Where the original goes is decided here too, so a file kept for having nowhere to be saved stays in the scan.
         $seedHeld = $null; $seedBackup = $null
         if (-not $seedKeep) {
-            $seedHeld = Get-HeadHeldCommit -Relative $seed.Path -Bytes $seedBytes
-            if (-not $seedHeld) {
+            $seedHeld = Get-HeadHeldCommit -Relative $seed.Path -Bytes $seedBytes -HeadState $seedHeadState
+            if (-not $seedHeld -and $Reinstall) { $seedKeep = $seedUnheld }
+            elseif (-not $seedHeld) {
                 $seedBackup = Find-UpdateBackup -Preferred ".claude/framework-update-backup/seed-files/$(ConvertTo-SavedRelative -Relative $seed.Path)" -Bytes $seedBytes
                 if ($seedBackup.State -eq 'taken') { $seedKeep = "has nowhere to be saved before it is replaced ($($seedBackup.Relative) already holds other content; move that file out of .claude/framework-update-backup/, then run the update again)" }
             }
@@ -2602,7 +2620,7 @@ if ($updateMode -and -not $Reinstall -and $null -ne $supersededSeeds) {
 # for a CANT-VERIFY, is not also line-cleaned; one this update cannot read is left alone and not mentioned, as above. Where
 # the original goes is decided here; the file is written beside the seed replacements below.
 $seedLineCandidates = New-Object System.Collections.Generic.List[object]
-if ($updateMode -and -not $Reinstall -and $null -ne $supersededLines) {
+if ($updateMode -and $null -ne $supersededLines) {
     foreach ($relative in @($supersededLines.Keys | Where-Object { $_ -cne 'AGENTS.md' } | Sort-Object)) {
         if (@($seedCandidates | Where-Object Relative -ceq $relative).Count -gt 0) { continue }
         $linePath = Get-ContainedTargetPath -Relative $relative
@@ -2632,8 +2650,9 @@ if ($updateMode -and -not $Reinstall -and $null -ne $supersededLines) {
                 $lineKeep = "could not be opened for writing ($(if ($cause -is [UnauthorizedAccessException]) { 'it is read-only, or this account may not write it' } else { 'another program may hold it open' }))"
             }
             if (-not $lineKeep) {
-                $lineHeld = Get-HeadHeldCommit -Relative $relative -Bytes $lineBytes
-                if (-not $lineHeld) {
+                $lineHeld = Get-HeadHeldCommit -Relative $relative -Bytes $lineBytes -HeadState $seedHeadState
+                if (-not $lineHeld -and $Reinstall) { $lineKeep = $seedUnheld }
+                elseif (-not $lineHeld) {
                     $lineBackup = Find-UpdateBackup -Preferred ".claude/framework-update-backup/seed-files/$(ConvertTo-SavedRelative -Relative $relative)" -Bytes $lineBytes
                     if ($lineBackup.State -eq 'taken') { $lineKeep = "has nowhere to be saved before it is changed ($($lineBackup.Relative) already holds other content; move that file out of .claude/framework-update-backup/, then run the update again)" }
                 }
@@ -4053,8 +4072,9 @@ foreach ($seed in $seedCandidates) {
     if (-not $seedKeep) {
         $heldIn = $seed.Held
         if ($heldIn) {
-            [void]$headHeldSaves.Add($seedRel)
-            $seedWhere = "The file before this update is $(Format-HeadHeld -Relative $seedRel -Commit $heldIn)"
+            # -Reinstall's own lines name its commit; the 'recover from Git' line below is a plain update's.
+            if (-not $Reinstall) { [void]$headHeldSaves.Add($seedRel) }
+            $seedWhere = "The file before this $seedRun is $(Format-HeadHeld -Relative $seedRel -Commit $heldIn)"
             $seedShort = "original in commit $heldIn"
         } else {
             $backup = $seed.Backup
@@ -4068,7 +4088,8 @@ foreach ($seed in $seedCandidates) {
     }
     if ($seedKeep) {
         $keptFrameworkText.Add('cant')
-        $instructionMessages.Add("CANT-VERIFY: $seedRel $seedKeep, so this update left it as it is, although $seedKnown. Replace it with this release's text by hand, or run the update again once it can be written (docs/upgrade-checklist.md).")
+        $seedAgain = if ($seedKeep -ceq $seedUnheld) { 'commit this run, then run the installer again without -Reinstall: a plain update saves a copy before it replaces the file' } else { 'run the update again once it can be written' }
+        $instructionMessages.Add("CANT-VERIFY: $seedRel $seedKeep, so this $seedRun left it as it is, although $seedKnown. Replace it with this release's text by hand, or $seedAgain (docs/upgrade-checklist.md).")
         continue
     }
     $latin1 = [Text.Encoding]::GetEncoding(28591)
@@ -4089,12 +4110,15 @@ foreach ($seed in $seedCandidates) {
 # the file on disk) has no such heading outside a code fence; a CLAUDE.md that cannot be read counts as having one. Otherwise
 # the line stays and nothing is said about it; a later update rewrites it once the section has moved.
 $instructionsInAgents = $null -ne $layoutMove
+# What -Reinstall takes away of the two (above): one it moves to docs/pre-adoption/ or, the released stub, deletes is absent
+# once this run is done, and AGENTS.md is then this release's text.
+$reinstallTakes = @(@($reinstallArchivePlan | ForEach-Object { [string]$_.OriginalRelative }) + @($reinstallSweep | Where-Object { $_ -ceq 'CLAUDE.md' }))
 if (-not $instructionsInAgents -and $seedLineCandidates.Count -gt 0) {
     $claudeHasSection = $false
     $claudeLaterText = $null
     $claudeWrite = @($instructionCleanups | Where-Object { $_.Relative -ceq 'CLAUDE.md' }) | Select-Object -First 1
     if ($claudeWrite) { $claudeLaterText = $claudeWrite.Text }
-    elseif (-not $claudeRemoval) {
+    elseif (-not $claudeRemoval -and $reinstallTakes -cnotcontains 'CLAUDE.md') {
         $claudeLater = Read-TeamInstructionFile -Relative 'CLAUDE.md'
         $claudeLaterText = $null
         if ($null -ne $claudeLater) {
@@ -4108,6 +4132,7 @@ if (-not $instructionsInAgents -and $seedLineCandidates.Count -gt 0) {
         $agentsLaterText = $null
         $agentsWrite = @($instructionCleanups | Where-Object { $_.Relative -ceq 'AGENTS.md' }) | Select-Object -First 1
         if ($agentsWrite) { $agentsLaterText = $agentsWrite.Text }
+        elseif ($reinstallTakes -ccontains 'AGENTS.md') { $agentsLaterText = [Text.UTF8Encoding]::new($false).GetString([IO.File]::ReadAllBytes((Join-Path $src 'AGENTS.md'))).TrimStart([char]0xFEFF) }
         else {
             $agentsLater = Read-TeamInstructionFile -Relative 'AGENTS.md'
             if ($null -eq $agentsLater) {
@@ -4126,8 +4151,8 @@ foreach ($candidate in $seedLineCandidates) {
     $lineWhere = $null; $lineShort = $null
     if ($candidate.Cleanup.Changed -gt 0 -and -not $candidate.Keep) {
         if ($candidate.Held) {
-            [void]$headHeldSaves.Add($lineRel)
-            $lineWhere = "the file before this update is $(Format-HeadHeld -Relative $lineRel -Commit $candidate.Held)"
+            if (-not $Reinstall) { [void]$headHeldSaves.Add($lineRel) }
+            $lineWhere = "the file before this $seedRun is $(Format-HeadHeld -Relative $lineRel -Commit $candidate.Held)"
             $lineShort = "original in commit $($candidate.Held)"
         } else {
             if ($candidate.Backup.State -eq 'free') {
@@ -4143,7 +4168,8 @@ foreach ($candidate in $seedLineCandidates) {
     foreach ($notice in (Get-SeedLineNotices -Relative $lineRel -Cleanup $candidate.Cleanup -Where $lineWhere)) {
         if ($notice.StartsWith('NOTICE: updating ', [StringComparison]::Ordinal) -and $candidate.Keep) {
             $keptFrameworkText.Add('cant')
-            $instructionMessages.Add("CANT-VERIFY: $lineRel $($candidate.Keep), so this update left it as it is, although $($candidate.Cleanup.Changed) of its lines $(if ($candidate.Cleanup.Changed -eq 1) { 'is' } else { 'are' }) byte for byte a line an earlier framework release shipped there that this release words otherwise ($($candidate.Cleanup.About -join '; ')). Reword $(if ($candidate.Cleanup.Changed -eq 1) { 'it' } else { 'them' }) by hand, or run the update again once it can be written (docs/upgrade-checklist.md).")
+            $lineAgain = if ($candidate.Keep -ceq $seedUnheld) { 'commit this run, then run the installer again without -Reinstall: a plain update saves a copy before it changes the file' } else { 'run the update again once it can be written' }
+            $instructionMessages.Add("CANT-VERIFY: $lineRel $($candidate.Keep), so this $seedRun left it as it is, although $($candidate.Cleanup.Changed) of its lines $(if ($candidate.Cleanup.Changed -eq 1) { 'is' } else { 'are' }) byte for byte a line an earlier framework release shipped there that this release words otherwise ($($candidate.Cleanup.About -join '; ')). Reword $(if ($candidate.Cleanup.Changed -eq 1) { 'it' } else { 'them' }) by hand, or $lineAgain (docs/upgrade-checklist.md).")
             continue
         }
         if ($notice.StartsWith('NOTICE: kept old template text ', [StringComparison]::Ordinal)) { foreach ($hung in $candidate.Cleanup.HungKept) { $keptFrameworkText.Add('hung') } }
@@ -6044,7 +6070,7 @@ if ($skillsLeftActive.Count -gt 0) {
 if ($updateMode) {
     if ($Reinstall) {
         $instructionMoved = @($archivePlan | ForEach-Object { $_.OriginalRelative })
-        Write-Output "Done (reinstall). Every file Git tracked in the cleared folders and every file this release or its retirement ledger names was deleted, and this release was installed fresh; $(if ($instructionMoved.Count -gt 0) { 'the other ' })protected files, files Git does not track, and other files outside those folders were left in place."
+        Write-Output "Done (reinstall). Every file Git tracked in the cleared folders and every file this release or its retirement ledger names was deleted, and this release was installed fresh; $(if ($instructionMoved.Count -gt 0) { 'the other ' })protected files, files Git does not track, and other files outside those folders were left in place$(if ($seedReplacements.Count + $seedLineWrites.Count -gt 0) { ', apart from the old template text the NOTICE lines above name' })."
         if ($instructionMoved.Count -gt 0) { Write-Output "  Moved to docs/pre-adoption/, in an older release's format: $($instructionMoved -join ', '). This release's AGENTS.md replaces them (no CLAUDE.md is written; $bridgeRel loads AGENTS.md for Claude Code); /adopt (below) merges your project text into AGENTS.md." }
         Write-Output "  The previous framework files are in commit $reinstallCommit, HEAD when this reinstall ran; no backup folder was written."
         Write-Output "  .claude/settings.json was written fresh from this release: re-add your own entries (permissions, hooks, env) from  git show ${reinstallCommit}:.claude/settings.json"

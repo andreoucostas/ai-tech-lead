@@ -5,6 +5,18 @@
 > the rails of both stacks, so entries may apply to one side or both.
 > Architecture decisions you record live in `docs/architecture-decisions.md`.
 
+## 1.0.1 — Unreleased
+
+**What you must do**
+
+- Nothing needs action: this release has no migration step.
+
+**What your developers will see**
+
+- After a `-Reinstall`, `FRAMEWORK-CONTEXT.md`, `docs/ARCHITECTURE.md` and `docs/architecture-decisions.md` no longer tell agents to read a `CLAUDE.md` that the reinstall has just moved away.
+
+- **`-Reinstall` now brings old template text in your seeded files up to date, as an update does.** A reinstall (the route from an install older than 0.76.0) moved `CLAUDE.md` to `docs/pre-adoption/` but left `TECH_DEBT.md`, `SECURITY_FINDINGS.md`, `LEARNINGS.md`, `FRAMEWORK-CONTEXT.md`, `docs/ARCHITECTURE.md`, `docs/architecture-decisions.md`, `docs/wiki/INDEX.md` and `.claude/guard-allowlist.txt` exactly as the old release wrote them, so `FRAMEWORK-CONTEXT.md` still said `CLAUDE.md` wins. It now does what an update does: a file that is still exactly a text an earlier release shipped, with nothing of yours in it, gets this release's text, and in a file you edited only the old template lines are reworded and every other line stays. A `NOTICE:` line names each file and the commit that holds the original, with the `git` command that gives it back. A reinstall saves no copy, so a file your last commit does not hold as it is on disk (Git ignores it, or is told not to see its changes) is left alone and named on a `CANT-VERIFY:` line that says what to do. If you already reinstalled to 1.0.0, your next update makes the same changes.
+
 ## 1.0.0 — 2026-12-04
 
 **What you must do**

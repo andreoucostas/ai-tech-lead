@@ -11,6 +11,10 @@
 > preserved legacy changelogs: [`meta/changelogs/legacy-dotnet.md`](meta/changelogs/legacy-dotnet.md)
 > and [`meta/changelogs/legacy-angular.md`](meta/changelogs/legacy-angular.md).
 
+## 1.0.1 — Unreleased
+
+- **A reinstall refreshes the old starter text that an update refreshes (guarded, `install.ps1`).** Field report 2026-12-04: after the upgrade removed `CLAUDE.md`, `FRAMEWORK-CONTEXT.md` still named it as the file that wins. Reproduced on one route only, `-Reinstall` from a pre-0.76 install (v0.50.0 and v0.26.0): the run moved `CLAUDE.md` to `docs/pre-adoption/` and left `FRAMEWORK-CONTEXT.md`, `docs/ARCHITECTURE.md` and `docs/architecture-decisions.md` as the old release wrote them, which the next plain update then replaced. `-Reinstall` now replaces a seeded team file that is still exactly a released text and rewords old seed lines in an edited one, as a plain update does, when its commit holds the file as it is on disk; it saves no copy, so a file that commit does not hold is kept and named on a `CANT-VERIFY:` line. A `CLAUDE.md` the reinstall moves or deletes counts as gone for the two lines that name it. Plain updates from 0.80.0 and 0.99.2 were clean, and the report's other half, `.claude/rules/framework.md` naming `CLAUDE.md`, did not reproduce on any route.
+
 ## 1.0.0 — 2026-12-04
 
 - **What 1.x promises an installed repository is stated to consumers (ordinary, `docs/reference.md`, text only).** The four promises decided on 2026-11-23 (update path, the team's own files, knowledge-file names, host version floors), worded for today's layout, in which `CLAUDE.md` no longer ships.

@@ -1485,7 +1485,7 @@ function New-B508Map {
 # Dot-sourced first in each case. $b508Git maps a regex over a Git call's arguments after '-C <target>' to Git's answer
 # ($null: Git failed); $b508Calls logs each call with the fetch and prompt settings it ran under.
 $b508Setup = {
-    . (Get-B508Functions -Name 'Get-HeadState', 'Get-HeadHeldCommit', 'Format-HeadHeld', 'Get-InstallState', 'Read-InstallState', 'Test-ChangedSinceInstall', 'Enter-GitNoFetch', 'Exit-GitNoFetch')
+    . (Get-B508Functions -Name 'Get-HeadState', 'Read-HeadState', 'Get-HeadHeldCommit', 'Format-HeadHeld', 'Get-InstallState', 'Read-InstallState', 'Test-ChangedSinceInstall', 'Enter-GitNoFetch', 'Exit-GitNoFetch')
     function Get-WorkTreeGit { return 'git' }
     function Get-GitSkippedFiles { if ($null -eq $b508Skipped) { return $null }; return , $b508Skipped }
     function Find-B508Answer {

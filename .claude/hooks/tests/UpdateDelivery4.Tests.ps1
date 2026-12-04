@@ -139,6 +139,35 @@ if (-not (Get-Command git -CommandType Application -ErrorAction SilentlyContinue
         } finally { Remove-ReinstallTemp @($fx.Path) }
     }
 
+    # Field report: after -Reinstall took CLAUDE.md away, FRAMEWORK-CONTEXT.md still named it as the file that wins.
+    It 'reinstall: a team-edited FRAMEWORK-CONTEXT.md has its CLAUDE.md line reworded to AGENTS.md and no other byte changed, and an untouched docs/ARCHITECTURE.md gets this release''s text' {
+        $fx = New-ReinstallFixture
+        try {
+            $t = $fx.Path
+            $enc = [Text.UTF8Encoding]::new($false)
+            $ctx = Join-Path $t 'FRAMEWORK-CONTEXT.md'
+            [IO.File]::AppendAllText($ctx, "`n## Team section`n`nOur shared library is Acme.Core.`n", $enc)
+            & git -C $t commit -qam 'team context' 2>&1 | Out-Null
+            Assert ($LASTEXITCODE -eq 0) 'calibration: could not commit the team edit'
+            $head = (& git -C $t rev-parse HEAD).Trim()
+            $before = [IO.File]::ReadAllText($ctx, $enc)
+            $oldLine = @($before.Split([char]10) | Where-Object { $_.StartsWith('> **Precedence**') })
+            Assert ($oldLine.Count -eq 1 -and $oldLine[0].Contains('**`CLAUDE.md` (this repo''s authoritative source) wins**')) 'calibration: the v0.26.0 FRAMEWORK-CONTEXT.md does not carry the old Precedence line'
+            $newLine = @([IO.File]::ReadAllText((Join-Path $repoRoot 'dist/dotnet/FRAMEWORK-CONTEXT.md'), $enc).Split([char]10) | Where-Object { $_.StartsWith('> **Precedence**') })[0].TrimEnd([char]13)
+            $r = Invoke-ReinstallInstaller -Target $t -Switches @('-Reinstall')
+            $o = $r.Out
+            Assert ($r.Exit -eq 0) "expected exit 0 from -Reinstall, got $($r.Exit): $o"
+            Assert (-not (Test-Path -LiteralPath (Join-Path $t 'CLAUDE.md'))) "calibration: CLAUDE.md is still there: $o"
+            $after = [IO.File]::ReadAllText($ctx, $enc)
+            Assert ($after -ceq $before.Replace($oldLine[0].TrimEnd([char]13), $newLine)) "FRAMEWORK-CONTEXT.md is not the old file with only the Precedence line reworded: $o"
+            Assert ($after -notmatch 'CLAUDE\.md') "FRAMEWORK-CONTEXT.md still names CLAUDE.md: $o"
+            $notice = @($o -split '\r?\n' | Where-Object { $_ -match 'NOTICE: updating 1 old template line in FRAMEWORK-CONTEXT\.md' })
+            Assert ($notice.Count -eq 1 -and $notice[0].Contains("the file before this reinstall is in commit $head")) "no NOTICE names the reworded line and commit ${head}: $o"
+            Assert-BytesEqual ([IO.File]::ReadAllBytes((Join-Path $repoRoot 'dist/dotnet/docs/ARCHITECTURE.md'))) ([IO.File]::ReadAllBytes((Join-Path $t 'docs/ARCHITECTURE.md'))) "the untouched v0.26.0 docs/ARCHITECTURE.md is not this release's text: $o"
+            Assert (-not (Test-Path -LiteralPath (Join-Path $t '.claude/framework-update-backup'))) "a .claude/framework-update-backup folder was written: $o"
+        } finally { Remove-ReinstallTemp @($fx.Path) }
+    }
+
     It 'reinstall: -Reinstall with -AllowDirtyTree refuses before mutation' {
         $fx = New-ReinstallFixture
         try {
@@ -491,7 +520,8 @@ if (-not (Get-Command git -CommandType Application -ErrorAction SilentlyContinue
             $handle.Dispose(); $handle = $null
             $flat = $r.Out -replace '\s+', ' '
             Assert ($r.Exit -eq 3 -and $flat -match 'move failed for .CLAUDE\.md.') "calibration: the reinstall was not stopped by the held CLAUDE.md (exit $($r.Exit)): $($r.Out)"
-            $line = [regex]::Match($flat, 'git -C (.+?) checkout [0-9a-f]{40} -- \.')
+            # The whole-tree line only: a replaced seeded file's NOTICE prints its own git -C line, for that one file, before it.
+            $line = [regex]::Match($flat, 'git -C ((?:(?!git -C ).)+?) checkout [0-9a-f]{40} -- \.(?= )')
             Assert $line.Success "the stop prints no restore line: $($r.Out)"
             $pasted = & (Get-PsExe) -NoProfile -Command $line.Value 2>&1 | Out-String
             $tracked = (& git -C $t status --porcelain --untracked-files=no 2>&1 | Out-String).Trim()
@@ -516,7 +546,7 @@ if (-not (Get-Command git -CommandType Application -ErrorAction SilentlyContinue
             $flat = $r.Out -replace '\s+', ' '
             Assert ($r.Exit -eq 3 -and $flat -match "Could not delete 'scripts/template-checks\.ps1'") "calibration: the reinstall was not stopped in its sweep by the held file (exit $($r.Exit)): $($r.Out)"
             Assert ((& git -C $t status --porcelain --untracked-files=no 2>&1 | Out-String).Trim().Length -gt 0) "calibration: the sweep deleted nothing before the held file: $($r.Out)"
-            $line = [regex]::Match($flat, 'git -C (.+?) checkout [0-9a-f]{40} -- \.')
+            $line = [regex]::Match($flat, 'git -C ((?:(?!git -C ).)+?) checkout [0-9a-f]{40} -- \.(?= )')
             Assert $line.Success "the sweep's stop prints no restore line: $($r.Out)"
             $pasted = & (Get-PsExe) -NoProfile -Command $line.Value 2>&1 | Out-String
             $tracked = (& git -C $t status --porcelain --untracked-files=no 2>&1 | Out-String).Trim()
@@ -2240,18 +2270,58 @@ function Get-SeedBytes { param([string]$Target, [string]$Relative) $p = Join-Pat
     } finally { Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue }
 }
 
-# -Reinstall does not replace an old seed on this account: a committed old copy keeps its bytes, with no line about a replacement.
+# -Reinstall replaces a committed old seed as a plain update does: it takes CLAUDE.md away, and the old texts still name it. It
+# names its commit, whose printed line gives the old bytes back, and writes no backup folder.
 & {
     $t = New-SeedConsumer -Files @{ $seedArchRel = $seedArchOld } -Git
     try {
+        $head = (& git -C $t rev-parse HEAD).Trim()
         $out = Invoke-Installer -Dist 'dotnet' -Target $t -Reinstall
         $exit = $LASTEXITCODE
 
-        It 'old seed files: -Reinstall leaves a committed old docs/ARCHITECTURE.md byte for byte and prints no replacement' {
+        It 'old seed files: -Reinstall replaces a committed old docs/ARCHITECTURE.md with this release''s text and names the commit that gives it back' {
             Assert ($exit -eq 0) "-Reinstall exited ${exit}: $out"
             Assert ($out -match 'mode: reinstall') "calibration: not a reinstall. Output:`n$out"
-            Assert-BytesEqual -Expected $seedArchOld -Actual (Get-SeedBytes $t $seedArchRel) -Message "-Reinstall changed the file. Output:`n$out"
-            Assert ((Get-CopilotLines $out 'NOTICE: replacing docs/ARCHITECTURE\.md|replaced: docs/ARCHITECTURE\.md|^PLAN replace docs/ARCHITECTURE\.md').Count -eq 0) "-Reinstall replaced it on this account. Output:`n$out"
+            Assert-BytesEqual -Expected $seedArchNew -Actual (Get-SeedBytes $t $seedArchRel) -Message "docs/ARCHITECTURE.md is not this release's text. Output:`n$out"
+            Assert ($out -match '(?m)^PLAN replace docs/ARCHITECTURE\.md\r?$') "the plan does not name the file as replaced. Output:`n$out"
+            $notice = Get-CopilotLines $out 'NOTICE: replacing docs/ARCHITECTURE\.md: '
+            Assert ($notice.Count -eq 1) "expected one NOTICE. Output:`n$out"
+            Assert ($notice[0].Contains("The file before this reinstall is in commit $head")) "the NOTICE does not name the reinstall and commit $head. Line: $($notice[0])"
+            $printed = [regex]::Match($notice[0], "git -C '([^']+)' show (\S+)  prints it")
+            Assert $printed.Success "the NOTICE prints no git show line. Line: $($notice[0])"
+            Assert-BytesEqual -Expected $seedArchOld -Actual (Get-B469ShowBytes -Target $printed.Groups[1].Value -Spec $printed.Groups[2].Value) -Message "the printed line does not give the old bytes back. Line: $($notice[0])"
+            Assert ((Get-CopilotLines $out "^\s*replaced: docs/ARCHITECTURE\.md \(original in commit $head\)\.").Count -eq 1) "no summary line names the commit. Output:`n$out"
+            Assert ((Get-CopilotLines $out "MIGRATION: [^\r\n]*'docs/ARCHITECTURE\.md'").Count -eq 0) "a MIGRATION line names the replaced file. Output:`n$out"
+            Assert (-not (Test-Path -LiteralPath (Join-Path $t '.claude/framework-update-backup'))) "-Reinstall wrote a backup folder. Output:`n$out"
+            Assert ((Get-CopilotLines $out 'recover from Git').Count -eq 0) "-Reinstall printed a plain update's recover line. Output:`n$out"
+        }
+    } finally { Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue }
+}
+
+# -Reinstall saves no copy, so an old seed its commit does not hold (Git ignores it; the tree is clean) keeps its bytes, with one
+# CANT-VERIFY line that says how to get it replaced, and being kept it keeps its MIGRATION lines.
+& {
+    $t = New-SeedConsumer -Files @{} -Git
+    try {
+        [IO.File]::WriteAllText((Join-Path $t '.git/info/exclude'), "/docs/ARCHITECTURE.md`n", $copilotUtf8)
+        $head = (& git -C $t rev-parse HEAD).Trim()
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent (Join-Path $t $seedArchRel)) | Out-Null
+        [IO.File]::WriteAllBytes((Join-Path $t $seedArchRel), $seedArchOld)
+        $status = (& git -C $t status --porcelain --untracked-files=all | Out-String).Trim()
+        $out = Invoke-Installer -Dist 'dotnet' -Target $t -Reinstall
+        $exit = $LASTEXITCODE
+
+        It 'old seed files: -Reinstall keeps an old docs/ARCHITECTURE.md its commit does not hold, with one CANT-VERIFY line and no saved copy' {
+            Assert ($status -eq '') "calibration: the tree is not clean: $status"
+            Assert ($exit -eq 0) "-Reinstall exited ${exit}: $out"
+            Assert ($out -match 'mode: reinstall') "calibration: not a reinstall. Output:`n$out"
+            Assert-BytesEqual -Expected $seedArchOld -Actual (Get-SeedBytes $t $seedArchRel) -Message "-Reinstall changed a file no commit holds. Output:`n$out"
+            $cant = Get-CopilotLines $out "CANT-VERIFY: docs/ARCHITECTURE\.md is not in commit $head as it is on disk"
+            Assert ($cant.Count -eq 1) "expected one CANT-VERIFY line. Output:`n$out"
+            Assert ($cant[0].Contains('so this reinstall left it as it is') -and $cant[0].Contains('run the installer again without -Reinstall')) "the line does not say what to do. Line: $($cant[0])"
+            Assert ((Get-CopilotLines $out 'NOTICE: replacing docs/ARCHITECTURE\.md|replaced: docs/ARCHITECTURE\.md|^PLAN replace docs/ARCHITECTURE\.md').Count -eq 0) "a replacement was announced. Output:`n$out"
+            Assert (-not (Test-Path -LiteralPath (Join-Path $t '.claude/framework-update-backup'))) "-Reinstall wrote a backup folder. Output:`n$out"
+            Assert ((Get-CopilotLines $out "MIGRATION: [^\r\n]*'docs/ARCHITECTURE\.md'[^\r\n]*'/security-review'").Count -eq 1) "the kept file lost its MIGRATION line about /security-review. Output:`n$out"
         }
     } finally { Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue }
 }
@@ -2952,10 +3022,11 @@ $oslCtRegistersOld = $oslCtRegisters.Replace('`/security-gate`', '`/security-rev
     } finally { Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue }
 }
 
-# -Reinstall and a brownfield install do not change old lines on this account.
+# -Reinstall rewords old lines as a plain update does, naming its commit; a brownfield install does not change them.
 & {
     $before = $copilotUtf8.GetBytes($oslSecTeam)
     $t = New-SeedConsumer -Files @{ 'SECURITY_FINDINGS.md' = $before } -Git
+    $head = (& git -C $t rev-parse HEAD).Trim()
     $bf = Join-Path ([IO.Path]::GetTempPath()) "osl-bf-$(Get-Random)"
     New-Item -ItemType Directory -Force -Path $bf | Out-Null
     [IO.File]::WriteAllText((Join-Path $bf 'CLAUDE.md'), "# Acme`n`nTeam text.`n", $copilotUtf8)
@@ -2966,11 +3037,15 @@ $oslCtRegistersOld = $oslCtRegisters.Replace('`/security-gate`', '`/security-rev
         $outB = Invoke-Installer -Dist 'dotnet' -Target $bf
         $exitB = $LASTEXITCODE
 
-        It 'old seed lines: -Reinstall leaves a committed SECURITY_FINDINGS.md with old lines byte for byte and prints no line update' {
+        It 'old seed lines: -Reinstall rewords the old lines of a committed SECURITY_FINDINGS.md and names the commit that holds the original' {
             Assert ($exit -eq 0) "-Reinstall exited ${exit}: $out"
             Assert ($out -match 'mode: reinstall') "calibration: not a reinstall. Output:`n$out"
-            Assert-BytesEqual -Expected $before -Actual (Get-SeedBytes $t 'SECURITY_FINDINGS.md') -Message "-Reinstall changed the file. Output:`n$out"
-            Assert ((Get-CopilotLines $out 'old template line|SECURITY_FINDINGS\.md; updated').Count -eq 0) "-Reinstall updated old lines. Output:`n$out"
+            Assert ($copilotUtf8.GetString((Get-SeedBytes $t 'SECURITY_FINDINGS.md')) -ceq $oslSecExpected) "SECURITY_FINDINGS.md is not the old file with only the two lines reworded. Output:`n$out"
+            $notice = Get-CopilotLines $out "${oslUpdating}SECURITY_FINDINGS\.md"
+            Assert ($notice.Count -eq 1) "expected one NOTICE. Output:`n$out"
+            Assert ($notice[0].Contains("the file before this reinstall is in commit $head")) "the NOTICE does not name the reinstall and commit $head. Line: $($notice[0])"
+            Assert ((Get-CopilotLines $out "^\s*cleaned: SECURITY_FINDINGS\.md; updated 2 old template lines \(original in commit $head\)\.").Count -eq 1) "no summary line names the commit. Output:`n$out"
+            Assert (-not (Test-Path -LiteralPath (Join-Path $t '.claude/framework-update-backup'))) "-Reinstall wrote a backup folder. Output:`n$out"
         }
 
         It 'old seed lines: a brownfield install prints no line update' {
