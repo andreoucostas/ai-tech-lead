@@ -163,13 +163,13 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 18362,
-          "tok": 4590
+          "chars": 18402,
+          "tok": 4600
         },
         {
           "path": "AGENTS.md",
-          "chars": 7081,
-          "tok": 1770
+          "chars": 7200,
+          "tok": 1800
         }
       ],
       "static.copilot": [
@@ -180,13 +180,13 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 18362,
-          "tok": 4590
+          "chars": 18402,
+          "tok": 4600
         },
         {
           "path": "AGENTS.md",
-          "chars": 7081,
-          "tok": 1770
+          "chars": 7200,
+          "tok": 1800
         }
       ],
       "instructed": [
@@ -227,8 +227,8 @@
         },
         {
           "path": "docs/getting-started.md",
-          "chars": 8173,
-          "tok": 2043
+          "chars": 8208,
+          "tok": 2052
         },
         {
           "path": "docs/playbook.md",
@@ -353,13 +353,13 @@
         },
         {
           "path": ".claude/commands/adopt.md#body",
-          "chars": 51363,
-          "tok": 12841
+          "chars": 51599,
+          "tok": 12900
         },
         {
           "path": ".claude/commands/bootstrap.md#body",
-          "chars": 64624,
-          "tok": 16156
+          "chars": 65075,
+          "tok": 16269
         },
         {
           "path": ".claude/commands/debt.md#body",
@@ -388,8 +388,8 @@
         },
         {
           "path": ".claude/commands/rebootstrap.md#body",
-          "chars": 24268,
-          "tok": 6067
+          "chars": 24943,
+          "tok": 6236
         },
         {
           "path": ".claude/commands/refactor.md#body",
@@ -597,13 +597,13 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 17498,
-          "tok": 4374
+          "chars": 17538,
+          "tok": 4384
         },
         {
           "path": "AGENTS.md",
-          "chars": 7835,
-          "tok": 1959
+          "chars": 7954,
+          "tok": 1988
         }
       ],
       "static.copilot": [
@@ -614,13 +614,13 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 17498,
-          "tok": 4374
+          "chars": 17538,
+          "tok": 4384
         },
         {
           "path": "AGENTS.md",
-          "chars": 7835,
-          "tok": 1959
+          "chars": 7954,
+          "tok": 1988
         }
       ],
       "instructed": [
@@ -661,8 +661,8 @@
         },
         {
           "path": "docs/getting-started.md",
-          "chars": 8035,
-          "tok": 2009
+          "chars": 8070,
+          "tok": 2018
         },
         {
           "path": "docs/playbook.md",
@@ -787,13 +787,13 @@
         },
         {
           "path": ".claude/commands/adopt.md#body",
-          "chars": 51516,
-          "tok": 12879
+          "chars": 51752,
+          "tok": 12938
         },
         {
           "path": ".claude/commands/bootstrap.md#body",
-          "chars": 54724,
-          "tok": 13681
+          "chars": 55175,
+          "tok": 13794
         },
         {
           "path": ".claude/commands/debt.md#body",
@@ -822,8 +822,8 @@
         },
         {
           "path": ".claude/commands/rebootstrap.md#body",
-          "chars": 22526,
-          "tok": 5632
+          "chars": 23201,
+          "tok": 5800
         },
         {
           "path": ".claude/commands/refactor.md#body",
@@ -1031,13 +1031,13 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 19103,
-          "tok": 4776
+          "chars": 19143,
+          "tok": 4786
         },
         {
           "path": "AGENTS.md",
-          "chars": 9127,
-          "tok": 2282
+          "chars": 9246,
+          "tok": 2312
         }
       ],
       "static.copilot": [
@@ -1048,13 +1048,13 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 19103,
-          "tok": 4776
+          "chars": 19143,
+          "tok": 4786
         },
         {
           "path": "AGENTS.md",
-          "chars": 9127,
-          "tok": 2282
+          "chars": 9246,
+          "tok": 2312
         }
       ],
       "instructed": [
@@ -1095,8 +1095,8 @@
         },
         {
           "path": "docs/getting-started.md",
-          "chars": 8302,
-          "tok": 2076
+          "chars": 8337,
+          "tok": 2084
         },
         {
           "path": "docs/playbook.md",
@@ -1221,13 +1221,13 @@
         },
         {
           "path": ".claude/commands/adopt.md#body",
-          "chars": 52494,
-          "tok": 13124
+          "chars": 52730,
+          "tok": 13182
         },
         {
           "path": ".claude/commands/bootstrap.md#body",
-          "chars": 74988,
-          "tok": 18747
+          "chars": 75439,
+          "tok": 18860
         },
         {
           "path": ".claude/commands/debt.md#body",
@@ -1256,8 +1256,8 @@
         },
         {
           "path": ".claude/commands/rebootstrap.md#body",
-          "chars": 26729,
-          "tok": 6682
+          "chars": 27404,
+          "tok": 6851
         },
         {
           "path": ".claude/commands/refactor.md#body",
@@ -1329,26 +1329,26 @@
   },
   "derived": {
     "dotnet": {
-      "static.claude.chars": 37594,
-      "static.claude.tok": 9398,
-      "static.copilot.chars": 25520,
-      "static.copilot.tok": 6380,
+      "static.claude.chars": 37753,
+      "static.claude.tok": 9438,
+      "static.copilot.chars": 25679,
+      "static.copilot.tok": 6420,
       "prompt.max.chars": 4177,
       "prompt.max.tok": 1044
     },
     "angular": {
-      "static.claude.chars": 35010,
-      "static.claude.tok": 8752,
-      "static.copilot.chars": 25410,
-      "static.copilot.tok": 6352,
+      "static.claude.chars": 35169,
+      "static.claude.tok": 8792,
+      "static.copilot.chars": 25569,
+      "static.copilot.tok": 6392,
       "prompt.max.chars": 3980,
       "prompt.max.tok": 995
     },
     "monorepo": {
-      "static.claude.chars": 41239,
-      "static.claude.tok": 10310,
-      "static.copilot.chars": 28307,
-      "static.copilot.tok": 7077,
+      "static.claude.chars": 41398,
+      "static.claude.tok": 10350,
+      "static.copilot.chars": 28466,
+      "static.copilot.tok": 7116,
       "prompt.max.chars": 4592,
       "prompt.max.tok": 1148
     },

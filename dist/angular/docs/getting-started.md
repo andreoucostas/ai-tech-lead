@@ -54,7 +54,7 @@ will tell you to type it rather than run it.
 
 `/bootstrap` reads the code, asks you a few questions where the code is ambiguous, and writes
 `AGENTS.md`, `TECH_DEBT.md` and parts of `FRAMEWORK-CONTEXT.md`. For an operation your code repeats
-it may draft a project skill for your team to approve.
+it may write a project skill, and its report says what the skill is and how to remove it.
 
 ## 3. Review what it wrote
 

@@ -752,13 +752,13 @@ It 'old seed lines: the ledger lists every old text of each listed slot releases
         }
     }
     & $check @($source)
-    Assert (@($source).Count -eq 11) "expected 11 old seed lines, got $(@($source).Count)"
+    Assert (@($source).Count -eq 12) "expected 12 old seed lines, got $(@($source).Count)"
     # Hostile calibration: drop one entry; the same check must go red.
     $caught = $false
     try { & $check @($source | Select-Object -Skip 1) } catch { $caught = $_.Exception.Message -match 'missing old seed line' }
     Assert $caught 'dropping a listed old seed line did not make the completeness check go red'
     $read = Read-SupersededSeedLines -Path (Join-Path $repoRoot 'dist/dotnet/framework-retirements.json') -Allowed @('AGENTS.md', 'SECURITY_FINDINGS.md', 'FRAMEWORK-CONTEXT.md', 'docs/architecture-decisions.md')
-    Assert ($read.Count -eq 4 -and $read['AGENTS.md'].Count -eq 6) "the shipped reader returned $($read.Count) files and $($read['AGENTS.md'].Count) AGENTS.md lines, expected 4 and 6"
+    Assert ($read.Count -eq 4 -and $read['AGENTS.md'].Count -eq 7) "the shipped reader returned $($read.Count) files and $($read['AGENTS.md'].Count) AGENTS.md lines, expected 4 and 7"
     $scratch = Join-Path ([IO.Path]::GetTempPath()) ('seed-lines-' + [guid]::NewGuid().ToString('N') + '.json')
     try {
         $good = [IO.File]::ReadAllText((Join-Path $repoRoot 'dist/dotnet/framework-retirements.json'))

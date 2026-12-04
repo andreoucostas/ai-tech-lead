@@ -2772,7 +2772,7 @@ foreach ($oslSplit in @(
 # Old-layout angular installs, committed: after the layout move AGENTS.md holds this release's Common Tasks lines and the
 # Architecture Decisions comment line; a team line right under the old /bootstrap line (not a rename) keeps it, named.
 $oslCtIntro = @('Skills are a delivery-profile superset, not evidence that they apply. Use only when repository', 'evidence satisfies the gate:')
-$oslCtBootstrap = '`/bootstrap` drafts a project skill under `.claude/skills/`, the shared canonical location for Claude Code and supported GitHub Copilot skill surfaces, for an operation this repository repeats at least three times; add its line here once the team approves the draft.'
+$oslCtBootstrap = '`/bootstrap` writes a project skill under `.claude/skills/`, the shared canonical location for Claude Code and supported GitHub Copilot skill surfaces, for an operation this repository repeats at least three times, and adds its line here. Asked to remove one, delete its folder and its line here and add `## Declined recipe: <skill name>` to `LEARNINGS.md`, so it is not written again.'
 $oslCtRegisters = '**Registers**: [TECH_DEBT.md](./TECH_DEBT.md) tracks delivery debt. [SECURITY_FINDINGS.md](./SECURITY_FINDINGS.md) tracks security findings separately with remediation SLAs (Critical = 7 days, High = 30 days). Do not merge them — audit teams treat these differently. Security findings come from `/security-gate` and the `security-auditor` agent, not from feature work. AI-assisted file changes are appended to [.claude/ai-audit.log](./.claude/ai-audit.log) automatically by the PostToolUse hook.'
 $oslAdComment = '     added by the create-adr skill. Rationale: AGENTS.md loads on nearly every agent turn and'
 function Get-OslSection {
@@ -2788,6 +2788,22 @@ function Invoke-OslOldLayout {
     try {
         $o = Invoke-Installer -Dist 'angular' -Target $t
         return [pscustomobject]@{ Exit = $LASTEXITCODE; Out = $o; Claude = $claude; Agents = $copilotUtf8.GetString([IO.File]::ReadAllBytes((Join-Path $t 'AGENTS.md'))) }
+    } finally { Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue }
+}
+& {
+    $approve = '`/bootstrap` drafts a project skill under `.claude/skills/`, the shared canonical location for Claude Code and supported GitHub Copilot skill surfaces, for an operation this repository repeats at least three times; add its line here once the team approves the draft.'
+    $t = New-StampConsumer -Agents (Get-CopilotReleasedBytes 'v0.99.2:dist/angular/AGENTS.md') -Stamp ($copilotUtf8.GetString((Get-CopilotReleasedBytes 'v0.99.2:dist/angular/.claude/framework-version.json'))) -Git
+    try {
+        $before = $copilotUtf8.GetString([IO.File]::ReadAllBytes((Join-Path $t 'AGENTS.md')))
+        $o = Invoke-Installer -Dist 'angular' -Target $t
+        $exit = $LASTEXITCODE
+        $tasks = Get-OslSection ($copilotUtf8.GetString([IO.File]::ReadAllBytes((Join-Path $t 'AGENTS.md')))) '## Common Tasks'
+
+        It 'old seed lines: a v0.99.2 install gets today''s /bootstrap line for the one that waited on approving a draft' {
+            Assert ($exit -eq 0) "update exited ${exit}: $o"
+            Assert ($before.Contains($approve)) 'calibration: the v0.99.2 AGENTS.md lacks the approve-the-draft line'
+            Assert ($tasks -ccontains $oslCtBootstrap -and -not ($tasks -ccontains $approve)) "Common Tasks still waits on approving a draft: $($tasks -join ' | ')"
+        }
     } finally { Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue }
 }
 & {

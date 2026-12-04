@@ -23,7 +23,7 @@ agent terms.
   `dotnet build`, and a write that adds `#pragma warning disable` or a credential in a format
   `docs/enforcement-surfaces.md` lists is blocked.
 - **Your own recipes.** For an operation your code repeats (adding an endpoint, a load, an entity),
-  `/bootstrap` drafts a project skill from your existing instances for your team to approve.
+  `/bootstrap` writes a project skill from your existing instances and tells you how to keep or remove it.
 - **Data warehouses.** `/map-warehouse` maps layers, grain, load ordering and idempotency before the
   first warehouse change, and `add-warehouse-load` follows your existing load patterns.
 - **Review and security passes.** `/review` runs specialist reviewers in parallel (conventions, SOLID

@@ -23,7 +23,7 @@ agent terms.
   component template triggers `ngc --noEmit`; a write that adds `// eslint-disable`, `@ts-ignore`,
   `@ts-nocheck` or a credential in a format `docs/enforcement-surfaces.md` lists is blocked.
 - **Your own recipes.** For an operation your code repeats (adding a component, service, route or
-  store), `/bootstrap` drafts a project skill from your existing instances for your team to approve.
+  store), `/bootstrap` writes a project skill from your existing instances and tells you how to keep or remove it.
 - **Review and security passes.** `/review` runs specialist reviewers in parallel (conventions, SOLID
   judged against your project evidence rather than a framework-imposed shape, bloat, test quality,
   tech debt) and gives a verdict; `/security-gate` is an OWASP-style pass (unsafe HTML binding, route-guard gaps, secrets in source), which the agent is also prompted to run when a change touches authentication, money or secrets.

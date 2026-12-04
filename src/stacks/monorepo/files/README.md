@@ -24,8 +24,8 @@ agent terms.
   a warning suppression (`#pragma warning disable`, `// eslint-disable`, `@ts-ignore`, `@ts-nocheck`)
   or a credential in a format `docs/enforcement-surfaces.md` lists is blocked.
 - **Your own recipes.** For an operation your code repeats (an endpoint, an entity, a load, a component,
-  a route, a store), `/bootstrap` drafts a project skill from your existing instances for your team to
-  approve.
+  a route, a store), `/bootstrap` writes a project skill from your existing instances and tells you how to
+  keep or remove it.
 - **Data warehouses.** `/map-warehouse` maps layers, grain, load ordering and idempotency before the
   first warehouse change, and `add-warehouse-load` follows your existing load patterns.
 - **Review and security passes.** `/review` runs specialist reviewers in parallel (conventions, SOLID

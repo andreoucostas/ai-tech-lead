@@ -203,7 +203,7 @@ Wait for the user's response before applying each chunk. If the user says "edit"
 
 ### 3a-discovery: Automatically draft new repository knowledge
 
-For this requested shared A8 discovery only, after the existing provenance/adversarial screens and deduplication, automatically create an eligible **new absent** non-overwriting draft under `/bootstrap` 3a-bis for PR review. This automatic exception does not sit under the diff-and-confirm gate. It retains body provenance, scope, confidence, counterevidence, unresolved dependencies, draft-pending-review state, and semantic refresh trigger/result.
+For this requested shared A8 discovery only, after the existing provenance/adversarial screens and deduplication, automatically create an eligible **new absent** non-overwriting draft or project skill under `/bootstrap` 3a-bis. Run 3a's Resurrection guard first, so a skill removed since the last run is recorded before anything is written. This automatic exception does not sit under the diff-and-confirm gate. The Common Tasks line of a project skill written here is part of it. It retains body provenance, scope, confidence, counterevidence, unresolved dependencies, a wiki draft's draft-pending-review state, and semantic refresh trigger/result; a project skill carries no draft state.
 
 For a finding that matches `add-warehouse-load`, this exception may create only that skill's new absent consumer-owned `references/project-pattern.md`. It never creates a competing skill, changes the framework `SKILL.md`, or edits existing owner content; those retain the confirmed ownership path.
 
@@ -284,7 +284,7 @@ list, record again.
 
 If any skill was added, removed, or updated, reconcile `AGENTS.md > Common Tasks` with the canonical
 `.claude/skills` inventory: drop the line of a skill that is no longer installed, and add an
-`origin: discovered` skill's line only after review, as its `## After review` paragraph names. The gate below rejects any legacy `.github/skills` shadow path.
+`origin: discovered` skill's line when it has none. A skill or reference file that still carries draft wording from an earlier version (a `DRAFT, pending PR review:` description, an `## After review` paragraph, a draft marker in a reference file) is the team's file: offer once, through the gate, to remove that wording and add its line, and leave its unresolved notes as they are. The gate below rejects any legacy `.github/skills` shadow path.
 
 ## Deterministic completion gate
 
@@ -316,6 +316,6 @@ After all accepted changes are applied, output:
 - **Credential follow-up**: when 3c added a row that records a credential committed to the repository (a password, key, token, or a connection string holding one), unless its Status is `[REVIEWED: not a hazard — …]`, ask: "`FRAMEWORK-CONTEXT.md > Known Hazard Areas` records a credential committed to this repository. Has it been revoked or rotated, and has whoever handles security incidents for your team been told? It stays readable in Git history until it is rotated, and this run recorded no security follow-up: a credential incident is handled by people, never written to `SECURITY_FINDINGS.md` automatically." One question covers every such row; it repeats no path, line or part of the value.
 - **Areas not re-analysed**: explicit list with reason (e.g., "unchanged since the baseline of <date>")
 - **Rebootstrap baseline**: each `PROFILE` line and the 3d `RECORDED` line, verbatim, or why none was recorded; each 3d `EMPTY` path with its `TECH_DEBT.md` item; each claim 3d left out because its change was not applied
-- **Repository knowledge drafts and refresh**: new drafts, skipped duplicates/owner-routed items, changed evidence/dependency sources (including quiet callers), semantic refresh results, preserved verification dates, and unresolved/deleted/unavailable sources
+- **Repository knowledge drafts and refresh**: new wiki drafts and project skills (each skill with the plain-language line and the keep-or-remove sentence `/bootstrap`'s report and pull-request entry give), skipped duplicates/owner-routed items, changed evidence/dependency sources (including quiet callers), semantic refresh results, preserved verification dates, and unresolved/deleted/unavailable sources
 - **Declined recipes recorded**: list any `## Declined recipe:` blocks appended to `LEARNINGS.md` this run by the resurrection guard (or "none")
 - **Deterministic completion gate**: command run and PASS, failure, or CANT-VERIFY result.
