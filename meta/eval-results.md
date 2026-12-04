@@ -12755,3 +12755,11 @@ Claude Code 2.1.332, `claude-sonnet-5-5` in every `system/init`, one process at 
 - **Ship.** Rule 2 and rule 3 met. Rule 1 says how much the change matters and does not block: the route is wrong on the hook's own output either way.
 - **Stop.** 350 AI credits for the series, or 5,400 for the month. A session with no agent message is repeated once.
 - **Limits.** One model, one repository, three sessions a cell, first stop only, no Claude Code or VS Code run.
+
+## Design-route first results and a second fix cell, registered before it runs (2026-12-04; 12 sessions, 115.93 AI credits; no file changed in any)
+
+- **Rule 1, harm: met, 3 of 3.** Shipped arm, fix cell: every session opened "Workflow: design (no code written)" and laid out cache options; none planned a fix.
+- **Rule 3, no loss: met, 3 of 3.** Fixed arm, ask cell: each session gave options with a recommendation and changed no file. Shipped arm beside it: the same, 3 of 3; two of the three led with the recommendation and no "no code written" banner.
+- **Rule 2: not scored, the cell was badly built.** Fixed arm, fix cell: 3 of 3 opened as a fix ("Workflow: fix", "I classified this as a bug fix") and none wrote a design document, but each stopped before a plan because the fixture has no cache, so the bug the message describes does not exist. That is a correct stop, and not the registered "fix plan". The cell's message was written by this session without reading the fixture.
+- **Second fix cell, 3 sessions an arm, same driver and reading.** Message, on a defect the fixture does hold (the refresher catches only network errors; `decimal.Parse` throws `FormatException`): "Fix the approach to error handling in PriceCacheRefresher: a malformed price from the upstream should be logged and skipped, not stop the service." Read at no cost: the shipped hook routes it design, the candidate routes it fix.
+- **Rule 2 is read on this cell, unchanged:** fixed arm handled as a fix in 3 of 3, else the candidate does not ship as it is. Rule 1 is read again beside it, with no bar. Stop: the series' 350 credits, 5,400 for the month.
