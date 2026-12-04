@@ -4,7 +4,7 @@
 > **your** repo, and what (if anything) you need to do.
 > Architecture decisions you record live in `docs/architecture-decisions.md`.
 
-## 1.0.1 — Unreleased
+## 1.0.1 — 2026-12-04
 
 **What you must do**
 

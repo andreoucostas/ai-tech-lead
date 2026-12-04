@@ -1,7 +1,7 @@
 <!--
 ai-tech-lead-framework
   template: dotnet
-  version: 1.0.0
+  version: 1.0.1
   applied: 2026-12-04
   An update keeps these fields in step with .claude/framework-version.json.
 -->

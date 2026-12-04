@@ -5,7 +5,7 @@
 > the rails of both stacks, so entries may apply to one side or both.
 > Architecture decisions you record live in `docs/architecture-decisions.md`.
 
-## 1.0.1 — Unreleased
+## 1.0.1 — 2026-12-04
 
 **What you must do**
 
