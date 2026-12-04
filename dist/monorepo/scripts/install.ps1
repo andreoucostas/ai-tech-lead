@@ -2689,6 +2689,8 @@ function Get-RetiredReferenceMessages {
 # below; what the scan read of each on disk waits here for a file this run leaves as it is.
 $instructionPair = @('AGENTS.md', 'CLAUDE.md')
 $deferredReferenceTexts = @{}
+# What each file the scan reads holds once this run is done, for the CLAUDE.md mentions named further down.
+$claudeMentionTexts = @{}
 
 function Add-BoundedReferenceDirectory {
     param([string]$Relative, [int]$MaxDepth, [string[]]$Extensions)
@@ -2753,6 +2755,7 @@ foreach ($relative in @($protectedReferenceCandidates | Sort-Object)) {
     # This run's text of a file it rewrites: a seeded file's old seed lines are known here; the instruction pair's below.
     $lineWrite = @($seedLineCandidates | Where-Object { $_.Relative -ceq $relative -and $_.Cleanup.Changed -gt 0 -and -not $_.Keep }) | Select-Object -First 1
     if ($lineWrite) { $content = $lineWrite.Cleanup.Text }
+    if ($relative -cne 'CLAUDE.md') { $claudeMentionTexts[$relative] = $content }
     if ($relative -cin $instructionPair) { $deferredReferenceTexts[$relative] = $content; continue }
     foreach ($message in (Get-RetiredReferenceMessages -Relative $relative -Content $content)) { $reconciliationMessages.Add($message) }
 }
@@ -3997,6 +4000,7 @@ foreach ($relative in $instructionPair) {
         $pairWrite = @($instructionCleanups | Where-Object { $_.Relative -ceq $relative }) | Select-Object -First 1
         $pairText = if ($pairWrite) { $pairWrite.Text } else { $deferredReferenceTexts[$relative] }
     }
+    if ($relative -ceq 'AGENTS.md') { $claudeMentionTexts[$relative] = $pairText }
     foreach ($message in (Get-RetiredReferenceMessages -Relative $relative -Content $pairText)) { $pairReferenceMessages.Add($message) }
 }
 $instructionMessages.InsertRange(0, $pairReferenceMessages)
@@ -4191,6 +4195,29 @@ foreach ($candidate in $seedLineCandidates) {
         }
         if ($notice.StartsWith('NOTICE: kept old template text ', [StringComparison]::Ordinal)) { foreach ($hung in $candidate.Cleanup.HungKept) { $keptFrameworkText.Add('hung') } }
         $instructionMessages.Add($notice)
+    }
+}
+# A file the scan above reads that still names CLAUDE.md once this run is done, when no CLAUDE.md is left then: the framework
+# retired its CLAUDE.md, and a team's edited copy of an old seed is never rewritten (docs/ARCHITECTURE.md up to 0.96.1 named it
+# on 10 to 15 lines), so each such file is named, as a retired path is, on every update until the mentions go. A file is read
+# as this run leaves it (the text this run writes, else what the scan read). CLAUDE.md is left when this run neither removes nor
+# moves it and it is on disk, or when the layout move writes it. LEARNINGS.md and docs/architecture-decisions.md are append-only
+# history and are not named, nor is a retired copilot file the framework shipped or generated: its own NOTICE covers it. A mention
+# is the name not followed by a file-name character, so Markdown around it counts, either bare or after './', a root '/' (not a
+# '**/' glob) or exactly as many '../' as the file's own folder depth, so a link to another folder's CLAUDE.md is not one.
+if ($updateMode -and $null -ne $retiredClaude -and (Compare-ReleaseVersion -Left $retiredClaude.Version -Right $incomingVersion) -le 0) {
+    $claudeLeft = if ($layoutMove) { [bool]$bridgeBlocked } elseif ($claudeRemoval -or $reinstallTakes -ccontains 'CLAUDE.md') { $false } else { $null -ne (Get-Item -Force -LiteralPath (Get-ContainedTargetPath -Relative 'CLAUDE.md') -ErrorAction SilentlyContinue) }
+    if (-not $claudeLeft) {
+        foreach ($relative in @($claudeMentionTexts.Keys | Where-Object { $_ -cnotin @('LEARNINGS.md', 'docs/architecture-decisions.md') } | Sort-Object)) {
+            $mentionWrite = @($seedLineWrites | Where-Object { $_.Relative -ceq $relative }) | Select-Object -First 1
+            $mentionText = if ($mentionWrite) { $mentionWrite.Text } else { $claudeMentionTexts[$relative] }
+            $mentionUp = if ($relative.Contains('/')) { '|' + ('\.\./' * ($relative.Split('/').Count - 1)) } else { '' }
+            if (($mentionText -replace '\\', '/') -notmatch "(?i)(?<![A-Za-z0-9_./-])(?:\./|(?<!\*)/$mentionUp)?CLAUDE\.md(?![A-Za-z0-9_-]|\.[A-Za-z0-9])") { continue }
+            if ($null -ne $retiredCopilot -and $relative -ceq $retiredCopilot.Path -and
+                (Get-RetiredCopilotKind -Bytes ([Text.UTF8Encoding]::new($false).GetBytes($mentionText)) -Text $mentionText -Retired $retiredCopilot) -cne 'team') { continue }
+            $mentionOld = if ($relative -ceq 'docs/ARCHITECTURE.md') { ' If this file is the description of the framework that a release up to 0.96.1 created here, docs/reference.md and docs/playbook.md now hold it: describe your own system here instead, or delete the file.' } else { '' }
+            $instructionMessages.Add("MIGRATION: protected consumer carrier '$relative' names CLAUDE.md, which this repository does not have once this update is done: framework release $($retiredClaude.Version) retired it, and AGENTS.md is the one instruction file. This update did not change those mentions; replace each mention with AGENTS.md, or remove the sentence. Leave a dated history entry, or a mention that deliberately names Claude Code's own CLAUDE.md files, as it is.$mentionOld")
+        }
     }
 }
 # What the retired scripts/sync-agent-files (0.76.0 to 0.81.0) left: it replaced .github/skills with a plain copy of

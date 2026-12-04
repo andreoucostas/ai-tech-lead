@@ -32,6 +32,7 @@ Full pre-reset text: `git show 36babcaf:meta/BACKLOG.md`.
 | 19 | B-589 | Maintainer's observation (in chat 2026-12-01): in VS Code chat on a model that is not Claude's, the eight set-up workers ran on the chat's own model, where a cheaper one was expected; the worker-model rule names Claude models only; nothing designed; placed last pending the maintainer's ranking |
 | 20 | B-593 | Maintainer's word (in chat 2026-12-04, "yes" to filing it): on Copilot a plan sometimes carries a design choice with no labelled options, the gap closest to the harm B-576 was filed for. Needs a wording that lands; January's allowance. |
 | 21 | B-594 | Field report of 2026-12-04 (stale references to the deleted `CLAUDE.md`): the part that reproduced, a reinstall leaving old starter text, is fixed; left are the reported bridge-file line, which did not reproduce and waits on the reporter, and briefing material that still describes a `CLAUDE.md` import; ordinary, text only; placed last by the filing session (the maintainer set no rank) |
+| 22 | B-596 | Found 2026-12-04 while checking a field report: 1.0.1 lowered the version below which a plain update is refused from 0.76.0 to 0.52.1; read in the code, not run; guarded; placed last by the filing session (the maintainer set no rank) |
 
 ## Open entries
 
@@ -149,3 +150,9 @@ Next: a wording that reaches the "Assumptions" block, where the unlabelled choic
 **Priority:** P3 (the filing session's; the maintainer set none) · **Effort:** S · **Invariants:** #1 #7 if it ships
 **Status:** Open; from the field report of 2026-12-04 ("stale references to the deleted claude.md -- .claude/rules/framework.md and framework-context.md still points to it"). The `FRAMEWORK-CONTEXT.md` half was a `-Reinstall` defect, fixed in the commit that files this. Left: (1) the `.claude/rules/framework.md` half did not reproduce: the installed file holds its two import lines and no `CLAUDE.md` after a first install, after updates from 0.80.0 and 0.99.2, and after a reinstall from 0.50.0; (2) found while looking: the shipped `presentation/TALKING-POINTS.md` (lines 59 and 129) and the three HTML briefings beside it still say Claude Code reads `AGENTS.md` through a `CLAUDE.md` import.
 Next: ask the reporter for their `.claude/rules/framework.md` and the release they came from; reword the briefing lines.
+
+### B-596 · A plain update from 0.52.1 to 0.75.x is no longer refused, though nothing records what those releases retired
+**Filed against:** v1.0.1 (2026-12-04)
+**Priority:** P2 (the filing session's; the maintainer set none) · **Effort:** S · **Invariants:** #7 if it ships
+**Status:** Open; read in the code, not run. `install.ps1` refuses a plain update below the oldest `retired-in` in `framework-retirements.json` (`$ledgerFloor`) and sends it to `-Reinstall`; 1.0.1's two eval-runner entries are dated 0.52.1, so that floor fell from 0.76.0 (v1.0.0) to 0.52.1, and an install from 0.52.1 to 0.75.x now gets a plain update whose deletions may miss framework files retired before 0.76.0. The floor test installs from v0.26.0, so it cannot catch this.
+Next: run a plain update from a v0.70.0 install and list the old framework files it leaves; if any stay, set the floor apart from the ledger's oldest date.

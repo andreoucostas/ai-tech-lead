@@ -9,10 +9,11 @@
 
 **What you must do**
 
-- Nothing needs action: this release has no migration step.
+- If an update prints a `MIGRATION:` line saying a file names `CLAUDE.md`, replace each mention in that file with `AGENTS.md`, or remove the sentence.
 
 **What your developers will see**
 
+- An update now names each file it keeps that still mentions `CLAUDE.md` once your repository has none, such as a `docs/ARCHITECTURE.md` your team edited from the description of the framework that releases up to 0.96.1 created there, which names it on 10 to 15 lines. Until now the update said nothing, so people and agents reading those files were sent to a file that no longer exists. It changes nothing in the file and names it on every update until the mentions go. `LEARNINGS.md` and `docs/architecture-decisions.md`, which are history, are not checked, and nothing is said while a `CLAUDE.md` of your own is still there, nor about a `.github/copilot-instructions.md` the framework wrote, which has its own notice. 1.0.1 said a reinstall stopped `docs/ARCHITECTURE.md` naming `CLAUDE.md`; that held only for a copy nobody had edited.
 - If your `TECH_DEBT.md` keeps its items as table rows, the format releases before 0.98.5 created (IDs such as `TD-01`), the agent now works in that table: it deletes a resolved item's row and adds a new item as a row with the next unused ID. Until now the debt instructions described only `## DEBT-NNN` blocks, so an agent could add a block under your table, or fail to find and remove an item the change had resolved, and the `/review` debt reviewer could report no matching debt. An update still leaves your register as it is; ask the agent to convert it to blocks if you want the newer format.
 
 ## 1.0.1 — 2026-12-04

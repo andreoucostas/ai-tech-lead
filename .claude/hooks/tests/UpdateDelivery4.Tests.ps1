@@ -2188,6 +2188,72 @@ function Get-SeedBytes { param([string]$Target, [string]$Relative) $p = Join-Pat
     } finally { Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue }
 }
 
+# Field report 2026-12-04: a team's edited copy of the framework's old description (v0.95.0, ten lines naming CLAUDE.md) is never
+# rewritten, so once the repository has no CLAUDE.md, -WhatIf and every update name it on one MIGRATION line and change nothing in
+# it; so is a team wiki index whose only mentions are Markdown forms (bold, a link two folders up with an anchor) and a
+# SECURITY_FINDINGS.md whose only mention is a root link (/CLAUDE.md); LEARNINGS.md, append-only history, the released copilot
+# file, which has its own NOTICE, and a TECH_DEBT.md naming the ../CLAUDE.md above the repository are not named; once the team
+# rewords the mentions nothing is said. A team CLAUDE.md the update keeps makes the mentions true, so nothing is said.
+$claudeArch = $copilotUtf8.GetString((Get-CopilotReleasedBytes 'v0.95.0:dist/dotnet/docs/ARCHITECTURE.md')) + "`n## Our services`n`nOrders and billing.`n"
+$claudeLearnings = $copilotUtf8.GetBytes("# Learnings`n`n## 2026-03-01: moved a rule from CLAUDE.md to the wiki`n")
+$claudeWiki = "# Team wiki`n`n- Our rules were in **CLAUDE.md**; see [the old rules](../../CLAUDE.md#conventions).`n"
+$claudeAbove = $copilotUtf8.GetBytes("# Tech Debt Register`n`nOrg-wide rules live in ../CLAUDE.md, the workspace file above this repository.`n")
+$claudeRootLink = "# Security Findings`n`nTriage rules: [the old rules](/CLAUDE.md).`n"
+$claudeMention = "MIGRATION: protected consumer carrier 'docs/ARCHITECTURE.md' names CLAUDE.md, which this repository does not have once this update is done"
+& {
+    $t = New-SeedConsumer -Files @{ $seedArchRel = $copilotUtf8.GetBytes($claudeArch); 'LEARNINGS.md' = $claudeLearnings; 'docs/wiki/INDEX.md' = $copilotUtf8.GetBytes($claudeWiki); $copilotRel = $copilotReleased; 'TECH_DEBT.md' = $claudeAbove; 'SECURITY_FINDINGS.md' = $copilotUtf8.GetBytes($claudeRootLink) } -Git
+    try {
+        $dry = & (Get-PsExe) -NoProfile -File (Join-Path $repoRoot 'dist/dotnet/scripts/install.ps1') -Target $t -WhatIf 2>&1 | Out-String
+        $dryExit = $LASTEXITCODE
+        $out = Invoke-Installer -Dist 'dotnet' -Target $t
+        $exit = $LASTEXITCODE
+        $after = Get-SeedBytes $t $seedArchRel
+        $claudeLeft = Test-Path -LiteralPath (Join-Path $t 'CLAUDE.md')
+        & git -C $t add -A 2>&1 | Out-Null
+        & git -C $t commit -qm 'update' 2>&1 | Out-Null
+        $rerun = Invoke-Installer -Dist 'dotnet' -Target $t
+        $rerunExit = $LASTEXITCODE
+        [IO.File]::WriteAllText((Join-Path $t $seedArchRel), ($claudeArch -replace 'CLAUDE\.md', 'AGENTS.md'), $copilotUtf8)
+        [IO.File]::WriteAllText((Join-Path $t 'docs/wiki/INDEX.md'), "# Team wiki`n`n- Our rules are in **AGENTS.md**.`n", $copilotUtf8)
+        [IO.File]::WriteAllText((Join-Path $t 'SECURITY_FINDINGS.md'), "# Security Findings`n`nTriage rules: [the rules](/AGENTS.md).`n", $copilotUtf8)
+        & git -C $t add -A 2>&1 | Out-Null
+        & git -C $t commit -qm 'reworded' 2>&1 | Out-Null
+        $quiet = Invoke-Installer -Dist 'dotnet' -Target $t
+        $quietExit = $LASTEXITCODE
+
+        It 'CLAUDE.md mentions: an edited old docs/ARCHITECTURE.md is named on every update once no CLAUDE.md is left, and never changed' {
+            Assert ($exit -eq 0 -and $dryExit -eq 0 -and $rerunExit -eq 0 -and $quietExit -eq 0) "an installer run failed: $dryExit $exit $rerunExit $quietExit. Output:`n$out"
+            Assert (($claudeArch -split "`n" | Where-Object { $_ -match 'CLAUDE\.md' }).Count -eq 10 -and -not $claudeLeft) "calibration: the fixture does not name CLAUDE.md on ten lines, or the update did not remove the stub. Output:`n$out"
+            Assert ($copilotUtf8.GetString($copilotReleased) -match '(?<![/.])CLAUDE\.md' -and (Get-CopilotLines $out 'NOTICE: kept \.github/copilot-instructions\.md').Count -eq 1) "calibration: the released copilot file names no CLAUDE.md, or the update did not keep it. Output:`n$out"
+            Assert-BytesEqual -Expected $copilotUtf8.GetBytes($claudeArch) -Actual $after -Message "the team's docs/ARCHITECTURE.md changed. Output:`n$out"
+            foreach ($run in @(@('-WhatIf', $dry), @('the update', $out), @('a second update', $rerun))) {
+                $named = Get-CopilotLines $run[1] ([regex]::Escape($claudeMention))
+                Assert ($named.Count -eq 1) "$($run[0]) did not name the file once. Output:`n$($run[1])"
+                Assert ($named[0].Contains('This update did not change those mentions; replace each mention with AGENTS.md') -and $named[0].Contains('docs/reference.md') -and -not $named[0].Contains('rules/framework.md')) "$($run[0]) does not say what to do, or says more than it knows. Line: $($named[0])"
+                Assert ((Get-CopilotLines $run[1] "MIGRATION: protected consumer carrier 'docs/wiki/INDEX\.md' names CLAUDE\.md").Count -eq 1) "$($run[0]) did not name the wiki index, whose mentions are Markdown forms. Output:`n$($run[1])"
+                Assert ((Get-CopilotLines $run[1] "'\.github/copilot-instructions\.md' names CLAUDE\.md").Count -eq 0) "$($run[0]) told the released copilot file to change its mentions. Output:`n$($run[1])"
+                Assert ((Get-CopilotLines $run[1] "MIGRATION: protected consumer carrier 'SECURITY_FINDINGS\.md' names CLAUDE\.md").Count -eq 1) "$($run[0]) did not name a root link to CLAUDE.md. Output:`n$($run[1])"
+                Assert ((Get-CopilotLines $run[1] "'TECH_DEBT\.md' names CLAUDE\.md").Count -eq 0) "$($run[0]) named the CLAUDE.md above the repository. Output:`n$($run[1])"
+            }
+            Assert ((Get-CopilotLines $out "MIGRATION: [^\r\n]*'LEARNINGS\.md'[^\r\n]*CLAUDE\.md").Count -eq 0) "the history in LEARNINGS.md was named. Output:`n$out"
+            Assert ((Get-CopilotLines $quiet 'names CLAUDE\.md').Count -eq 0) "a file with no mention left was named. Output:`n$quiet"
+        }
+    } finally { Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue }
+}
+& {
+    $t = New-SeedConsumer -Files @{ $seedArchRel = $copilotUtf8.GetBytes($claudeArch); 'CLAUDE.md' = $copilotUtf8.GetBytes("# Claude notes`n`nRun the API tests before a commit.`n") } -Git
+    try {
+        $out = Invoke-Installer -Dist 'dotnet' -Target $t
+        $exit = $LASTEXITCODE
+
+        It 'CLAUDE.md mentions: beside a team CLAUDE.md the update keeps, an old docs/ARCHITECTURE.md naming it is not named' {
+            Assert ($exit -eq 0) "update exited ${exit}: $out"
+            Assert ((Test-Path -LiteralPath (Join-Path $t 'CLAUDE.md')) -and (Get-CopilotLines $out 'NOTICE: kept CLAUDE\.md').Count -eq 1) "calibration: the team CLAUDE.md was not kept. Output:`n$out"
+            Assert ((Get-CopilotLines $out 'names CLAUDE\.md').Count -eq 0) "a mention of the CLAUDE.md that stays was named. Output:`n$out"
+        }
+    } finally { Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue }
+}
+
 # A CRLF copy no commit holds: saved byte for byte under seed-files/ before it is replaced, and the new file is CRLF.
 & {
     $crlf = $copilotUtf8.GetBytes($copilotUtf8.GetString($seedArchOld).Replace("`n", "`r`n"))
@@ -2707,6 +2773,7 @@ $oslUpdating = 'NOTICE: updating (\d+) old template lines? in '
                 Assert ((Get-CopilotLines $out "updating 1 old template line in $name to this release's wording \(CLAUDE\.md as the file that holds the instructions, now AGENTS\.md\)").Count -eq 1) "expected one NOTICE for $name. Output:`n$out"
             }
             Assert ((Get-CopilotLines $out 'kept old template text').Count -eq 0) "a rename was held by the hanging-line guard. Output:`n$out"
+            Assert ((Get-CopilotLines $out 'names CLAUDE\.md').Count -eq 0) "a file whose CLAUDE.md line this update rewords was named. Output:`n$out"
         }
     } finally { Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue }
 }
