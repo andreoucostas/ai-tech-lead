@@ -149,11 +149,24 @@ if ($prompt.StartsWith('/') -and $isClaude) { exit 0 }
 $routeEligible = -not [string]::IsNullOrEmpty($prompt) -and -not $prompt.StartsWith('/')
 $lc = if ($routeEligible) { $prompt.ToLowerInvariant() } else { '' }
 
+# An imperative counts only as the first word or after a greeting ("hey Claude,") and polite openers ("please", "kindly",
+# "can/could/would/will you/we", "help me", "is it possible to"); "build" in "what does the build do?" is a noun, and
+# "can I" / "should we" stay questions. Each word parses one way only, so a long run of openers cannot backtrack exponentially.
+$politeOpener = 'hi|hey|hello|please|kindly|just|also|(?:can|could|would|will)\s+(?:you|we)|help(?:\s+(?:me|us))?(?:\s+to)?|(?:is|would)\s+it\s+(?:be\s+)?possible\s+to'
+$hasImperative = $lc -match "^\W*(?:(?:hi|hey|hello)\b[^,.!?\n]{0,40}[,.!]\W*)?(?:(?:$politeOpener)\W+)*(add|fix|implement|create|build|make|change|update|modify|remove|delete|refactor|rename|extract|write|test|review|clean\s?up|migrate|wire|integrate|introduce)\b"
+# Design: a request that opens by asking for a design, or one that asks a design question without opening on a build or
+# fix verb. "Implement the design the team agreed", "Fix the approach to caching" and "Add an endpoint. How would you ...?"
+# keep their own workflow, whose plan carries the question; "design the" inside "redesign the" no longer decides anything.
+$requestOpen = "^\W*(?:(?:hi|hey|hello)\b[^,.!?\n]{0,40}[,.!]\W*)?(?:(?:$politeOpener)\W+)*"
+$designOpen = $lc -match ($requestOpen + '(spike|design|redesign|architect|propose|compare|evaluate|sketch)\b')
+$designDoc = $lc -match ($requestOpen + '(?:write|create|draft|prepare|produce)\s+(?:up\s+)?(?:(?:a|an|the|some)\s+)?(?:\w+\s+){0,2}(design|proposal|adr|trade.?offs?)\b')
+$designAsk = $lc -match "(how should (i|we)|what'?s the best way|how would you|trade.?offs?|\bapproach (for|to)\b|should (i|we) (use|adopt|choose|pick)\b|pros and cons|\b(to|and|then|us|we|you|i|let'?s|please) design (a|an|the)\b)"
+
 # Priority order: review > debt > design > test > fix > refactor > feature
 $intent = ''
 if     ($lc -match '(review this|review the|review my (changes|pr|code)|quality gate)')                                                   { $intent = 'review' }
 elseif ($lc -match '(tech debt|technical debt|cleanup debt|debt (in|register))')                                                          { $intent = 'debt' }
-elseif ($lc -match "(how should i|what'?s the best way|design (a|the)|approach (for|to)|how would you|trade.?offs?)")                     { $intent = 'design' }
+elseif ($designOpen -or $designDoc -or ($designAsk -and -not $hasImperative))                                                              { $intent = 'design' }
 elseif ($lc -match '(write tests?|add tests?|test coverage|increase coverage|generate tests?)')                                            { $intent = 'test' }
 elseif ($lc -match '(\bfix\b|\bbug\b|\bbroken\b|\bcrash|\bfails?\b|\bfailing\b|\bthrows?\b|\bthrowing\b|\bregression\b|not working)')      { $intent = 'fix' }
 elseif ($lc -match '(\brefactor\b|cleanup|clean up|\bextract\b|\brename\b|simplify|reorganis[ez]|restructure|\btidy\b)')                  { $intent = 'refactor' }
@@ -164,11 +177,6 @@ elseif ($lc -match '(\badd\b|\bimplement\b|\bcreate\b|\bbuild\b|new (feature|end
 # ceremony. Clearing $intent suppresses the rails + plan-gate; the security overlay
 # below still fires if the question touches a sensitive surface.
 $isQuestion = ($lc -match "^\s*(why|what|what'?s|how come|when|where|which|who|is|are|does|do|can|could|would|should)\b") -or ($prompt.TrimEnd() -match '\?$')
-# An imperative counts only as the first word or after a greeting ("hey Claude,") and polite openers ("please", "kindly",
-# "can/could/would/will you/we", "help me", "is it possible to"); "build" in "what does the build do?" is a noun, and
-# "can I" / "should we" stay questions. Each word parses one way only, so a long run of openers cannot backtrack exponentially.
-$politeOpener = 'hi|hey|hello|please|kindly|just|also|(?:can|could|would|will)\s+(?:you|we)|help(?:\s+(?:me|us))?(?:\s+to)?|(?:is|would)\s+it\s+(?:be\s+)?possible\s+to'
-$hasImperative = $lc -match "^\W*(?:(?:hi|hey|hello)\b[^,.!?\n]{0,40}[,.!]\W*)?(?:(?:$politeOpener)\W+)*(add|fix|implement|create|build|make|change|update|modify|remove|delete|refactor|rename|extract|write|test|review|clean\s?up|migrate|wire|integrate|introduce)\b"
 if ($isQuestion -and -not $hasImperative -and $intent -in @('fix','feature','refactor','test','debt')) { $intent = '' }
 
 # An approval of work already planned ("yes, go ahead and implement the plan") is not a new request.

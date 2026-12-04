@@ -445,4 +445,34 @@ It 'route-prompt.ps1 both surfaces -> questions, approvals and requests that alr
     }
 }
 
+# A request to build or fix is not a design request because it holds a design word, and a design question is one
+# whatever verb it lacks (read 2026-12-04 on the shipped hook: six of nine such requests misrouted).
+It 'route-prompt.ps1 both surfaces -> design routes a design question and leaves a build or fix request its own workflow' {
+    foreach ($surface in 'Claude', 'Copilot') {
+        foreach ($case in @(
+                @('Implement the design the team agreed in ORD-812.', 'feature'),
+                @('Fix the approach to caching in PriceCache, it throws on a miss.', 'fix'),
+                @('Add a refund endpoint. How would you handle a double refund?', 'feature'),
+                @('Refactor the order classes; what are the trade-offs?', 'refactor'),
+                @('Use the design the architect proposed and build the endpoint.', 'feature'),
+                @('Follow the design in ORD-9 and add the export.', 'feature'),
+                @('Let''s go ahead and design a fix for the export.', 'design'),
+                @('Design a retry policy for the pricing client.', 'design'),
+                @('Redesign the checkout flow.', 'design'),
+                @('Please design the export of invoices.', 'design'),
+                @('Should we use an outbox or direct publish for order events?', 'design'),
+                @('Compare two options for paging the orders list and recommend one.', 'design'),
+                @('Propose an architecture for exporting invoices.', 'design'),
+                @('Spike: evaluate moving reports to a background job.', 'design'),
+                @('How should I structure the refund flow?', 'design'),
+                @('Write a design doc for the retry policy.', 'design'),
+                @('What are the pros and cons of caching prices in memory?', 'design'))) {
+            $ctx = Get-RouteContext $surface $case[0]
+            Assert ($ctx -match ('Routed intent: `' + $case[1] + '`')) "$surface '$($case[0])' did not route as $($case[1])"
+        }
+        foreach ($silent in 'Should we move this to another project?', 'What does the design document say about retries?') {
+            Assert ((Get-RouteContext $surface $silent) -notmatch 'Routed intent') "$surface '$silent' was routed"
+        }
+    }
+}
 exit (Write-TestSummary 'RoutePrompt.Tests (surface shapes)')

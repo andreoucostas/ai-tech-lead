@@ -1,5 +1,5 @@
 diff --git a/.claude/hooks/route-prompt.ps1 b/.claude/hooks/route-prompt.ps1
-index 8d0d364..a4cd3d5 100644
+index 562478f..20aff77 100644
 --- a/.claude/hooks/route-prompt.ps1
 +++ b/.claude/hooks/route-prompt.ps1
 @@ -100,6 +100,14 @@ This is a quality gate, not a rubber stamp.
@@ -17,9 +17,9 @@ index 8d0d364..a4cd3d5 100644
  $railsSecurity = @'
  ## Security-sensitive surface detected
  
-@@ -152,9 +160,10 @@ if ($prompt.StartsWith('/') -and $isClaude) { exit 0 }
- $routeEligible = -not [string]::IsNullOrEmpty($prompt) -and -not $prompt.StartsWith('/')
- $lc = if ($routeEligible) { $prompt.ToLowerInvariant() } else { '' }
+@@ -165,9 +173,10 @@ $designOpen = $lc -match ($requestOpen + '(spike|design|redesign|architect|propo
+ $designDoc = $lc -match ($requestOpen + '(?:write|create|draft|prepare|produce)\s+(?:up\s+)?(?:(?:a|an|the|some)\s+)?(?:\w+\s+){0,2}(design|proposal|adr|trade.?offs?)\b')
+ $designAsk = $lc -match "(how should (i|we)|what'?s the best way|how would you|trade.?offs?|\bapproach (for|to)\b|should (i|we) (use|adopt|choose|pick)\b|pros and cons|\b(to|and|then|us|we|you|i|let'?s|please) design (a|an|the)\b)"
  
 -# Priority order: review > debt > design > test > fix > refactor > feature
 +# Priority order: address-comments > review > debt > design > test > fix > refactor > feature
@@ -28,9 +28,9 @@ index 8d0d364..a4cd3d5 100644
 +if     ($lc -match '(\b(pr|pull request|review)\b.{0,25}\b(comments?|feedback)\b|\b(comments?|feedback)\b.{0,30}\b(pr|pull request)\b)')                                { $intent = 'address-comments' }
 +elseif ($lc -match '(review this|review the|review my (changes|pr|code)|quality gate)')                                                   { $intent = 'review' }
  elseif ($lc -match '(tech debt|technical debt|cleanup debt|debt (in|register))')                                                          { $intent = 'debt' }
- elseif ($lc -match "(how should i|what'?s the best way|design (a|the)|approach (for|to)|how would you|trade.?offs?)")                     { $intent = 'design' }
+ elseif ($designOpen -or $designDoc -or ($designAsk -and -not $hasImperative))                                                              { $intent = 'design' }
  elseif ($lc -match '(write tests?|add tests?|test coverage|increase coverage|generate tests?)')                                            { $intent = 'test' }
-@@ -205,6 +214,7 @@ if (-not [string]::IsNullOrEmpty($intent)) {
+@@ -221,6 +230,7 @@ if (-not [string]::IsNullOrEmpty($intent)) {
          'design'   { $parts.Add($railsDesign) }
          'debt'     { $parts.Add($railsDebt) }
          'review'   { $parts.Add($railsReview) }
