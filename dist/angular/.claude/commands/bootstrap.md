@@ -307,7 +307,7 @@ Categories: Architecture, State Management, RxJS, Component Design, Testing, Typ
 Severity: Critical / High / Medium / Low
 Effort: S (< 1hr) / M (half day) / L (1-2 days) / XL (needs spike)
 
-Sort by severity then effort. One `## DEBT-NNN` block per item.
+Sort by severity then effort. One `## DEBT-NNN` block per item. A credential committed to the repository gets its item in 3d-bis, under that step's limits, never here.
 
 Reconcile `AGENTS.md` references to specific debt items with the IDs actually assigned in
 `TECH_DEBT.md`. Preserve established IDs; report any ambiguous match instead of guessing or
@@ -373,6 +373,11 @@ Then write the `## Known Hazard Areas` table to FRAMEWORK-CONTEXT.md with the an
   configuration), never the value, file, line or any fragment of it. Give the exact location to the developer in chat
   and in this question only; never write it to a file. A credential in a file at the repository root gets no row: give
   it in chat and in the question only, and list it in the final report as not recorded in `Known Hazard Areas`.
+  Unless the developer answered **Not a risk here**, each such credential, one at the repository root included, also
+  gets one `TECH_DEBT.md` item, added now and listed under its feature area in `Trojan Horse Opportunities`, so `/debt`
+  and review find it: Category Security, Severity Critical, `Files` naming only that directory (`repository root` for a
+  root-level file), and a title, Key, Issue and Recommended fix that name the kind of credential and the action, never
+  the value, file, line or any fragment of it.
 - Write the Status cell as **bare text**, never inside Markdown code delimiters/backticks. Its complete
   value must be one accepted token: `[VERIFIED]`, `[SUSPECTED]`, `[UNVERIFIED]`, or
   `[REVIEWED: not a hazard — YYYY-MM-DD]`.

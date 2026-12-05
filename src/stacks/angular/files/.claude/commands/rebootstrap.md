@@ -192,6 +192,8 @@ For each item whose recommended fix has changed, propose an update to the Recomm
 
 If the developer rejects a proposed new item, distinguish **Reject this run** from **Dismiss as not debt**. Only the latter, with a developer-supplied reason, appends a dismissal row (key, affected paths/symbols, evidence reviewed, date, reason). Never turn defer or silence into a dismissal, and never delete prior dismissal rows.
 
+A credential committed to the repository gets its item in 3c, under that step's limits, never here.
+
 Reminder: items are `## DEBT-NNN` blocks — to remove a resolved item, delete its block; to add one, follow the template at the top of TECH_DEBT.md. A register that keeps its items as table rows instead (an older format, with IDs such as `TD-01`) stays a table: delete the row, and add a row in its columns with the next unused ID of its scheme.
 
 ### 3c: Re-confirm Known Hazard Areas
@@ -218,6 +220,12 @@ and the Hazard cell names the kind of credential and the action (rotate it, remo
 configuration), never the value, file, line or any fragment of it. Give the exact location to the developer in chat
 and in the question only; never write it to a file. A credential in a file at the repository root gets no row: give
 it in chat and in the question only, and list it in the final report as not recorded in `Known Hazard Areas`.
+Every credential row the table holds after this step, unless its Status is `[REVIEWED: not a hazard — …]`, and every
+root-level credential not answered **Not a risk here**, also has one `TECH_DEBT.md` item, listed under its feature area
+in `Trojan Horse Opportunities`, so `/debt` and review find it; propose a missing one through the same gate, in the
+register's format: Category Security, Severity Critical, `Files` naming only that directory (`repository root` for a
+root-level file), and a title, Key, Issue and Recommended fix that name the kind of credential and the action, never
+the value, file, line or any fragment of it.
 
 **Do not upgrade an `[UNVERIFIED]` row yourself** — only the developer can, and only by answering its question. Never re-date a row the developer did not answer: `Reviewed` is the day the row was added, or a person last confirmed or dismissed it, and a fresh date on a row nobody answered manufactures precisely the false confidence this table exists to prevent. Keep the table tight (≤ ~12 rows); deeper items belong in TECH_DEBT.md.
 
