@@ -15,7 +15,8 @@
 # write replaces (an edit's old text, the lines a patch section removes, the file on disk under a whole-file
 # write). A directive is the matched text plus the rest of its line, up to a closing */ and trimmed
 # (disable CS0618, CS8602 / eslint-disable @angular-eslint/component-selector); one inside a block comment (a /*
-# before it within 8 lines with no */ between) runs to the */ or to the end of a window of 8 lines, 1 KB a line.
+# before it within 8 lines with no */ between, outside a string and a // comment) runs to the */ or to the end of a
+# window of 8 lines, 1 KB a line (Get-DirectiveInfo).
 # The write is blocked when any such text occurs more often in what it writes than in what it replaces, or, when it
 # still holds a #pragma warning disable or a block eslint-disable (not -line or -next-line), when it leaves more of
 # them unclosed than that text did: a write that keeps a disable but drops the restore or eslint-enable closing it
@@ -435,22 +436,29 @@ function Get-ExistingText([string]$Path) {
 
 # The directives of $Pattern in $Text, counted by text: each match with the rest of its line (its own arguments:
 # disable CS0618, CS8602 / eslint-disable-line no-console / eslint-disable @angular-eslint/component-selector),
-# up to a closing */ and trimmed. A directive inside a block comment (a /* before it, within 8 lines and 1 KB a line,
-# with no */ between) runs to the */ or to the end of that window: 8 lines, 1 KB a line. The key starts at the match, so
-# editing the code before a directive leaves its text alone; it runs to the end of the line, so editing the code after
-# one on the same line is a new directive. One regex finds every key, so the cost is the text's size, however many
-# directives it holds; a directive is not counted again inside the window of the one before it.
+# up to a closing */ and trimmed. A directive whose line ends, within 1 KB, with no */ and that stands inside a block
+# comment runs on to the */ or to the end of an 8-line, 1 KB-a-line window. It stands inside one when the nearest /*
+# before it, within 8 lines and 1 KB a line, has no */ between and opens a comment: the code before that /* on its line,
+# at most 1 KB, is plain text, closed strings ("...", '...' or `...`, with \ escapes) and closed /* */ comments, with no
+# //. So a /* in a string such as "/actuator/**" or '/api/*', or after a //, opens nothing; one in a string that spans
+# lines (a C# raw string, a template literal) still does. The key starts at the match, so editing the code before a
+# directive leaves its text alone; it runs to the end of the line, so editing the code after one on the same line is a
+# new directive. One regex finds every key, and a comment is looked for at most once a line, so the cost is the text's
+# size, however many directives it holds; a directive is not counted again inside the window of the one before it.
 # Balance: the directives that stay in force until they are closed ($Opener, else $Pattern) less the closers
 # ($Closer): #pragma warning disable less restore, block eslint-disable less eslint-enable.
-$directiveBehind = '/\*(?:(?!\*/)[^\n]){0,1024}(?:\n(?:(?!\*/)[^\n]){0,1024}){0,8}'
+$directiveOpenLine = '(?=(?>(?:(?!\*/)[^\n]){0,1024})\n)'
+$directiveCode = '(?:[^"''`/\n]|/(?![/*])|"(?:[^"\\\n]|\\.)*"|''(?:[^''\\\n]|\\.)*''|`(?:[^`\\\n]|\\.)*`|/\*(?:(?!\*/)[^\n])*\*/)*'
+$directiveBehind = '(?:\A|\n)' + $directiveCode + '(?<=(?:\A|\n)(?>[^\n]{0,1024}))(?>/\*(?:(?!\*/)[^\n]){0,1024}?(?:\n(?:(?!\*/)[^\n]){0,1024}?){0,8}?)'
 $directiveWindow = '(?:(?!\*/)[^\n]){0,1024}(?:\n(?:(?!\*/)[^\n]){0,1024}){0,7}'
 $directiveLine = '(?:(?!\*/)[^\r\n])*'
 function Get-DirectiveInfo([string]$Text, [string]$Pattern, [string]$Closer, [string]$Opener, $Options) {
     # An ordinal Hashtable and an indexed loop: [ref] arguments and foreach over a MatchCollection cost several
     # times as much per match under PowerShell 7, and a 2 MB text can hold 100,000 matches.
     $counts = New-Object Collections.Hashtable([StringComparer]::Ordinal)
-    if ($Text.Contains("`r")) { $Text = $Text.Replace("`r`n", "`n") }
-    $found = [regex]::Matches($Text, '(?:' + $Pattern + ')(?:(?<=' + $directiveBehind + ')' + $directiveWindow + '|' + $directiveLine + ')', $Options)
+    # A lone CR ends a line too, as it does for C# and JavaScript: a rule after one inside a block comment is part of it.
+    if ($Text.Contains("`r")) { $Text = $Text.Replace("`r`n", "`n").Replace("`r", "`n") }
+    $found = [regex]::Matches($Text, '(?:' + $Pattern + ')(?:' + $directiveOpenLine + '(?<=' + $directiveBehind + ')' + $directiveWindow + '|' + $directiveLine + ')', $Options)
     $total = $found.Count
     for ($i = 0; $i -lt $total; $i++) {
         $key = $found[$i].Value.Trim()
@@ -1174,7 +1182,9 @@ foreach ($write in $writes) {
             }
         }
     }
-    $credKey = 'credential|' + $write.Group + '|' + $diskPath
+    # The credential forms differ for a .ts or .js file (a backtick template, a union type), so a section's paths share
+    # a result only when they agree on that: a move from notes.txt to db.ts reads db.ts with its own forms.
+    $credKey = 'credential|' + $write.Group + '|' + [regex]::IsMatch($fileName, '\.(ts|tsx|js|jsx|mts|cts|mjs|cjs)$', $ci) + '|' + $diskPath
     if (-not $credentialExempt -and $scanCache.ContainsKey($credKey)) { $reasons += $scanCache[$credKey] }
     elseif (-not $credentialExempt) {
         $credStart = @($reasons).Count

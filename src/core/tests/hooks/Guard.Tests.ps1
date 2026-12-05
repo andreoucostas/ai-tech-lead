@@ -210,6 +210,35 @@ It 'guard: an apply_patch Add File over an existing file keeps the pragma it hol
     } finally { if ($scratch) { Remove-Item -LiteralPath $scratch -Recurse -Force -ErrorAction SilentlyContinue } }
 }
 
+# A /* inside a string or after a // on its line opens no block comment, so the code after a directive below a route string
+# such as "/actuator/**" or '/api/*' is not part of the directive: a write that keeps the directive and edits that code passes.
+# A /* after closed strings on its line still opens one, so a rule added on a later line of that comment is a new directive.
+# (Here, not in the case table: a changed table needs a push-check exception for its sample secrets.)
+$commentOpenerCases = @(
+    @{ n = 'a whole-file write that keeps a #pragma below a route string holding /* passes'; f = 'src\Foo.cs'; disk = "var a = `"/actuator/**`";`n#pragma warning disable CS0618`nint x = 1;`n"; c = "var a = `"/actuator/**`";`n#pragma warning disable CS0618`nint x = 1;`nint y = 2;`n"; block = $false }
+    @{ n = 'an edit that keeps an eslint-disable-next-line below a route string holding /* passes'; f = 'src/app.ts'; o = "const r = '/api/*';`n// eslint-disable-next-line no-console`nconsole.log(a);"; c = "const r = '/api/*';`n// eslint-disable-next-line no-console`nconsole.log(a);`nfoo();"; block = $false }
+    @{ n = 'an edit that keeps a #pragma below a // comment naming /api/* passes'; f = 'src/Foo.cs'; o = "// GET /api/*`n#pragma warning disable CS0618`nint x = 1;"; c = "// GET /api/*`n#pragma warning disable CS0618`nint x = 1;`nint y = 2;"; block = $false }
+    @{ n = 'an edit that adds a rule to a block eslint-disable opened after closed strings on its line is blocked'; f = 'src/app.ts'; o = "foo('it\'s', `"/*`"); /* eslint-disable`n   no-console */`nbar();"; c = "foo('it\'s', `"/*`"); /* eslint-disable`n   no-console,`n   no-alert */`nbar();"; block = $true }
+    # A lone carriage return ends a line, as it does for C# and JavaScript: a rule added after one inside a block comment is still part of it.
+    @{ n = 'an edit that adds a rule after a lone carriage return inside a one-line block eslint-disable is blocked'; f = 'src/app.ts'; o = "/* eslint-disable no-console */`nfoo();"; c = "/* eslint-disable no-console`r, no-debugger */`nfoo();"; block = $true }
+    @{ n = 'an edit of the code after a lone carriage return that ends an eslint-disable-next-line passes'; f = 'src/app.ts'; o = "// eslint-disable-next-line no-console`rconsole.log(a);`n"; c = "// eslint-disable-next-line no-console`rconsole.log(a, b);`n"; block = $false }
+)
+foreach ($case in $commentOpenerCases) {
+    It "guard: $($case.n) (Claude and Copilot)" {
+        $scratch = $null
+        try {
+            $path = if ($case.disk) { New-ExistingFile ([ref]$scratch) $case.f $case.disk } else { $case.f }
+            foreach ($surface in 'Claude', 'Copilot') {
+                $evt = if ($case.o) {
+                    if ($surface -eq 'Claude') { New-ClaudeEditEvent $path $case.o $case.c } else { New-CopilotEditEvent $path $case.o $case.c }
+                } elseif ($surface -eq 'Claude') { New-ClaudeEvent $path $case.c } else { New-CopilotEvent $path $case.c }
+                $expected = if (-not $case.block) { 'ALLOW' } elseif ($surface -eq 'Claude') { 'BLOCK' } else { 'DENY' }
+                Assert-Decision (Invoke-Hook $guardPs $evt) $expected "$($case.n) ($surface)"
+            }
+        } finally { if ($scratch) { Remove-Item -LiteralPath $scratch -Recurse -Force -ErrorAction SilentlyContinue } }
+    }
+}
+
 # The file under a whole-file write is the one the tool writes only when Windows and Node resolve the path to the same
 # file. Windows drops a trailing dot or space from every segment ('Dir.\Legacy.cs' reads Dir\Legacy.cs) and reads
 # 'Legacy.cs::$DATA' as Legacy.cs, where Node writes the literal name, so such a path is compared with nothing and the write
