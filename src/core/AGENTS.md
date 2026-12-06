@@ -1,8 +1,8 @@
 <!--
 ai-tech-lead-framework
 <!-- @stack:stamp -->
-  version: 1.0.1
-  applied: 2026-12-04
+  version: 1.0.2
+  applied: 2026-12-06
   An update keeps these fields in step with .claude/framework-version.json.
 -->
 # [Project Name]
