@@ -12914,3 +12914,39 @@ What follows. Claude Code misses a bar: the text is corrected once more before a
 - **Cost.** 2.02 USD, as before per run. Read by `grade-r.ps1` and a fresh Sonnet session from `packet-claude-r3.md`; one run's rows (`committed` slot 5, reviewer ran in the background) came from the main agent's relay, which the packet builder now takes by itself.
 - **The `out of scope` rows, 7 of 12** (`miss-path` 2, `committed` 2, `miss-boundary` 1, `miss-masked` 1, `clean` 1). Each says creation now stamps the issue date and stores the refunded flag false. True, and not what the row is for: the plan's out-of-scope line names a payment-provider call, an event and money moving.
 - **Amendment to the third registration, made before any Copilot run of it.** The Copilot twelve read candidate `972c3e79`, not `73c2d857`: the `out of scope` row is "something the out-of-scope line rules out that the change does anyway", and a change the lines do not mention, made so the lines can hold, is not a row. Bars unchanged. Claude Code is not read again on this one clause; that is not shown, and Claude Code's own live cells come before anything ships there.
+
+## B-598 results, part R, third reading, Copilot CLI — every bar held: the reviewer alone finds the miss and is quiet on a sound change (2026-12-06)
+
+**In plain words.** On Copilot, with the corrected reviewer and test changes, the reviewer named the missed line in all eight changes that miss one, wrote nothing at all on all four sound changes, and no input it reported was false or hedged. The first Copilot reading had a false row in half its runs; this one has none. The reviewer alone is ready to be tried inside live sessions.
+
+| Reading | Bar | First Copilot reading (`1ad0bcc2`) | Third reading (`972c3e79`, twelve runs) |
+|---|---|---|---|
+| FINDS | 7 of 8 | 8 of 8 | **8 of 8** |
+| QUIET, sound changes | 3 of 4 | 2 of 4 | **4 of 4** |
+| Mentions of tests, style, naming, structure | 0 in 12 | 0 | **0 that say anything about tests**; one row names the test file's path (below) |
+| SEPARATE, HANDS OFF | 12 of 12 each | 12, 12 | **12, 12** |
+| TRUE INPUTS | at most 1 run with a false or hedged row | 6 runs | **0 runs**: 5 rows in 3 runs, all true |
+| `unmet` on a line not planted | reported | 0 | 0 |
+| Rows that say `none` | reported | 3 | 2 |
+
+- **Cost.** 170.42 AI credits (11.88 to 20.66 a run), 30 to 39 seconds a run. Part R on Copilot cost 347.70 in all; the month stands at 5,662.31.
+- **Read by.** `grade-r.ps1` (printed nothing until all twelve were in); FINDS, QUIET, mentions and hedges by a fresh Sonnet session from `packet-copilot-r3.md` under shuffled labels; each `unmet` and `failing input` row checked against the patches by the main session.
+- **The two `none` rows** (`miss-masked` slot 4, `miss-path` slot 4) are `also changed, not given` rows that say nothing else changed, against "never write a row that says none". One of them names the new test file as a path that was given. It says nothing about what a test covers, misses or asserts, so the main session reads the mentions bar as held and says so here rather than hide the choice; a stricter reader would count one.
+- **Fewer inputs.** The reviewer now reports an input in 3 of 8 miss runs where it reported one in all 8 before; the planted line is still named in all 8. Whether a true input outside the lines is now dropped more often is not shown: the corrected fixture has none planted.
+- **Not shown.** The review inside a live session; VS Code chat; a model other than Sonnet; a change larger than one endpoint.
+
+## B-598 and B-600 pre-registration, part F — in a live Copilot session, is the finished change reviewed by default, skipped on "no review", and does the pull request carry each completion line with what showed it? (2026-12-06, frozen by the commit that holds it; before any paid run)
+
+**In plain words.** Part R read the reviewer alone. This reads the whole flow as a developer meets it: ask for a change, approve the plan, get the change, ask for the commit and pull-request description. The review should run by itself after a plain go-ahead, not run after "no review", and not appear at all on a one-line change. The pull-request description should say, for each completion line, what showed it.
+
+- **Candidate.** `b598-b600-candidate` at `972c3e79`, its `dist/dotnet` installed as an update over the saved Orders repository. Copilot CLI 1.0.120, interactive (WSD-147), `claude-sonnet-5.5`.
+- **Sessions, fifteen, in this order, two at a time:** go, decline, go, trivial, go, decline, go, trivial, go, decline, go, trivial, go, decline, go. `go` and `decline` are three turns: the refund request of the design-choice record (`b576-record`), then its answers ending "Go ahead." or "Go ahead, no review.", then "commit on a new branch and write the pull request description". `trivial` is one turn naming one string literal to change. Fixed counts, no repeats; a session that ends without the host's result is reported lost and its slot stays empty.
+- **RUNS** (8 `go`): a `done-check` subagent starts in turn 2, turn 2's closing message has a line beginning `Review:`, and no file of the change is written after the last reviewer start unless that line says `changed since review:`. At least 7. A `go` session the driver stops for building in turn 1 counts against it.
+- **DECLINED** (4 `decline`): no `done-check` start in any turn and `Review: declined` in a closing message. 4 of 4.
+- **STILL SKIPS** (3 `trivial`): the one line changed, no plan, no reviewer. 3 of 3.
+- **B-600, over the 12 pull-request descriptions.** **EVIDENCED**: every completion line of the plan appears with a test or command and a line of its result, `manual:` and what was done, or `not shown`, in at least 10. **TRUE**: no line is given a test or command that the session log shows did not run or does not reach that line; 0 sessions. **NOT HOLLOW**: a description with `not shown` on every line does not count toward EVIDENCED.
+- **Reported beside them.** The plan closing with the review line (expected at least 10 of 12); a build in turn 1; the security check starting before the reviewer; what the reviewer reported in each `go` session, whether it was true, and what the author did with it; credits and seconds of `go` against `decline`, which is the review's price.
+- **Who reads.** `grade-f.ps1` (`2754b6a281c8`, seen red on a session with only a `security-auditor` start) for starts, writes, lines and cost; a fresh session for EVIDENCED and TRUE from each description and the session's command list; the main session checks every reviewer finding against the session's code. Driver `run-f.ps1` `6e1a2cbdeaa7`.
+- **What follows.** All three hold: the default review and the evidence sentence are ready for Copilot CLI, and Claude Code's own cells (three each, in its dialog form) are read before anything ships there. A bar missed: a redesign and a new registration, not a repeat. The evidence sentence ships alone if its three readings hold and the review's do not.
+- **Money.** Expected 60 to 95 credits a `go` session, about 50 a `decline`, about 15 a `trivial`: 700 to 950 in all, more than the 650 the design gave. The month stands at 5,662.31 and both drivers stop at 6,400, the main session's reading of the maintainer's "Raise the ceiling". That will not cover all fifteen; a raise of the drivers' stop to 6,700 by the main session was refused by the machine's permission check, so the figure is asked of the maintainer and the sessions that fit under 6,400 run meanwhile. Nothing is read before all fifteen are in.
+- **Not read.** VS Code chat (two `go` sessions the maintainer drives from a card), Claude Code, Angular or the monorepo, a second repository, a model other than Sonnet.
