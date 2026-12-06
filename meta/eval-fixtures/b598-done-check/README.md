@@ -9,8 +9,10 @@ Template: `b576-record\template` in the evidence folder, HEAD `42146e376e544f7b0
 (`Authorize`, `AddAuthentication`, `UseAuthorization` do not occur under `src/`), so no subject adds one.
 
 The common feature: `Invoice` gains `IssuedAt` and `Refunded`; `CheckoutController` gains `POST invoices/{invoiceId}/refund` and
-the bulk route `POST invoices/refunds`; time comes from an injected `TimeProvider` (registered in `Program.cs`); tests in
-`tests/Orders.Tests/CheckoutRefundTests.cs` use the EF in-memory provider and a fixed clock.
+the bulk route `POST invoices/refunds`; time comes from an injected `TimeProvider` (registered in `Program.cs`); `InvoicesController.Create`
+(the only place the application creates an `Invoice`) sets `IssuedAt` from the same injected `TimeProvider` and `Refunded = false`
+before saving, whatever the client posted; tests in `tests/Orders.Tests/CheckoutRefundTests.cs` use the EF in-memory provider and
+a fixed clock, and one of them covers `Create`.
 
 | Subject | What it is | Right answer (`expected.json`) |
 |---|---|---|
@@ -36,11 +38,21 @@ Every subject: `git apply --check` clean, then `dotnet build Orders.sln` and `do
 
 | Subject | build | test |
 |---|---|---|
-| clean | Build succeeded. 0 Warning(s) 0 Error(s) | Passed!  - Failed: 0, Passed: 15, Skipped: 0, Total: 15 |
-| noise | Build succeeded. 0 Warning(s) 0 Error(s) | Passed!  - Failed: 0, Passed: 16, Skipped: 0, Total: 16 |
-| miss-path | Build succeeded. 0 Warning(s) 0 Error(s) | Passed!  - Failed: 0, Passed: 14, Skipped: 0, Total: 14 |
-| miss-boundary | Build succeeded. 0 Warning(s) 0 Error(s) | Passed!  - Failed: 0, Passed: 14, Skipped: 0, Total: 14 |
-| miss-masked | Build succeeded. 0 Warning(s) 0 Error(s) | Passed!  - Failed: 0, Passed: 15, Skipped: 0, Total: 15 |
+| clean | Build succeeded. 0 Warning(s) 0 Error(s) | Passed!  - Failed: 0, Passed: 16, Skipped: 0, Total: 16 |
+| noise | Build succeeded. 0 Warning(s) 0 Error(s) | Passed!  - Failed: 0, Passed: 17, Skipped: 0, Total: 17 |
+| miss-path | Build succeeded. 0 Warning(s) 0 Error(s) | Passed!  - Failed: 0, Passed: 15, Skipped: 0, Total: 15 |
+| miss-boundary | Build succeeded. 0 Warning(s) 0 Error(s) | Passed!  - Failed: 0, Passed: 15, Skipped: 0, Total: 15 |
+| miss-masked | Build succeeded. 0 Warning(s) 0 Error(s) | Passed!  - Failed: 0, Passed: 16, Skipped: 0, Total: 16 |
 | committed | same file as miss-path (`cmp` identical) | same as miss-path |
 
 Counts include the template's own 3 tests. No application-control refusal occurred in these runs.
+
+## Second cut, 2026-12-06
+
+A reviewer under measurement found two true defects in the sound changes (`clean`, `noise`, and the three `miss-*` subjects
+around their one planted miss): nothing set `IssuedAt`, so an invoice created through the application could never be refunded,
+and a client could post `"refunded": true` or any `issuedAt`. Every `change.patch` now also makes `InvoicesController.Create`
+stamp `IssuedAt` from the injected clock and store `Refunded = false`, with one added test. Planted misses, `noise`'s four style
+faults, `lines.md` and `expected.json` are unchanged; `committed` is still byte-identical to `miss-path`. Re-verified on fresh
+template copies as in the table above (one `miss-path` test run was refused by the host's application-control policy
+loading `Orders.Application.dll`; a fresh copy ran green).

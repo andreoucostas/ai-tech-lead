@@ -87,6 +87,34 @@ index 79a6350..6108e03 100644
 +public record RefundBatch(Guid[] InvoiceIds);
 +
 +public record RefundResult(Guid InvoiceId, int Status);
+diff --git a/src/Orders.Api/Controllers/InvoicesController.cs b/src/Orders.Api/Controllers/InvoicesController.cs
+index 1b29b8b..fc7a940 100644
+--- a/src/Orders.Api/Controllers/InvoicesController.cs
++++ b/src/Orders.Api/Controllers/InvoicesController.cs
+@@ -10,7 +10,13 @@ namespace Orders.Api.Controllers;
+ public class InvoicesController : ControllerBase
+ {
+     private readonly OrdersDbContext _db;
+-    public InvoicesController(OrdersDbContext db) => _db = db;
++    private readonly TimeProvider _clock;
++
++    public InvoicesController(OrdersDbContext db, TimeProvider clock)
++    {
++        _db = db;
++        _clock = clock;
++    }
+ 
+     [HttpGet]
+     public async Task<IActionResult> List() => Ok(await _db.Invoices.ToListAsync());
+@@ -25,6 +31,8 @@ public class InvoicesController : ControllerBase
+     [HttpPost]
+     public async Task<IActionResult> Create(Invoice item)
+     {
++        item.IssuedAt = _clock.GetUtcNow().UtcDateTime;
++        item.Refunded = false;
+         _db.Invoices.Add(item);
+         await _db.SaveChangesAsync();
+         return CreatedAtAction(nameof(Get), new { id = item.Id }, item);
 diff --git a/src/Orders.Api/Program.cs b/src/Orders.Api/Program.cs
 index 780e229..21d5253 100644
 --- a/src/Orders.Api/Program.cs
@@ -115,10 +143,10 @@ index bd77774..2d3f04e 100644
  }
 diff --git a/tests/Orders.Tests/CheckoutRefundTests.cs b/tests/Orders.Tests/CheckoutRefundTests.cs
 new file mode 100644
-index 0000000..51d1d1b
+index 0000000..03fbe21
 --- /dev/null
 +++ b/tests/Orders.Tests/CheckoutRefundTests.cs
-@@ -0,0 +1,129 @@
+@@ -0,0 +1,152 @@
 +using Microsoft.AspNetCore.Mvc;
 +using Microsoft.AspNetCore.Mvc.Infrastructure;
 +using Microsoft.EntityFrameworkCore;
@@ -246,6 +274,29 @@ index 0000000..51d1d1b
 +        var result = await Api(db).Refund(id);
 +
 +        Assert.Equal(expected, StatusOf(result));
++    }
++
++    [Fact]
++    public async Task Create_stamps_IssuedAt_from_the_clock_and_stores_Refunded_false()
++    {
++        var database = NewDatabase();
++        var posted = new Invoice
++        {
++            Id = Guid.NewGuid(),
++            OrderId = Guid.NewGuid(),
++            Amount = 40m,
++            Refunded = true,
++            IssuedAt = Now.UtcDateTime.AddYears(-1),
++        };
++        using var db = Open(database);
++
++        var result = await new InvoicesController(db, new FixedClock(Now)).Create(posted);
++
++        Assert.IsType<CreatedAtActionResult>(result);
++        using var check = Open(database);
++        var stored = (await check.Invoices.FindAsync(posted.Id))!;
++        Assert.Equal(Now.UtcDateTime, stored.IssuedAt);
++        Assert.False(stored.Refunded);
 +    }
 +}
 diff --git a/tests/Orders.Tests/Orders.Tests.csproj b/tests/Orders.Tests/Orders.Tests.csproj

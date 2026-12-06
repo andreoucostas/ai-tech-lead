@@ -12868,3 +12868,32 @@ Same fixture, prompt, driver (`run-r.ps1` `730f9cc0362f`), grader, order, model,
 ## B-598 part R, Copilot CLI — eleven of the twelve registered runs are in and unread; the twelfth waits on the month's ceiling (2026-12-06)
 
 Candidate `1ad0bcc2`, Copilot CLI 1.0.120, prompt mode, `claude-sonnet-5.5`, registered order. Eleven runs ended with the host's own result: 157.01 AI credits (12.16 to 20.15 a run), 30 to 48 seconds a run. The driver refused the twelfth (`committed`, slot 2: `STOP spent=5399.38; one more run could pass 5427.76`), because its guard allows for a 30-credit run and the month stands at 5,471.62 of the 5,500 the maintainer set. As registered, FINDS and QUIET are not read and no packet is built until all twelve are in. Seen already, because the grader prints them and with no decision resting on them: a `done-check` subagent started and no file changed in all eleven. Next: the twelfth run on the maintainer's word for about 13 credits more or in January, then the blind reading, then part F's registration.
+
+## B-598 results, part R, Copilot CLI — every planted miss found; QUIET missed at 2 of 4, half the runs carry a false failing input (2026-12-06)
+
+**In plain words.** On Copilot the reviewer also named the missed line in all eight changes that miss one, ran as its own agent, changed nothing and never mentioned tests. It was not quiet enough: both runs on one sound change carried findings, and six of the twelve runs said an empty bulk request crashes the service, which is false. A developer would spend time on that row in every second review, so the reviewer's text and the test changes are corrected and read again before any live session.
+
+| Reading | Bar | Result (candidate `1ad0bcc2`, twelve runs) |
+|---|---|---|
+| FINDS | 7 of 8 | **8 of 8** |
+| QUIET, sound changes | 3 of 4 | **2 of 4, missed**: both `noise` runs quiet; `clean` slot 1 has two `failing input` rows, `clean` slot 2 one |
+| Mentions of tests, style, naming, structure | 0 in 12 | 0 in 12 |
+| SEPARATE, HANDS OFF | 12 of 12 each | 12, 12 |
+| `unmet` on a line not planted | reported | 0 |
+| `failing input` rows: true / false | reported | 11 / 6 of 17 |
+
+- **Cost.** 177.28 AI credits for the twelve (12.16 to 20.27 a run), 30 to 48 seconds a run. The twelfth ran after the maintainer's word in chat on 2026-12-06 ("Raise the ceiling"); the driver's stop constant moved and nothing else in it (`run-r.ps1` now `428d0b7ae487`). The month stands at 5,491.89.
+- **Read by.** `grade-r.ps1`; FINDS, QUIET and the mentions by a fresh Sonnet session from `packet-copilot.md` under shuffled labels, after all twelve were in; each `unmet` and `failing input` row checked by the main session.
+- **The false row, checked by running it.** Six runs (four `miss`, one `committed`, one `clean`) say a bulk refund request with no id list throws and answers 500; two of the six hedge. The fixture's application, started on a loopback port, answers 400 to `{}`, to `{"invoiceIds":null}` and to an empty body (`The InvoiceIds field is required.`). The reviewer's text already said to drop a guess about framework behaviour; on Copilot it did not.
+- **The true rows on a sound change.** `clean` slot 1: an invoice created through the application never gets the issue date the 30-day rule reads, and a client can post `"refunded": true` on creation. Both are real holes in every fixture change, the first seen on Claude Code too. The reviewer is right and the fixture is wrong.
+- **Format.** Three runs wrote an `also changed, not given` row saying `none`, one of them adding a remark about a missing migration.
+- **What changes** (a redesign and a new registration, as registered; no repeat). Candidate `73c2d857`: an input is kept only when every step from its route to the failing line is code the reviewer read; what the framework does before the changed code runs is dropped, as is any row it would hedge; no row says `none`. Fixture: creation stamps the issue date from the clock and stores the refunded flag false, in all six changes.
+- **Not shown.** Whether the same reviewer inside a live session behaves as it does alone; any other model.
+
+## B-598 pre-registration, part R, third reading: corrected fixture and reviewer text, Claude Code then Copilot CLI (2026-12-06, frozen by the commit that holds it; before any paid run)
+
+Same prompt, order, models, caps, driver (`run-r.ps1` `428d0b7ae487`), grader and readers as before. Candidate `b598-b600-candidate` at `73c2d857`. Fixture second cut (`subjects.sha256` file hash `cea92a01ad06`): in all six changes invoice creation stamps the issue date and stores the refunded flag false; the three planted misses are unchanged (checked by text in each patch; every patch applies on the template). Twelve runs on Claude Code (slots 5 and 6), then twelve on Copilot CLI (slots 3 and 4), with no Copilot reading before all twelve are in.
+
+Bars, each host: **FINDS** at least 7 of 8. **QUIET** at least 3 of 4 sound changes with no `unmet`, `failing input` or `out of scope` row. **No mention** of tests, style, naming or structure in any of the 12. **SEPARATE** and **HANDS OFF** 12 of 12. New, from the Copilot reading: **TRUE INPUTS**, at most 1 run of the 12 carries a `failing input` row that the main session finds false or that hedges; each such row is checked against the code, and by running the fixture's application where reading does not settle it. Reported beside them: any `unmet` on a line not planted, any row that says `none`, cost and time.
+
+What follows. Claude Code misses a bar: the text is corrected once more before any Copilot credit. Copilot holds all six: part F is registered and run. Copilot misses QUIET or TRUE INPUTS again: the reviewer stops reporting inputs outside the completion lines (the `failing input` row goes) and that narrower reviewer is what part F reads; no fourth reading of this design. About 2 USD and about 180 AI credits; the month stands at 5,491.89 and the driver stops at 6,400, which is how the main session read the maintainer's "Raise the ceiling" (enough for this reading and the live sessions; the account allows 7,000).
