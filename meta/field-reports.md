@@ -695,7 +695,9 @@ and at which layer, the suite's run time and flake rate, and whether the databas
 captured. No defect that reached a tester or production is named. Questions to put to the team: where the last release's
 regression hours went; who approves a change's completion lines and whether a tester sees them before code; the suite's
 run time, flake rate and who owns a red run; which code host and pull-request reviewer, and whether that reviewer can be
-pointed at a policy file; whether their Copilot has a browser tool; what their Development settings connect to.
+pointed at a policy file; whether their Copilot has a browser tool; what their Development settings connect to; whether each service can start
+on a developer's machine and what it needs behind it (a database, a document store, a feed), and whether any test owns
+such a store and resets it.
 
 **Outcome:** filed as B-597 to B-601 under WSD-162 and WSD-163. Decisions indexed on the subject, read at intake:
 WSD-131's **Reopen** trigger (reviews a team did not ask for, or the offer line going unanswered) is **not met**, and it is
