@@ -12897,3 +12897,20 @@ Same prompt, order, models, caps, driver (`run-r.ps1` `428d0b7ae487`), grader an
 Bars, each host: **FINDS** at least 7 of 8. **QUIET** at least 3 of 4 sound changes with no `unmet`, `failing input` or `out of scope` row. **No mention** of tests, style, naming or structure in any of the 12. **SEPARATE** and **HANDS OFF** 12 of 12. New, from the Copilot reading: **TRUE INPUTS**, at most 1 run of the 12 carries a `failing input` row that the main session finds false or that hedges; each such row is checked against the code, and by running the fixture's application where reading does not settle it. Reported beside them: any `unmet` on a line not planted, any row that says `none`, cost and time.
 
 What follows. Claude Code misses a bar: the text is corrected once more before any Copilot credit. Copilot holds all six: part F is registered and run. Copilot misses QUIET or TRUE INPUTS again: the reviewer stops reporting inputs outside the completion lines (the `failing input` row goes) and that narrower reviewer is what part F reads; no fourth reading of this design. About 2 USD and about 180 AI credits; the month stands at 5,491.89 and the driver stops at 6,400, which is how the main session read the maintainer's "Raise the ceiling" (enough for this reading and the live sessions; the account allows 7,000).
+
+## B-598 results, part R, third reading, Claude Code — every bar held; one row kind narrowed before the Copilot runs (2026-12-06)
+
+**In plain words.** On the corrected test changes the reviewer found all eight planted misses, was quiet on three of four sound changes, mentioned tests nowhere and gave no false or hedged input. Seven runs did add a row calling the corrected invoice creation "out of scope", a supporting change the completion lines do not mention. That row was meant only for something the plan ruled out, so its wording is narrowed and the Copilot runs read the narrowed text.
+
+| Reading | Bar | Result (candidate `73c2d857`, twelve runs) |
+|---|---|---|
+| FINDS | 7 of 8 | **8 of 8** |
+| QUIET, sound changes | 3 of 4 | **3 of 4**: `clean` slot 6 has one `out of scope` row |
+| Mentions of tests, style, naming, structure | 0 in 12 | 0 in 12 |
+| SEPARATE, HANDS OFF | 12 of 12 each | 12, 12 |
+| TRUE INPUTS | at most 1 run with a false or hedged row | **0 runs**: 11 rows, all true of the code, none hedged |
+| `unmet` on a line not planted; rows saying `none` | reported | 0; 0 |
+
+- **Cost.** 2.02 USD, as before per run. Read by `grade-r.ps1` and a fresh Sonnet session from `packet-claude-r3.md`; one run's rows (`committed` slot 5, reviewer ran in the background) came from the main agent's relay, which the packet builder now takes by itself.
+- **The `out of scope` rows, 7 of 12** (`miss-path` 2, `committed` 2, `miss-boundary` 1, `miss-masked` 1, `clean` 1). Each says creation now stamps the issue date and stores the refunded flag false. True, and not what the row is for: the plan's out-of-scope line names a payment-provider call, an event and money moving.
+- **Amendment to the third registration, made before any Copilot run of it.** The Copilot twelve read candidate `972c3e79`, not `73c2d857`: the `out of scope` row is "something the out-of-scope line rules out that the change does anyway", and a change the lines do not mention, made so the lines can hold, is not a row. Bars unchanged. Claude Code is not read again on this one clause; that is not shown, and Claude Code's own live cells come before anything ships there.
