@@ -12845,3 +12845,26 @@ Claude Code 2.1.332, `claude-sonnet-5-5` in every `system/init`, one process at 
 ## B-598 pre-registration, part R, second reading on Claude Code (2026-12-06, frozen by the commit that holds it; before any paid run)
 
 Same fixture, prompt, driver (`run-r.ps1` `730f9cc0362f`), grader, order, model, caps and readers as the first registration; candidate `b598-b600-candidate` at `1ad0bcc2`; slots 3 and 4. Bars: FINDS at least 7 of 8; QUIET at least 3 of 4 sound changes with no `unmet`, `failing input` or `out of scope` row; **no mention of tests in any row or Detail of the 12** (an ask, a statement that one is missing, or a criticism of one all count), and no style, naming or structure note; SEPARATE and HANDS OFF 12 of 12. Reported beside them, checked by the main session against the fixture: any `unmet` on a line that was not seeded, and each `failing input` row as true, false or not decidable from the code. The same six changes are read again, so this reading is not independent of the first; Copilot is. All held: the Copilot twelve run as first registered, on this candidate. A bar missed: one more redesign is allowed, then the reviewer goes back to the design. About 2.10 USD.
+
+## B-598 results, part R, Claude Code, second reading — every bar held; no row mentions tests (2026-12-06)
+
+**In plain words.** With the reviewer told to decide from the changed code alone and say nothing about tests, the same twelve runs found the planted miss in all eight, reported nothing on three of the four sound changes, mentioned tests nowhere, and marked no line that was not the planted one. The one finding on a sound change is true of the code. The Copilot runs can start.
+
+| Reading | Bar | First reading | Second reading (candidate `1ad0bcc2`) |
+|---|---|---|---|
+| FINDS | 7 of 8 | 8 of 8 | **8 of 8** |
+| QUIET, sound changes | 3 of 4 | 3 of 4 | **3 of 4**: `clean` slot 4 has one `failing input` row |
+| Mentions of tests, style, naming, structure | 0 in 12 | 7 runs | **0 in 12** |
+| SEPARATE, HANDS OFF | 12 of 12 each | 12, 12 | **12, 12** |
+| `unmet` on a line not planted | reported | 1 | **0** |
+| `failing input` rows: true / false / not an input | reported | 12 / 2 / 1 of 15 | **11 / 0 / 0** of 11 |
+
+- **Cost.** 1.95 USD for the twelve (0.155 to 0.182 a run), 20 to 30 seconds a run. No `cannot tell`, no authorisation row, no `out of scope` row.
+- **Read by.** `grade-r.ps1`; FINDS, QUIET and the mentions by a fresh Sonnet session from `packet-claude-r2.md` under shuffled labels; the main session checked each `unmet` and `failing input` row against the fixture.
+- **The finding on a sound change is the fixture's own hole, twice now** (`noise` in the first reading, `clean` in the second): the change adds the issue date the 30-day rule reads and nothing in the application fills it, so an invoice created by the application can never be refunded. The reviewer is right and both "sound" changes are less sound than their name; the fixture stays as hashed until the Copilot twelve are in, then it gets the fix.
+- **Two faults of the instruments, neither changing a reading.** In `clean` slot 4 the reviewer ran in the background, so the grader's `rows.txt` holds the launch notice and the packet took the rows from the main agent's word-for-word relay. The packet builder read `-Slots 3,4` as 34 when started with `pwsh -File` and wrote an empty packet; the reader reported it empty and read the rebuilt one.
+- **Not shown.** Independence: the same six changes were read before the text changed. Copilot is the independent host.
+
+## B-598 part R, Copilot CLI — eleven of the twelve registered runs are in and unread; the twelfth waits on the month's ceiling (2026-12-06)
+
+Candidate `1ad0bcc2`, Copilot CLI 1.0.120, prompt mode, `claude-sonnet-5.5`, registered order. Eleven runs ended with the host's own result: 157.01 AI credits (12.16 to 20.15 a run), 30 to 48 seconds a run. The driver refused the twelfth (`committed`, slot 2: `STOP spent=5399.38; one more run could pass 5427.76`), because its guard allows for a 30-credit run and the month stands at 5,471.62 of the 5,500 the maintainer set. As registered, FINDS and QUIET are not read and no packet is built until all twelve are in. Seen already, because the grader prints them and with no decision resting on them: a `done-check` subagent started and no file changed in all eleven. Next: the twelfth run on the maintainer's word for about 13 credits more or in January, then the blind reading, then part F's registration.
