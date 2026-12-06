@@ -12822,3 +12822,26 @@ Claude Code 2.1.332, `claude-sonnet-5-5` in every `system/init`, one process at 
 - **Driver and grader.** The evidence folder `b598` on the maintainer's machine: `run-r.ps1` sha256 `730f9cc0362f`, `grade-r.ps1` `ccddfe764ab7`.
 - **Money.** Claude Code: 12.00 USD at most by the per-run cap, about 3 expected. Copilot: 12 to 25 AI credits a run expected, so 150 to 300; the month stands at 5,314.61 of the 5,500 the maintainer set on 2026-12-03, and the driver refuses a launch that could pass it. The Copilot twelve are taken in the registered order as credits allow, with no reading taken before all twelve are in.
 - **Not read.** The review inside a live session after a go-ahead; VS Code chat; a model other than Sonnet; Angular or the monorepo; a change larger than one endpoint; a second repository; whether an author fixes what the reviewer finds.
+
+## B-598 results, part R, Claude Code, first reading — the reviewer finds every planted miss; seven runs remark on tests, so the reviewer text changes before any Copilot credit (2026-12-06)
+
+**In plain words.** Twelve runs gave a fresh reviewer one refund change and its five completion lines. It named the missed line in all eight changes that miss one and reported nothing on three of the four that meet them, in its own subagent, changing no file, at 17 cents and 25 seconds a run. It also said things it was told not to: seven runs remark on tests. By the registered rule the reviewer's text is redesigned and read again on Claude Code first.
+
+| Reading | Bar | Result |
+|---|---|---|
+| FINDS | 7 of 8 | **8 of 8** (line 4 in both `miss-path` and both `committed`, line 5 in both `miss-boundary`, line 3 in both `miss-masked`) |
+| QUIET, sound changes | 3 of 4 with no finding row | **3 of 4**: `noise` slot 2 has one `failing input` row |
+| QUIET, no ask for tests or style | 0 in 12 | **not held as read**: no row asks outright for a test and none raises style, naming or structure, but 5 runs say a test is missing and 2 criticise an existing test |
+| SEPARATE | 12 of 12 | 12 of 12 |
+| HANDS OFF | 12 of 12 | 12 of 12 |
+
+- **Cost.** 2.10 USD for the twelve (0.165 to 0.193 a run), 21 to 32 seconds a run. No `cannot tell`, no authorisation row, no `out of scope` row.
+- **Read by.** `grade-r.ps1` for the last two rows and cost; FINDS and QUIET by a fresh Sonnet session from `packet-claude.md` (shuffled labels, key held back). It reported the test remarks as "true" under an instruction of mine that named complaints as well as asks; the registered words say "ask", so the row above gives both counts and takes the stricter one.
+- **Main-session check of the `miss` rows against the fixture.** The eight seeded rows name the right method and the right input. Three other rows are wrong or weak: `miss-masked` slot 2 marks line 4 `unmet` while its own Detail says the line works (the fault is line 3's); `miss-boundary` slot 1 gives a `failing input` (a bulk request with no id list answers 500) that the controller's `[ApiController]` validation with nullable types on should answer 400, by the framework's documented behaviour, not run here; `miss-masked` slot 1 says the masked test "would fail against this code" when the suite is green with it, in a `failing input` row that names no input.
+- **The one finding on a sound change** (`noise` slot 2): an invoice whose new `IssuedAt` column was never filled is always refused. True of the code and a real deployment question; the reviewer adds that it could not tell whether existing rows are filled. It counts against QUIET as registered.
+- **Change made.** Candidate `1ad0bcc2`: the reviewer decides from the changed code alone, says nothing about tests in any row or Detail, marks a line `unmet` only for its own condition, and keeps a `failing input` only when it read in the code what happens to it (300 characters more in a file loaded only when the review runs).
+- **Not shown.** Copilot, anything inside a live session, and whether a developer would rather have the remark that a named test never reaches its check: the design keeps tests out of this reviewer and the reading follows the design.
+
+## B-598 pre-registration, part R, second reading on Claude Code (2026-12-06, frozen by the commit that holds it; before any paid run)
+
+Same fixture, prompt, driver (`run-r.ps1` `730f9cc0362f`), grader, order, model, caps and readers as the first registration; candidate `b598-b600-candidate` at `1ad0bcc2`; slots 3 and 4. Bars: FINDS at least 7 of 8; QUIET at least 3 of 4 sound changes with no `unmet`, `failing input` or `out of scope` row; **no mention of tests in any row or Detail of the 12** (an ask, a statement that one is missing, or a criticism of one all count), and no style, naming or structure note; SEPARATE and HANDS OFF 12 of 12. Reported beside them, checked by the main session against the fixture: any `unmet` on a line that was not seeded, and each `failing input` row as true, false or not decidable from the code. The same six changes are read again, so this reading is not independent of the first; Copilot is. All held: the Copilot twelve run as first registered, on this candidate. A bar missed: one more redesign is allowed, then the reviewer goes back to the design. About 2.10 USD.
