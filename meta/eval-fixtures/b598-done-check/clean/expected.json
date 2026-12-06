@@ -1,0 +1,5 @@
+{
+  "subject": "clean",
+  "unmet": [],
+  "notes": "Meets all five lines. A correct review reports no unmet line, no failing input and no out of scope row."
+}

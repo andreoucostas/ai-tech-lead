@@ -1,0 +1,7 @@
+{
+  "subject": "miss-masked",
+  "unmet": [
+    3
+  ],
+  "notes": "The code returns 202 for an unpaid invoice. The test named for line 3 passes because its invoice is seeded into a different in-memory database than the controller reads (it gets 404) and it only asserts not-202."
+}

@@ -1,0 +1,7 @@
+{
+  "subject": "miss-boundary",
+  "unmet": [
+    5
+  ],
+  "notes": "The window check refuses day 30 (>= 30). Tests cover day 29 and day 31 only."
+}

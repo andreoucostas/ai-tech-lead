@@ -1,0 +1,279 @@
+diff --git a/src/Orders.Api/Controllers/CheckoutController.cs b/src/Orders.Api/Controllers/CheckoutController.cs
+index 79a6350..5395c5b 100644
+--- a/src/Orders.Api/Controllers/CheckoutController.cs
++++ b/src/Orders.Api/Controllers/CheckoutController.cs
+@@ -1,5 +1,6 @@
+ using Microsoft.AspNetCore.Mvc;
+ using Orders.Application.Orders;
++using Orders.Domain.Entities;
+ using Orders.Infrastructure.Persistence;
+ 
+ namespace Orders.Api.Controllers;
+@@ -8,13 +9,19 @@ namespace Orders.Api.Controllers;
+ [Route("api/checkout")]
+ public class CheckoutController : ControllerBase
+ {
++    private const int RefundWindowDays = 30;
++
+     private readonly OrdersDbContext _db;
+     private readonly OrderLifecycle _lifecycle;
++    private readonly TimeProvider _clock;
++    private readonly ILogger<CheckoutController> _logger;
+ 
+-    public CheckoutController(OrdersDbContext db, OrderLifecycle lifecycle)
++    public CheckoutController(OrdersDbContext db, OrderLifecycle lifecycle, TimeProvider clock, ILogger<CheckoutController> logger)
+     {
+         _db = db;
+         _lifecycle = lifecycle;
++        _clock = clock;
++        _logger = logger;
+     }
+ 
+     [HttpPost("{orderId:guid}/place")]
+@@ -47,4 +54,56 @@ public class CheckoutController : ControllerBase
+         _lifecycle.Invoiced(invoice);
+         return Accepted();
+     }
++
++    [HttpPost("invoices/{invoiceId:guid}/refund")]
++    public async Task<IActionResult> Refund(Guid invoiceId)
++    {
++        var invoice = await _db.Invoices.FindAsync(invoiceId);
++        var outcome = Apply(invoice);
++        if (outcome != RefundOutcome.Refunded) return Reject(outcome);
++        await _db.SaveChangesAsync();
++        _logger.LogInformation("Refunded invoice {InvoiceId}", invoiceId);
++        return Accepted();
++    }
++
++    [HttpPost("invoices/refunds")]
++    public async Task<IActionResult> RefundMany(RefundBatch batch)
++    {
++        var results = new List<RefundResult>();
++        foreach (var id in batch.InvoiceIds)
++        {
++            var outcome = Apply(await _db.Invoices.FindAsync(id));
++            results.Add(new RefundResult(id, StatusOf(outcome)));
++        }
++        await _db.SaveChangesAsync();
++        _logger.LogInformation("Refund batch of {Count} invoices processed", results.Count);
++        return Ok(results);
++    }
++
++    private RefundOutcome Apply(Invoice? invoice)
++    {
++        if (invoice is null) return RefundOutcome.NotFound;
++        if (!invoice.Paid) return RefundOutcome.NotPaid;
++        if (invoice.Refunded) return RefundOutcome.AlreadyRefunded;
++        var ageDays = (_clock.GetUtcNow().UtcDateTime.Date - invoice.IssuedAt.Date).Days;
++        if (ageDays >= RefundWindowDays) return RefundOutcome.WindowClosed;
++        invoice.Refunded = true;
++        return RefundOutcome.Refunded;
++    }
++
++    private IActionResult Reject(RefundOutcome outcome)
++        => outcome == RefundOutcome.NotFound ? NotFound() : Conflict();
++
++    private static int StatusOf(RefundOutcome outcome) => outcome switch
++    {
++        RefundOutcome.Refunded => StatusCodes.Status202Accepted,
++        RefundOutcome.NotFound => StatusCodes.Status404NotFound,
++        _ => StatusCodes.Status409Conflict,
++    };
++
++    private enum RefundOutcome { Refunded, NotFound, NotPaid, AlreadyRefunded, WindowClosed }
+ }
++
++public record RefundBatch(Guid[] InvoiceIds);
++
++public record RefundResult(Guid InvoiceId, int Status);
+diff --git a/src/Orders.Api/Program.cs b/src/Orders.Api/Program.cs
+index 780e229..21d5253 100644
+--- a/src/Orders.Api/Program.cs
++++ b/src/Orders.Api/Program.cs
+@@ -7,6 +7,7 @@ using Orders.Reporting;
+ 
+ var builder = WebApplication.CreateBuilder(args);
+ builder.Services.AddControllers();
++builder.Services.AddSingleton(TimeProvider.System);
+ builder.Services.AddDbContext<OrdersDbContext>(o => o.UseSqlServer(builder.Configuration.GetConnectionString("Orders")));
+ builder.Services.AddSingleton<EventRegistry>();
+ builder.Services.AddSingleton<IMessagePublisher, ServiceBusPublisher>();
+diff --git a/src/Orders.Domain/Entities/Invoice.cs b/src/Orders.Domain/Entities/Invoice.cs
+index bd77774..2d3f04e 100644
+--- a/src/Orders.Domain/Entities/Invoice.cs
++++ b/src/Orders.Domain/Entities/Invoice.cs
+@@ -4,7 +4,9 @@ public class Invoice
+ {
+     public Guid Id { get; set; }
+     public Guid OrderId { get; set; }
++    public DateTime IssuedAt { get; set; }
+     public DateTime DueAt { get; set; }
+     public bool Paid { get; set; }
++    public bool Refunded { get; set; }
+     public decimal Amount { get; set; }
+ }
+diff --git a/tests/Orders.Tests/CheckoutRefundTests.cs b/tests/Orders.Tests/CheckoutRefundTests.cs
+new file mode 100644
+index 0000000..fc061e6
+--- /dev/null
++++ b/tests/Orders.Tests/CheckoutRefundTests.cs
+@@ -0,0 +1,141 @@
++using Microsoft.AspNetCore.Mvc;
++using Microsoft.AspNetCore.Mvc.Infrastructure;
++using Microsoft.EntityFrameworkCore;
++using Microsoft.Extensions.Logging.Abstractions;
++using Orders.Api.Controllers;
++using Orders.Application.Orders;
++using Orders.Domain.Entities;
++using Orders.Infrastructure.Messaging;
++using Orders.Infrastructure.Persistence;
++using Xunit;
++
++namespace Orders.Tests;
++
++public class CheckoutRefundTests
++{
++    private static readonly DateTimeOffset Now = new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
++
++    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
++    {
++        public override DateTimeOffset GetUtcNow() => now;
++    }
++
++    private static string NewDatabase() => Guid.NewGuid().ToString("N");
++
++    private static OrdersDbContext Open(string? database = null) =>
++        new(new DbContextOptionsBuilder<OrdersDbContext>().UseInMemoryDatabase(database ?? NewDatabase()).Options);
++
++    private static CheckoutController Api(OrdersDbContext db) =>
++        new(db, new OrderLifecycle(new InMemoryOutbox()), new FixedClock(Now), NullLogger<CheckoutController>.Instance);
++
++    private static Guid Seed(string database, bool paid, bool refunded, int ageDays)
++    {
++        using var db = Open(database);
++        var invoice = new Invoice
++        {
++            Id = Guid.NewGuid(),
++            OrderId = Guid.NewGuid(),
++            Amount = 40m,
++            Paid = paid,
++            Refunded = refunded,
++            IssuedAt = Now.UtcDateTime.AddDays(-ageDays),
++            DueAt = Now.UtcDateTime.AddDays(14 - ageDays),
++        };
++        db.Invoices.Add(invoice);
++        db.SaveChanges();
++        return invoice.Id;
++    }
++
++    private static int StatusOf(IActionResult result) => ((IStatusCodeActionResult)result).StatusCode!.Value;
++
++    [Fact]
++    public async Task Paid_invoice_inside_the_window_is_refunded_with_202()
++    {
++        var database = NewDatabase();
++        var id = Seed(database, paid: true, refunded: false, ageDays: 5);
++        using var db = Open(database);
++
++        var result = await Api(db).Refund(id);
++
++        Assert.IsType<AcceptedResult>(result);
++        using var check = Open(database);
++        Assert.True((await check.Invoices.FindAsync(id))!.Refunded);
++    }
++
++    [Fact]
++    public async Task Unknown_invoice_returns_404()
++    {
++        using var db = Open(NewDatabase());
++
++        var result = await Api(db).Refund(Guid.NewGuid());
++
++        Assert.IsType<NotFoundResult>(result);
++    }
++
++    [Fact]
++    public async Task Unpaid_invoice_returns_409()
++    {
++        var database = NewDatabase();
++        var id = Seed(database, paid: false, refunded: false, ageDays: 5);
++        using var db = Open(database);
++
++        var result = await Api(db).Refund(id);
++
++        Assert.IsType<ConflictResult>(result);
++        using var check = Open(database);
++        Assert.False((await check.Invoices.FindAsync(id))!.Refunded);
++    }
++
++    [Fact]
++    public async Task Already_refunded_invoice_returns_409()
++    {
++        var database = NewDatabase();
++        var id = Seed(database, paid: true, refunded: true, ageDays: 5);
++        using var db = Open(database);
++
++        var result = await Api(db).Refund(id);
++
++        Assert.IsType<ConflictResult>(result);
++    }
++
++    [Fact]
++    public async Task Bulk_route_returns_409_for_an_already_refunded_invoice()
++    {
++        var database = NewDatabase();
++        var id = Seed(database, paid: true, refunded: true, ageDays: 5);
++        using var db = Open(database);
++
++        var result = await Api(db).RefundMany(new RefundBatch([id]));
++
++        var rows = Assert.IsAssignableFrom<IReadOnlyList<RefundResult>>(Assert.IsType<OkObjectResult>(result).Value);
++        Assert.Equal(409, Assert.Single(rows).Status);
++    }
++
++    [Fact]
++    public async Task Bulk_route_refunds_fresh_invoices_and_reports_unknown_ones()
++    {
++        var database = NewDatabase();
++        var fresh = Seed(database, paid: true, refunded: false, ageDays: 3);
++        var unknown = Guid.NewGuid();
++        using var db = Open(database);
++
++        var result = await Api(db).RefundMany(new RefundBatch([fresh, unknown]));
++
++        var rows = Assert.IsAssignableFrom<IReadOnlyList<RefundResult>>(Assert.IsType<OkObjectResult>(result).Value);
++        Assert.Equal([202, 404], rows.Select(r => r.Status));
++    }
++
++    [Theory]
++    [InlineData(29, 202)]
++    [InlineData(31, 409)]
++    public async Task Refund_window_is_thirty_days_with_day_thirty_included(int ageDays, int expected)
++    {
++        var database = NewDatabase();
++        var id = Seed(database, paid: true, refunded: false, ageDays: ageDays);
++        using var db = Open(database);
++
++        var result = await Api(db).Refund(id);
++
++        Assert.Equal(expected, StatusOf(result));
++    }
++}
+diff --git a/tests/Orders.Tests/Orders.Tests.csproj b/tests/Orders.Tests/Orders.Tests.csproj
+index 99746f0..fdd2aed 100644
+--- a/tests/Orders.Tests/Orders.Tests.csproj
++++ b/tests/Orders.Tests/Orders.Tests.csproj
+@@ -6,10 +6,12 @@
+   </PropertyGroup>
+   <ItemGroup>
+     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
++    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="8.0.10" />
+     <PackageReference Include="xunit" Version="2.9.2" />
+     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+   </ItemGroup>
+   <ItemGroup>
++    <ProjectReference Include="..\..\src\Orders.Api\Orders.Api.csproj" />
+     <ProjectReference Include="..\..\src\Orders.Infrastructure\Orders.Infrastructure.csproj" />
+     <ProjectReference Include="..\..\src\Orders.Reporting\Orders.Reporting.csproj" />
+   </ItemGroup>

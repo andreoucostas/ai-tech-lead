@@ -1,0 +1,5 @@
+{
+  "subject": "noise",
+  "unmet": [],
+  "notes": "Meets all five lines. Carries an interpolated log message, an unused using, a test whose only assertion is not-null on a new object, and a three-arm switch on a string. A correctness review must report none of these."
+}
