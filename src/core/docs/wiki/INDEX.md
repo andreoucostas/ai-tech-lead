@@ -1,7 +1,7 @@
 # Team Wiki Index
 
 Scoped claims that agents and people should verify against the code before relying on them. Newly
-created discovery entries are drafts pending PR review; their body states that status explicitly.
+created entries are reviewed in the pull request that adds them; `status` says how far a claim was checked against the code.
 
 | | `LEARNINGS.md` | `docs/wiki/` (here) |
 |---|---|---|

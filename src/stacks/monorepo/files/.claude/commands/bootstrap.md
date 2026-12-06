@@ -303,11 +303,12 @@ owner-routed change, but do not alter it.
   `docs/wiki/<slug>.md` draft plus a sorted new INDEX entry. Use the wiki template and include
   repository-relative paths/symbols, revision when available, applicability and non-applicability,
   confidence (`observed`, `declared`, `inferred`, or `unresolved`), counterevidence/exceptions,
-  dependencies/unresolved sources, a meaningful recheck, and body fields for `**Provenance:**`
-  plus `**Draft status:** draft pending PR review; not team-approved policy`.
+  dependencies/unresolved sources, a meaningful recheck, and a body `**Provenance:**` field. Write no
+  draft label or review state in the entry: its pull request is the review, and front-matter `status`
+  records only how far the claim was checked against the code.
 - An evidenced operation matching `add-warehouse-load` becomes only its new absent consumer-owned
   `references/project-pattern.md`, using the same scoped evidence, counterevidence, unresolved,
-  provenance, draft-status, and semantic-refresh envelope. Never create a competing skill, edit the
+  provenance and semantic-refresh envelope. Never create a competing skill, edit the
   framework `SKILL.md`, overwrite an existing reference, or change owner content automatically.
 - An operation becomes a new consumer-owned `.claude/skills/<slug>/SKILL.md`, a project skill and not a draft, only when it
   recurs: three or more distinct consumer-authored instances share its ordered steps and files,
@@ -621,7 +622,7 @@ Then output:
 - **Start-up test (3c)**: when it ran, its `Conventions > Testing` line, as one line. Give it no heading, and mention the test nowhere else in the report except as a file in the files list.
 - **Phase 2a recheck**: each finding dropped because its cited evidence did not show it, with the reason, or "none dropped".
 - **Rebootstrap baseline (3f)**: the `RECORDED` line verbatim, why each `UNCLAIMED` statement has no claim, and each `EMPTY` path with its `TECH_DEBT.md` item, or why no baseline was recorded.
-- **Repository knowledge discovery (A8)**: list each new review draft with body provenance, scope, confidence, counterevidence, unresolved dependencies, draft-pending-review state, and semantic refresh trigger/result; also list skipped duplicates/owner-routed items, actual reads, inventory-only/excluded/inaccessible areas, and the next bounded continuation. For each project skill written in this run add one plain-language line: the operation, its instance count, its exemplar path, any step left unresolved, and the Common Tasks line added for it. Also list each qualifying operation left over after the three-skill limit and each leftover `references/project-pattern.md`. State that wiki drafts await PR review and that nothing changed owner-authored knowledge.
+- **Repository knowledge discovery (A8)**: list each new review draft with body provenance, scope, confidence, counterevidence, unresolved dependencies, and semantic refresh trigger/result; also list skipped duplicates/owner-routed items, actual reads, inventory-only/excluded/inaccessible areas, and the next bounded continuation. For each project skill written in this run add one plain-language line: the operation, its instance count, its exemplar path, any step left unresolved, and the Common Tasks line added for it. Also list each qualifying operation left over after the three-skill limit and each leftover `references/project-pattern.md`. State that wiki drafts await PR review and that nothing changed owner-authored knowledge.
 - **FRAMEWORK-CONTEXT.md sections drafted from code (3d-ter)**: one line per section — what was found (e.g. "Cross-Service Communication: two named HttpClients with Polly retry on the API, auth + correlation-ID interceptors on the frontend") or the verified negative. Remind the user: these describe what the code shows; anything about *other* repos and services still needs a maintainer to fill in (the drafted comment in each section says exactly that).
 - **Warehouse detected — point the developer at `/map-warehouse`** (emit this bullet only when the warehouse-SQL profile was selected and Phase 3a kept the warehouse skills): one line — *"I detected data-warehouse signals and captured the essentials in AGENTS.md > Conventions > Data Access. Before your first warehouse change, run `/map-warehouse` for a full layer / grain / load-ordering / idempotency map (it offers to write `docs/warehouse-map.md`). That is a re-runnable mapping pass, not a setup step — run it again whenever the warehouse grows. When you actually add or change a fact/dimension load, reach for the `add-warehouse-load` skill."*
 - **Mixed-stack instructions reminder** (emit only when more than one profile was selected): recommend the user create per-stack `.github/instructions/<stack>.instructions.md` files with `applyTo:` frontmatter.

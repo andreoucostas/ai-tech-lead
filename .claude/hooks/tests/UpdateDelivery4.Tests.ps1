@@ -2778,6 +2778,29 @@ $oslUpdating = 'NOTICE: updating (\d+) old template lines? in '
     } finally { Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue }
 }
 
+# Field report 2026-12-05: a wiki entry no longer carries a draft line, so the index sentence that promised one (0.84.0 to
+# 1.0.1) gets this release's. A v1.0.1 index with a team entry under the table: only that line changes; the line above it, which
+# both wordings continue, the entry and every other byte stay.
+& {
+    $wikiOld = 'created discovery entries are drafts pending PR review; their body states that status explicitly.'
+    $wikiNew = 'created entries are reviewed in the pull request that adds them; `status` says how far a claim was checked against the code.'
+    $wikiEntry = '- [gotcha] [orders-lock](./orders-lock.md) — the nightly orders job holds a table lock'
+    $text = $copilotUtf8.GetString((Get-CopilotReleasedBytes 'v1.0.1:dist/dotnet/docs/wiki/INDEX.md')) + "`n$wikiEntry`n"
+    $t = New-SeedConsumer -Files @{ 'docs/wiki/INDEX.md' = $copilotUtf8.GetBytes($text) } -Git
+    try {
+        $out = Invoke-Installer -Dist 'dotnet' -Target $t
+        $exit = $LASTEXITCODE
+
+        It 'old seed lines: a v1.0.1 wiki index with a team entry gets today''s line for the one that promised a draft line in each entry, every other byte kept' {
+            Assert ($exit -eq 0) "update exited ${exit}: $out"
+            Assert ($text.Contains("Newly`n$wikiOld`n") -and $text.EndsWith("`n$wikiEntry`n")) 'calibration: the fixture lacks the old line under its opening line, or the team entry'
+            Assert ($copilotUtf8.GetString((Get-SeedBytes $t 'docs/wiki/INDEX.md')) -ceq $text.Replace($wikiOld, $wikiNew)) "docs/wiki/INDEX.md is not the old file with only the old line reworded. Output:`n$out"
+            Assert ((Get-CopilotLines $out "updating 1 old template line in docs/wiki/INDEX\.md to this release's wording \(a draft line promised in each new wiki entry, which no longer carries one\)").Count -eq 1) "expected one NOTICE for docs/wiki/INDEX.md. Output:`n$out"
+            Assert ((Get-CopilotLines $out 'kept old template text').Count -eq 0) "the line was held by the hanging-line guard. Output:`n$out"
+        }
+    } finally { Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue }
+}
+
 # B-573 repair: SECURITY_FINDINGS.md > Findings shipped a placeholder row naming /security-review (0.76.0 to 0.94.0). A team row
 # right under it does not hold it (a rename needs no hanging-line guard): the row gets this release's wording, every other byte
 # stays, and no MIGRATION line then names /security-review in the file.

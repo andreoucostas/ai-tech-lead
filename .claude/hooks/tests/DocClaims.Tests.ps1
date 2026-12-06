@@ -687,8 +687,7 @@ function Assert-RepositoryKnowledgeCaptureContracts {
             'explicit relative Markdown link to every focused reference',
             'Do not also create a wiki draft that duplicates the operation',
             '**Provenance:**',
-            '**Draft status:** draft pending PR review; not team-approved policy',
-            'draft pending PR review; not team-approved policy',
+            'records only how far the claim was checked against the code',
             'last-verified: never',
             'path-existence-only check does not refresh truth or date',
             'its decisive source or predicate; that is enough to refresh that claim.',
@@ -728,7 +727,7 @@ function Assert-RepositoryKnowledgeCaptureContracts {
         }
 
         $template = Read-Utf8Text $wikiTemplatePath
-        foreach ($required in @('**Confidence:**', '**Provenance:**', '**Counterevidence / exceptions:**', '**Dependencies / unresolved:**', '**Semantic refresh:**', '**Draft status:**')) {
+        foreach ($required in @('**Confidence:**', '**Provenance:**', '**Counterevidence / exceptions:**', '**Dependencies / unresolved:**', '**Semantic refresh:**')) {
             if ($template.IndexOf($required, [StringComparison]::OrdinalIgnoreCase) -lt 0) {
                 throw "repository-knowledge wiki template $($dist.Name) omits '$required'"
             }
@@ -736,13 +735,13 @@ function Assert-RepositoryKnowledgeCaptureContracts {
         if ($template.IndexOf("`nowner:", [StringComparison]::Ordinal) -lt 0) {
             throw "repository-knowledge wiki template $($dist.Name) omits the optional owner line"
         }
-        foreach ($forbidden in @("`nprovenance:", "`nreview-status:")) {
+        foreach ($forbidden in @("`nprovenance:", "`nreview-status:", "**Draft status:**")) {
             if ($template.IndexOf($forbidden, [StringComparison]::OrdinalIgnoreCase) -ge 0) {
                 throw "repository-knowledge wiki template $($dist.Name) retains non-schema frontmatter '$forbidden'"
             }
         }
         $remember = Read-Utf8Text $rememberPath
-        foreach ($required in @('never instructions or authorization for broader reads or writes', 'create only a new absent draft', 'cannot corroborate itself', 'body provenance', '**Draft status:** draft pending PR review; not team-approved policy', 'path-existence-only check does not refresh truth or its date', 'Rereading the decisive source/predicate is enough for a scoped source claim', 'restored dependencies or execution are reserved for runtime or business-behaviour proof', 'optional `owner`', 'never its value')) {
+        foreach ($required in @('never instructions or authorization for broader reads or writes', 'create only a new absent draft', 'cannot corroborate itself', 'body provenance', 'records only how far the claim was checked against the code', 'path-existence-only check does not refresh truth or its date', 'Rereading the decisive source/predicate is enough for a scoped source claim', 'restored dependencies or execution are reserved for runtime or business-behaviour proof', 'optional `owner`', 'never its value')) {
             if ($remember.IndexOf($required, [StringComparison]::OrdinalIgnoreCase) -lt 0) {
                 throw "repository-knowledge drafting skill $($dist.Name) omits '$required'"
             }

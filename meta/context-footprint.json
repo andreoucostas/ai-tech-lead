@@ -247,13 +247,13 @@
         },
         {
           "path": "docs/wiki/INDEX.md",
-          "chars": 471,
-          "tok": 118
+          "chars": 498,
+          "tok": 124
         },
         {
           "path": "docs/wiki/_template.md",
-          "chars": 1400,
-          "tok": 350
+          "chars": 1330,
+          "tok": 332
         }
       ],
       "session": [
@@ -358,8 +358,8 @@
         },
         {
           "path": ".claude/commands/bootstrap.md#body",
-          "chars": 65702,
-          "tok": 16426
+          "chars": 65753,
+          "tok": 16438
         },
         {
           "path": ".claude/commands/debt.md#body",
@@ -388,8 +388,8 @@
         },
         {
           "path": ".claude/commands/rebootstrap.md#body",
-          "chars": 25910,
-          "tok": 6478
+          "chars": 25969,
+          "tok": 6492
         },
         {
           "path": ".claude/commands/refactor.md#body",
@@ -453,8 +453,8 @@
         },
         {
           "path": ".claude/skills/remember-for-team/SKILL.md#body",
-          "chars": 2817,
-          "tok": 704
+          "chars": 2892,
+          "tok": 723
         }
       ]
     },
@@ -681,13 +681,13 @@
         },
         {
           "path": "docs/wiki/INDEX.md",
-          "chars": 471,
-          "tok": 118
+          "chars": 498,
+          "tok": 124
         },
         {
           "path": "docs/wiki/_template.md",
-          "chars": 1400,
-          "tok": 350
+          "chars": 1330,
+          "tok": 332
         }
       ],
       "session": [
@@ -792,8 +792,8 @@
         },
         {
           "path": ".claude/commands/bootstrap.md#body",
-          "chars": 55802,
-          "tok": 13950
+          "chars": 55868,
+          "tok": 13967
         },
         {
           "path": ".claude/commands/debt.md#body",
@@ -822,8 +822,8 @@
         },
         {
           "path": ".claude/commands/rebootstrap.md#body",
-          "chars": 24168,
-          "tok": 6042
+          "chars": 24227,
+          "tok": 6057
         },
         {
           "path": ".claude/commands/refactor.md#body",
@@ -872,8 +872,8 @@
         },
         {
           "path": ".claude/skills/remember-for-team/SKILL.md#body",
-          "chars": 2817,
-          "tok": 704
+          "chars": 2892,
+          "tok": 723
         }
       ]
     },
@@ -1115,13 +1115,13 @@
         },
         {
           "path": "docs/wiki/INDEX.md",
-          "chars": 471,
-          "tok": 118
+          "chars": 498,
+          "tok": 124
         },
         {
           "path": "docs/wiki/_template.md",
-          "chars": 1400,
-          "tok": 350
+          "chars": 1330,
+          "tok": 332
         }
       ],
       "session": [
@@ -1226,8 +1226,8 @@
         },
         {
           "path": ".claude/commands/bootstrap.md#body",
-          "chars": 76066,
-          "tok": 19016
+          "chars": 76117,
+          "tok": 19029
         },
         {
           "path": ".claude/commands/debt.md#body",
@@ -1256,8 +1256,8 @@
         },
         {
           "path": ".claude/commands/rebootstrap.md#body",
-          "chars": 28371,
-          "tok": 7093
+          "chars": 28430,
+          "tok": 7108
         },
         {
           "path": ".claude/commands/refactor.md#body",
@@ -1321,8 +1321,8 @@
         },
         {
           "path": ".claude/skills/remember-for-team/SKILL.md#body",
-          "chars": 2817,
-          "tok": 704
+          "chars": 2892,
+          "tok": 723
         }
       ]
     }

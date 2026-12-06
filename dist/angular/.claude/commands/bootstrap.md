@@ -199,8 +199,9 @@ owner-routed change, but do not alter it.
   `docs/wiki/<slug>.md` draft plus a sorted new INDEX entry. Use the wiki template and include
   repository-relative paths/symbols, revision when available, applicability and non-applicability,
   confidence (`observed`, `declared`, `inferred`, or `unresolved`), counterevidence/exceptions,
-  dependencies/unresolved sources, a meaningful recheck, and body fields for `**Provenance:**`
-  plus `**Draft status:** draft pending PR review; not team-approved policy`.
+  dependencies/unresolved sources, a meaningful recheck, and a body `**Provenance:**` field. Write no
+  draft label or review state in the entry: its pull request is the review, and front-matter `status`
+  records only how far the claim was checked against the code.
 - An operation becomes a new consumer-owned `.claude/skills/<slug>/SKILL.md`, a project skill and not a draft, only when it
   recurs: three or more distinct consumer-authored instances share its ordered steps and files,
   counted as whole constellations rather than file names, and at least one step is non-obvious and
@@ -482,7 +483,7 @@ Then output:
 - Files generated/modified
 - **Phase 2a recheck**: each finding dropped because its cited evidence did not show it, with the reason, or "none dropped".
 - **Rebootstrap baseline (3f)**: the `RECORDED` line verbatim, why each `UNCLAIMED` statement has no claim, and each `EMPTY` path with its `TECH_DEBT.md` item, or why no baseline was recorded.
-- **Repository knowledge discovery (A7)**: list each new review draft with body provenance, scope, confidence, counterevidence, unresolved dependencies, draft-pending-review state, and semantic refresh trigger/result; also list skipped duplicates/owner-routed items, actual reads, inventory-only/excluded/inaccessible areas, and the next bounded continuation. For each project skill written in this run add one plain-language line: the operation, its instance count, its exemplar path, any step left unresolved, and the Common Tasks line added for it. Also list each qualifying operation left over after the three-skill limit and each leftover `references/project-pattern.md`. State that wiki drafts await PR review and that nothing changed owner-authored knowledge.
+- **Repository knowledge discovery (A7)**: list each new review draft with body provenance, scope, confidence, counterevidence, unresolved dependencies, and semantic refresh trigger/result; also list skipped duplicates/owner-routed items, actual reads, inventory-only/excluded/inaccessible areas, and the next bounded continuation. For each project skill written in this run add one plain-language line: the operation, its instance count, its exemplar path, any step left unresolved, and the Common Tasks line added for it. Also list each qualifying operation left over after the three-skill limit and each leftover `references/project-pattern.md`. State that wiki drafts await PR review and that nothing changed owner-authored knowledge.
 - **FRAMEWORK-CONTEXT.md sections drafted from code (3d-ter)**: one line per section — what was found (e.g. "Cross-Service Communication: auth + correlation-ID interceptors, typed error envelope in `core/api/`") or the verified negative. Remind the user: these describe what the code shows; anything about *other* repos and services still needs a maintainer to fill in (the drafted comment in each section says exactly that).
 
 **Important**: the Conventions section was generated from code analysis and your Phase 2b answers. Verify it before relying on it — sections marked `<!-- INFERRED -->` flag specific areas where the code gave conflicting signals that couldn't be resolved automatically. All other sections reflect observed code patterns; review them for accuracy, not for AI-architecture decisions.

@@ -181,7 +181,7 @@ Wait for the user's response before applying each chunk. If the user says "edit"
 
 ### 3a-discovery: Automatically draft new repository knowledge
 
-For this requested A8 discovery only, after the existing provenance/adversarial screens and deduplication, automatically create an eligible **new absent** non-overwriting draft or project skill under `/bootstrap` 3a-bis. Run 3a's Resurrection guard first, so a skill removed since the last run is recorded before anything is written. This automatic exception does not sit under the diff-and-confirm gate. The Common Tasks line of a project skill written here is part of it. It retains body provenance, scope, confidence, counterevidence, unresolved dependencies, a wiki draft's draft-pending-review state, and semantic refresh trigger/result; a project skill carries no draft state.
+For this requested A8 discovery only, after the existing provenance/adversarial screens and deduplication, automatically create an eligible **new absent** non-overwriting draft or project skill under `/bootstrap` 3a-bis. Run 3a's Resurrection guard first, so a skill removed since the last run is recorded before anything is written. This automatic exception does not sit under the diff-and-confirm gate. The Common Tasks line of a project skill written here is part of it. It retains body provenance, scope, confidence, counterevidence, unresolved dependencies, and semantic refresh trigger/result; neither a wiki entry nor a project skill carries a draft state.
 
 For a finding that matches `add-warehouse-load`, this exception may create only that skill's new absent consumer-owned `references/project-pattern.md`. It never creates a competing skill, changes the framework `SKILL.md`, or edits existing owner content; those retain the confirmed ownership path.
 
@@ -270,7 +270,7 @@ list, record again.
 
 If any skill was added, removed, or updated, reconcile `AGENTS.md > Common Tasks` with the canonical
 `.claude/skills` inventory: drop the line of a skill that is no longer installed, and add an
-`origin: discovered` skill's line when it has none. A skill or reference file that still carries draft wording from an earlier version (a `DRAFT, pending PR review:` description, an `## After review` paragraph, a draft marker in a reference file) is the team's file: offer once, through the gate, to remove that wording and add its line, and leave its unresolved notes as they are. The gate below rejects any legacy `.github/skills` shadow path.
+`origin: discovered` skill's line when it has none. A skill or reference file that still carries draft wording from an earlier version (a `DRAFT, pending PR review:` description, an `## After review` paragraph, a draft marker in a reference file), or a wiki entry that still carries a `**Draft status:**` line, is the team's file: offer once, through the gate, to remove that wording and, for a skill, add its line, and leave its unresolved notes as they are. The gate below rejects any legacy `.github/skills` shadow path.
 
 ## Deterministic completion gate
 
