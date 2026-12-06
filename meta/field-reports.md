@@ -671,6 +671,44 @@ not. B-543's question (old rule text keeping single-implementation interfaces al
 
 ---
 
+## Report #22 — with planning and coding fast, testing is where the team's time now goes
+
+| | |
+|---|---|
+| **Date received** | 2026-12-05 |
+| **Stack / repo shape** | .NET back ends, some with no front end, and an Angular front end with its own Playwright suite (maintainer, in chat 2026-12-05); repository shape not captured |
+| **Framework installed** | not captured; the team was due to update in early December (B-540) |
+| **Host / IDE** | GitHub Copilot, command line and VS Code, mainly Sonnet (as recorded for this team under B-543); not restated in this report |
+| **What misfired** | "planning, analysis and dev seem to be done at super speed. however, we now have a pinch on the testing"; asked where the hours go: "both checking each change and release regression" |
+| **What fired** | not captured |
+| **What got ignored** | not captured; whether developers pick the plan's review offer since it shipped in 0.99.0 is not captured |
+| **Hook noise** | not captured |
+| **Token pain** | not captured |
+| **Reporter** | the maintainer, in chat, relaying the team's situation in the maintainer's words, not the developers' |
+
+**The maintainer's direction at intake (in chat 2026-12-06).** "We should be aligning to the guidance" (Anthropic's and
+OpenAI's published pages, read that day); "we should enable the review by default"; "We should also enable screenshots
+although I'm sure that already happens we can confirm it"; "Let's design the final picture and file it."
+
+**Epistemic status.** A throughput complaint with no count: hours per change, hours per release, what regression caught
+and at which layer, the suite's run time and flake rate, and whether the database tests use a real engine are all not
+captured. No defect that reached a tester or production is named. Questions to put to the team: where the last release's
+regression hours went; who approves a change's completion lines and whether a tester sees them before code; the suite's
+run time, flake rate and who owns a red run; which code host and pull-request reviewer, and whether that reviewer can be
+pointed at a policy file; whether their Copilot has a browser tool; what their Development settings connect to.
+
+**Outcome:** filed as B-597 to B-601 under WSD-162 and WSD-163. Decisions indexed on the subject, read at intake:
+WSD-131's **Reopen** trigger (reviews a team did not ask for, or the offer line going unanswered) is **not met**, and it is
+reversed at the maintainer's word; WSD-134's (the dialog hiding the plan, plans approved unread), WSD-136's (reviews on
+changes that did not need one), WSD-137's (the pause as a stall, a review skipped after a gate verdict), WSD-143's,
+WSD-146's (a suite handed back red, a covered journey broken), WSD-150's (a Copilot run with the row alone running a
+browser check in 2 of 6 or fewer; B-597 takes that reading) and WSD-159's are not met. B-575's reopen line (a visual defect
+reaching review, screenshot assertions in use, an agent updating snapshots) is not met; its "no visual look" half is
+reversed by WSD-163 and its no-baseline half stands. B-417's (a field report on a completion line and its test) is met in
+its first arm as worded; B-600 takes the evidence to the pull request and the plan clause B-417 measured stays unshipped.
+
+---
+
 ## Intake gaps (a finding in its own right)
 
 Reports arrive as a sentence or two about one defect, and most table fields go uncaptured.
