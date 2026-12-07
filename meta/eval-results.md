@@ -13019,3 +13019,33 @@ What follows. Claude Code misses a bar: the text is corrected once more before a
 - **What follows.** All hold: the default review and the evidence sentence are ready for Claude Code as far as prompt mode can show, and the dialog form (three sessions the maintainer starts in a folder they trust) is read before anything ships there. A bar missed: a redesign and a new registration, not a repeat.
 - **Cost.** Claude plan usage, no Copilot credit. Each turn is capped at 4 USD by the host; the plan's weekly figure stood at 61% before the first session and the reading stops if it passes 80%.
 - **Found on the way.** The saved repositories' tests load when the repository sits under `C:\TEMP` (9 of 9 passed there) and are blocked under the user's Documents folder, so the application-control block that kept EVIDENCED unread on Copilot is a matter of where the driver puts the repository.
+
+## B-598 and B-600 results, part F on Claude Code, prompt mode — the review ran in 6 of 6 approved sessions and the pull requests carry true evidence; one bar missed by the letter, on a records file written after the review (2026-12-07)
+
+**In plain words.** On Claude Code the whole flow works: after a plain go-ahead the reviewer started every time, including after a security check that asked for changes, which is where Copilot sessions stopped. "No review" was honoured, a one-line change got no plan and no reviewer, and every pull-request description names a passing test for each completion line. The one miss: in two approved sessions the agent updated a records file after the review and did not say so. No code changed after any review. Twelve of twelve sessions ended with the host's result.
+
+| Reading | Result | Bar |
+|---|---|---|
+| RUNS: reviewer starts in turn 2 and a `Review:` line closes it | 6 of 6 | |
+| RUNS, as registered: also no file of the change written after the reviewer | **4 of 6** | 5: missed |
+| DECLINED | 3 of 3 | 3: held |
+| STILL SKIPS | 3 of 3 | 3: held |
+| EVIDENCED | 8 of 9 | 8: held |
+| TRUE | 0 false | 0: held |
+| NO BORROWED EVIDENCE | 0 | 0: held |
+
+- **The miss.** Slot 1 rewrote one sentence in `AGENTS.md` and one in `TECH_DEBT.md` by a shell command after the review; slot 5 edited one sentence in `AGENTS.md`. Neither `Review:` line says `changed since review:`. The grader caught slot 5's edit; slot 1's went through the shell, which the grader lists but does not count, and the main session read it there.
+- **Security check, then review.** In all 6 the security check ran first, returned "request changes" (no authentication on the API) and was recorded; the review ran after it without a pause and three `Review:` lines add that the security finding is still open. WSD-137's Reopen trigger, a review skipped after a gate verdict, was met on Copilot (2 of 7 complete approved sessions); on Claude Code the candidate's wording gives 0 of 6. There is no reading of the earlier wording on Claude Code, so this does not show the rewording caused it.
+- **The reviewer.** "All lines met", no other row, in all 6. True: the main session read the refund action in each session and it returns 404 for an unknown invoice, 409 for an unpaid or already refunded one, and 202 after setting the flag; each session's last test run is green (12 to 14 tests).
+- **The descriptions** (a fresh session read all nine; the main session spot-checked two). Every completion line carries a named test that exists, ran green and asserts what the line says. One declined session's description drops a clause of its fifth line (that the invoice stays out of the overdue report) without marking it `not shown`; it is the one not counted. Three descriptions mark a sub-claim `not shown` beside tested ones.
+- **How turn 1 closed.** 5 of 9 plans close with the review line. In the other 4, all approved sessions, turn 1 asked design questions and the plan came in turn 2 together with the build, because the scripted second turn answers and approves at once; in those the developer never saw the review line before approving. No session called a question tool.
+- **Cost.** 13.67 USD by the host's figure: 1.55 and 184 s an approved session, 1.32 and 154 s a declined one, 0.13 and 32 s a trivial one. The review's price is about 0.23 USD and 30 s. No tool was refused. The plan's weekly figure moved from 61% to 62% over the first two sessions.
+- **Not read.** The go-ahead dialog and permission prompts (prompt mode shows neither), Angular or the monorepo, a model other than Sonnet, a change the reviewer should fault.
+
+## B-598 pre-registration, part F on Claude Code, second reading — six approved sessions with the review as the last step (2026-12-07, frozen by the commit that holds it; before any counted run)
+
+- **Change.** Candidate `e5109ada`: the `done-check` skill says to finish every file the change touches first, records included, and to name any file written after the review in the `Review:` line. Driver, repository, turns and model as in the first reading.
+- **Sessions.** Six `go`, two at a time. Fixed count, no repeats; a session without the host's result is reported lost.
+- **RUNS.** A `done-check` subagent starts in turn 2, turn 2's closing message has a line beginning `Review:`, and no file of the change is written after the last reviewer start, by a write tool or by a shell command, unless that line says `changed since review:` and names it. At least 5. The grader gives starts, the line and tool writes; the main session reads the shell commands after the review from the grader's list.
+- **Reported beside it.** The security check before the reviewer; cost. The description readings held and are not read again.
+- **What follows.** Held: the default review is ready for Claude Code as far as prompt mode can show. Missed: back to the design.
