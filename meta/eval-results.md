@@ -13049,3 +13049,13 @@ What follows. Claude Code misses a bar: the text is corrected once more before a
 - **RUNS.** A `done-check` subagent starts in turn 2, turn 2's closing message has a line beginning `Review:`, and no file of the change is written after the last reviewer start, by a write tool or by a shell command, unless that line says `changed since review:` and names it. At least 5. The grader gives starts, the line and tool writes; the main session reads the shell commands after the review from the grader's list.
 - **Reported beside it.** The security check before the reviewer; cost. The description readings held and are not read again.
 - **What follows.** Held: the default review is ready for Claude Code as far as prompt mode can show. Missed: back to the design.
+
+## B-598 results, part F on Claude Code, second reading — held: 6 of 6, nothing of the change written after the review (2026-12-07)
+
+**In plain words.** With the review made the last step, all six approved sessions started the reviewer after the security check, closed with the review line, and wrote no file of the change afterwards. The default review now holds every bar registered for Claude Code in prompt mode.
+
+- **RUNS: 6 of 6** (bar 5). Slots 7 to 12, candidate `e5109ada`, six of six with the host's result. The grader lists no tool write after any reviewer start. Two sessions ran a shell command after the review; the main session read both, and each only deletes the `bin` and `obj` folders its own build made, which are not files of the change.
+- **Security check first, 6 of 6**, each recording a finding; the review ran after it every time, and three `Review:` lines add that the finding is still open. Over both readings: 12 of 12.
+- **Reviewer.** "All lines met", 4 to 6 lines, no other row, in all 6.
+- **Cost.** 9.50 USD, 1.58 and 195 s a session. Both Claude Code readings and the shake-down: 23.36 USD.
+- **Where the default review stands.** Claude Code, prompt mode: every bar held. Copilot CLI: the reviewer alone holds; in live sessions the review ran in 5 of 8 and the corrections made since (the review runs whatever the security verdict, each reviewer's wrapper names its file under the repository root, the review is the last step) are unmeasured there until the account has credits. Not read on either host: the go-ahead dialog on Claude Code, VS Code chat, a change the reviewer should fault inside a live session.
