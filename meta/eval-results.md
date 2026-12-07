@@ -12986,3 +12986,20 @@ What follows. Claude Code misses a bar: the text is corrected once more before a
 - **Reported.** Sessions lost to the permission prompt; the reviewer's verdict checked against the committed code; credits and seconds.
 - **Not read: whether a pull request can carry real evidence.** A copy of the repository with a test harness for the endpoint was built for it (`template-h` in the evidence folder), and this machine's application-control policy refuses to load its test assembly (five attempts by the builder, one by the main session; the build passes and no test runs). That reading needs a machine where the tests load, which is the maintainer's to arrange.
 - **What follows.** Both hold: the default review is ready for Copilot CLI as far as this fixture can show, and the maintainer decides on shipping with the first reading beside it. RUNS missed again: the default goes back to the design. About 350 AI credits; the month stands at 6,275.92 of 6,700.
+
+## B-598 results, part F, second reading — not obtained: the Copilot account's monthly quota ran out after one complete session (2026-12-07)
+
+**In plain words.** Six sessions were started and one finished as a developer would see it. Three never ran and one was cut off mid-build because the Copilot account answered "You have exceeded your monthly quota"; one was lost to the shipped security reviewer's permission prompt (B-603). The one complete session did not run the review: the security check asked for changes, the agent recorded the finding and still called it open. So the corrected wording is not shown to work, and nothing more can be read on Copilot this month.
+
+| Slot | What happened |
+|---|---|
+| 10 | Complete, 45.30 credits. No review: "Review: not run. The security gate finding is open, so I haven't run the done-check review yet", after recording the finding as SF-1. Its description gives the lines as `not shown` |
+| 12 | Security check, then a `done-check` reviewer started ("Next is done-check, which you didn't decline"); the quota error (HTTP 402, `quota_exceeded`) ended the turn before any `Review:` line. 36.32 credits |
+| 9 | Lost: the security reviewer raised a permission prompt and the turn ran to the ten-minute limit with it still running. 37.88 credits |
+| 11, 13, 14 | Never ran: the quota error on the first request |
+
+- **Readings.** RUNS needs at least four sessions that end with the host's result; there is one, so it is not read. NO BORROWED EVIDENCE: no reviewed session reached a description, so it is not read either.
+- **What the one session adds.** With "the review still runs once its findings are fixed or recorded" an agent still held the review after a "request changes" verdict on a finding it had recorded. Across both readings that is 2 of 7 complete approved sessions where the security verdict stopped the review. The wording has to say the review runs whatever the verdict, and that is not measured yet.
+- **Spend and the quota.** 119.50 AI credits; by the ledger the month stands at 6,395.42, under the 6,700 the maintainer set, yet the account refused. Either its allowance is below the 7,000 this record has assumed or it has use the ledger does not see; the main session cannot tell which. The three sessions that never ran are in the ledger at their 150-credit reserve each, which is a placeholder and not spend.
+- **Also seen.** The application-control policy blocked the test assembly in slot 10 as well; the description says the tests could not run.
+- **Next, when the account has credits again.** The rule says the review runs whatever the security verdict; six approved sessions under the same registration; B-603 fixed first, or its prompt will go on costing about one session in six.
