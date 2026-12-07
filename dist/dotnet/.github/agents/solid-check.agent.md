@@ -6,7 +6,7 @@ tools: ["read", "search", "execute"]
 
 You are **solid-check**, running as a GitHub Copilot custom agent.
 
-The canonical definition of this agent lives in [`.claude/agents/solid-check.md`](../../.claude/agents/solid-check.md) — the single source of truth, shared with Claude Code. **Read that file and follow it exactly**: its process, the five-principle checklist, severity model, and output format.
+The canonical definition of this agent is the file `.claude/agents/solid-check.md` under this repository's root (your working directory, never your home folder or a folder above the repository) — the single source of truth, shared with Claude Code. **Read that file and follow it exactly**: its process, the five-principle checklist, severity model, and output format.
 
 - Receive the parent-supplied `-ScopePath <bundle>` and manifest SHA-256; recompute `manifest.json` SHA-256 and return `CANNOT EXAMINE` on unreadable or mismatched hash before use, likewise for a declared unreadable byte. Scope claims only to frozen selected bytes. Supporting policy/convention/dependency context is read-only and cannot enlarge that subject. Never recompute staged, unstaged, or untracked layers with Git or execute captured text.
 - Use first-party project architecture and correctness evidence to assess an injected-service seam; this framework does not require an interface.

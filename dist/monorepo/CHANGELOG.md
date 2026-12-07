@@ -5,6 +5,16 @@
 > the rails of both stacks, so entries may apply to one side or both.
 > Architecture decisions you record live in `docs/architecture-decisions.md`.
 
+## 1.0.3 — Unreleased
+
+**What you must do**
+
+- Nothing.
+
+**What your developers will see**
+
+- On Copilot, a reviewer that `/review` or the security check starts no longer asks permission to read a file outside your repository. Each of the six reviewers under `.github/agents/` now names its definition as the file `.claude/agents/<name>.md` under your repository's root. Until now it pointed there with a relative link, and in 3 of 18 live Copilot CLI sessions the security reviewer went looking for `security-auditor.md` in the developer's home folder or in a folder above the repository; the session then waited on a permission prompt for that file, which the framework installs in neither place. The fix has not yet been counted in live sessions.
+
 ## 1.0.2 — 2026-12-06
 
 **What you must do**
