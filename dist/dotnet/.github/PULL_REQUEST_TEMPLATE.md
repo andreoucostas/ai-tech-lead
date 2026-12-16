@@ -1,8 +1,11 @@
+## Why
+<!-- The plan's `Why:` line: what the change is for and who needs it, or `not stated` -->
+
 ## Summary
-<!-- What changed and why, 1-2 sentences -->
+<!-- What changed, 1-2 sentences -->
 
 ## Done when
-<!-- The plan's `Done when:` lines as approved -->
+<!-- Each `Done when:` line as approved, with what showed it: the test or command and one line of its result, `manual:` and what was done, or `not shown`. The author's local runs; no logs or response bodies -->
 
 ## Design rationale
 - What approach did you take and why?

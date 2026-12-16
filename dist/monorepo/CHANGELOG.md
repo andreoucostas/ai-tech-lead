@@ -14,6 +14,8 @@
 **What your developers will see**
 
 - On Copilot, a reviewer that `/review` or the security check starts no longer asks permission to read a file outside your repository. Each of the six reviewers under `.github/agents/` now names its definition as the file `.claude/agents/<name>.md` under your repository's root. Until now it pointed there with a relative link, and in 3 of 18 live Copilot CLI sessions the security reviewer went looking for `security-auditor.md` in the developer's home folder or in a folder above the repository; the session then waited on a permission prompt for that file, which the framework installs in neither place. The fix has not yet been counted in live sessions.
+- A plan now carries a `Why:` line after its `Done when:` lines: what the change is for and who needs it, as your request or its ticket says. When neither says, the line asks you, and you can answer in the same reply as your go-ahead; the agent never guesses a purpose, and writes `Why: not stated` if you leave it. The commit message and the pull-request description open with that line, so a reviewer can tell why the change was made on any code host. Until now nothing asked the agent to say it outside a comment in GitHub's pull-request template, which Bitbucket does not read.
+- The closing report and the pull-request description now give each `Done when:` line with what showed it: the test or command and one line of its result, `manual:` and what was done, or `not shown`.
 
 ## 1.0.2 — 2026-12-06
 

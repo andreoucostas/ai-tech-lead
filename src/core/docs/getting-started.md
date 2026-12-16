@@ -75,15 +75,17 @@ What happens next:
 2. If something material is unclear, it asks up to five questions first, each with the assumption it
    would otherwise make.
 3. It posts a plan that opens with `Done when:`, the request restated as a few checkable criteria
-   with their edge cases, then the files it will change, how it will verify the change, and its
+   with their edge cases and a `Why:` line (what the change is for and who needs it, or a question
+   when your request does not say), then the files it will change, how it will verify the change, and its
    assumptions, each with the evidence behind it. For a risky change (a known hazard, security, a
    data shape or a contract others use) it lays out `Option A:` and `Option B:` and recommends one.
    Nothing has changed yet.
 4. You reply with a go-ahead, or correct the plan; your go-ahead approves the `Done when:` lines.
+   If the `Why:` line asks what the change is for, answer it in the same reply.
 5. For a bug, where your repository has a test harness, it writes a test that fails first, then
    fixes the code and runs your repository's own build and test commands.
-6. It ends with a report: what changed, the checks it ran with their results, and anything it could
-   not verify.
+6. It ends with a report: what changed, each `Done when:` line with the check that showed it, and
+   anything it could not verify. The commit and the pull-request description open with the `Why:` line.
 
 <!-- @stack:write-checks -->
 A write that adds a warning suppression or a credential in a format the guard matches
