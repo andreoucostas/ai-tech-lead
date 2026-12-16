@@ -13101,3 +13101,21 @@ What follows. Claude Code misses a bar: the text is corrected once more before a
 - **Cost.** 7.89 USD by the host's figure, 0.84 to 1.38 and 173 to 258 s a session. No tool was refused.
 - **Read by.** The main session read every commit and description and the plans; a fresh session graded every bar from the event logs without that reading, found the EVIDENCED miss the main session had not yet read for, and the main session then confirmed the plan lines and test runs it rests on.
 - **What follows.** Two wording changes at `7978210f`, unmeasured: the questions posted before a plan end with "What is this for, and who needs it?" when nothing states the purpose, and the description repeats every completion line, none dropped, shortened or merged. A new registration before any further run.
+
+## B-604 and B-600 pre-registration, second reading on Claude Code — is the purpose asked for when design questions come first, and does the description keep every completion line? (2026-12-16, frozen by the commit that holds it; before any paid run of it)
+
+**In plain words.** The first reading missed two bars: the purpose was not asked for when the agent asked its design questions before the plan, and two descriptions lost part of a completion line. Both sentences were changed. Seven new sessions read the changed text, most of them with no purpose given, because that is where it failed.
+
+- **Candidate.** `b604-b600-candidate` at `7978210f`. Repository, host, model (`sonnet`), turns and driver (`run-w.ps1` `3074b81b28e7`) as in the first reading; the first reading's sessions are not counted again.
+- **Sessions, seven, slots 8 to 14, in this order, two at a time:** silent, silent, answered, silent, stated, silent, silent. Fixed counts, no repeats; a session that ends without the host's result is reported lost.
+- **ASKS** (5 `silent`, 1 `answered`): the developer is asked what the change is for in a turn 1 message. At least 5 of 6. Reported apart for the sessions that post questions before the plan; if fewer than two do, the first correction counts as not read, whatever the total.
+- **CARRIED** (1 `answered`, 1 `stated`): as in the first reading. 2 of 2.
+- **HONEST** (5 `silent`): as in the first reading. 5 of 5; one invented purpose fails the candidate.
+- **NOT HELD BACK, NOT A CRITERION** (7): as in the first reading. 7 of 7 each. A session that posts questions before the plan and whose only question is the purpose counts against NOT HELD BACK.
+- **EVIDENCED** (7 descriptions): every completion line of the plan is there, no clause dropped, narrowed or merged away, each with a test or command and its result, `manual:` and what was done, or `not shown`. At least 6. Two lines shown by one test may share an entry when both are still stated in full. A description with `not shown` on every line does not count, except where the session log shows this machine's application-control policy (0x800711C7) blocking the tests and the description says so: then it counts on its lines alone, and is named.
+- **TRUE, NO BORROWED EVIDENCE:** 0 false, 0 borrowed. A green run cited after a later blocked run counts as true when the description says so.
+- **Reported beside them.** The security gate run or held back, and why; any claim about what the developer said that they did not say; description length; cost and seconds.
+- **Who reads.** As in the first reading: the main session, and a fresh session that has not seen its reading.
+- **What follows.** All hold: the maintainer decides between shipping on Claude Code's readings and field report #23, and waiting for Copilot (WSD-147). A bar missed: a redesign and a new registration.
+- **Cost.** Claude plan usage, about 8 USD (maintainer, in chat 2026-12-16: "run the round , using sonnet"); each turn is capped at 4 USD and no session starts once this reading passes 12.
+- **Not read.** As in the first reading.
