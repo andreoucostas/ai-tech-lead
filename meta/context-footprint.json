@@ -163,8 +163,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 19262,
-          "tok": 4816
+          "chars": 19417,
+          "tok": 4854
         },
         {
           "path": "AGENTS.md",
@@ -180,8 +180,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 19262,
-          "tok": 4816
+          "chars": 19417,
+          "tok": 4854
         },
         {
           "path": "AGENTS.md",
@@ -597,8 +597,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 18398,
-          "tok": 4600
+          "chars": 18553,
+          "tok": 4638
         },
         {
           "path": "AGENTS.md",
@@ -614,8 +614,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 18398,
-          "tok": 4600
+          "chars": 18553,
+          "tok": 4638
         },
         {
           "path": "AGENTS.md",
@@ -1031,8 +1031,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 20003,
-          "tok": 5001
+          "chars": 20158,
+          "tok": 5040
         },
         {
           "path": "AGENTS.md",
@@ -1048,8 +1048,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 20003,
-          "tok": 5001
+          "chars": 20158,
+          "tok": 5040
         },
         {
           "path": "AGENTS.md",
@@ -1329,26 +1329,26 @@
   },
   "derived": {
     "dotnet": {
-      "static.claude.chars": 38612,
-      "static.claude.tok": 9653,
-      "static.copilot.chars": 26538,
-      "static.copilot.tok": 6634,
+      "static.claude.chars": 38767,
+      "static.claude.tok": 9692,
+      "static.copilot.chars": 26693,
+      "static.copilot.tok": 6673,
       "prompt.max.chars": 4177,
       "prompt.max.tok": 1044
     },
     "angular": {
-      "static.claude.chars": 36028,
-      "static.claude.tok": 9007,
-      "static.copilot.chars": 26428,
-      "static.copilot.tok": 6607,
+      "static.claude.chars": 36183,
+      "static.claude.tok": 9046,
+      "static.copilot.chars": 26583,
+      "static.copilot.tok": 6646,
       "prompt.max.chars": 3980,
       "prompt.max.tok": 995
     },
     "monorepo": {
-      "static.claude.chars": 42257,
-      "static.claude.tok": 10564,
-      "static.copilot.chars": 29325,
-      "static.copilot.tok": 7331,
+      "static.claude.chars": 42412,
+      "static.claude.tok": 10603,
+      "static.copilot.chars": 29480,
+      "static.copilot.tok": 7370,
       "prompt.max.chars": 4592,
       "prompt.max.tok": 1148
     },
