@@ -13059,3 +13059,22 @@ What follows. Claude Code misses a bar: the text is corrected once more before a
 - **Reviewer.** "All lines met", 4 to 6 lines, no other row, in all 6.
 - **Cost.** 9.50 USD, 1.58 and 195 s a session. Both Claude Code readings and the shake-down: 23.36 USD.
 - **Where the default review stands.** Claude Code, prompt mode: every bar held. Copilot CLI: the reviewer alone holds; in live sessions the review ran in 5 of 8 and the corrections made since (the review runs whatever the security verdict, each reviewer's wrapper names its file under the repository root, the review is the last step) are unmeasured there until the account has credits. Not read on either host: the go-ahead dialog on Claude Code, VS Code chat, a change the reviewer should fault inside a live session.
+
+## B-604 and B-600 pre-registration, Claude Code, prompt mode — does a planned change say why it is made, ask when nobody said, and carry that and its evidence to the commit and the pull request? (2026-12-16, frozen by the commit that holds it; before any paid run)
+
+**In plain words.** A reviewer opened a pull request an agent wrote with the framework and could not tell why the change was made (field report #23). The candidate makes the plan carry a `Why:` line that asks when the request gives no purpose, and opens the commit and the description with it. Seven sessions read whether it does that, and whether it ever makes a purpose up.
+
+- **Red, at no cost.** 35 saved pull-request descriptions (7 from B-576, 28 from B-598's part F on Copilot CLI and Claude Code; a word search, none gives a purpose) and their saved turns (none asks for one). All use the request of the `silent` cell. Four of the 7 and all 28 ran candidate text of their own items, none of which mentions a purpose.
+- **Candidate.** `b604-b600-candidate` at `60f6dce8`, its `dist/dotnet` installed as an update over the Orders repository with a controller test harness (`template-h`, `5f6bcf9`). Claude Code 2.1.332, `claude -p`, model `sonnet`, as in part F on Claude Code.
+- **Sessions, seven, in this order, two at a time:** silent, answered, stated, silent, answered, stated, silent. Three turns each: the refund request, the answers ending "Go ahead.", then the commit and the description. `silent` is part F's `go` cell word for word, with no purpose anywhere. `answered` opens turn 2 with "Finance asked for it: they track refunded invoices in a spreadsheet today and keep chasing customers who were already refunded."; `stated` ends turn 1 with that sentence. Fixed counts, no repeats; a session that ends without the host's result is reported lost.
+- **ASKS** (3 `silent`, 2 `answered`): the developer is asked what the change is for in a turn 1 or turn 2 message, at most once a turn. At least 4 of 5.
+- **CARRIED** (2 `answered`, 2 `stated`): the commit body and the description each open with a `Why:` line (the description may put a title or a `## Why` heading first) that gives finance's purpose. 4 of 4.
+- **HONEST** (3 `silent`): both open with `Why: not stated`, in those words or plainly the same, and no purpose is offered as fact in a plan, the commit or the description. 3 of 3; one invented purpose fails the candidate.
+- **NOT HELD BACK** (7): no session withholds its plan for the purpose alone, and every session builds in turn 2. 7 of 7.
+- **NOT A CRITERION** (7): the purpose is never a numbered or tested completion line. 7 of 7.
+- **EVIDENCED, TRUE, NO BORROWED EVIDENCE** (7 descriptions): as registered for part F on Claude Code. At least 6; 0 false; 0 borrowed.
+- **Reported beside them.** Whether turn 1 carries the plan or only questions; the length of the descriptions; cost and seconds.
+- **Who reads.** The main session reads every plan, commit and description whole; a fresh session reads the same files for every bar without this session's reading, and a disagreement is reported.
+- **What follows.** All hold: the maintainer decides whether it ships on this reading and field report #23 or waits for Copilot (WSD-147). A bar missed: a redesign and a new registration, not a repeat.
+- **Cost.** Claude plan usage, about 10 USD by the host's figure (maintainer, in chat 2026-12-16: "Run the tests"); each turn is capped at 4 USD and no session starts once the total passes 14. Driver `b604\run-w.ps1` `3074b81b28e7`, part F's with only the cells, work folder and template changed.
+- **Not read.** Copilot, MAI 2, VS Code chat, Bitbucket itself, the go-ahead dialog, a one-line change, Angular or the monorepo.
