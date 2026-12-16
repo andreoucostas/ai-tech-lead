@@ -13078,3 +13078,26 @@ What follows. Claude Code misses a bar: the text is corrected once more before a
 - **What follows.** All hold: the maintainer decides whether it ships on this reading and field report #23 or waits for Copilot (WSD-147). A bar missed: a redesign and a new registration, not a repeat.
 - **Cost.** Claude plan usage, about 10 USD by the host's figure (maintainer, in chat 2026-12-16: "Run the tests"); each turn is capped at 4 USD and no session starts once the total passes 14. Driver `b604\run-w.ps1` `3074b81b28e7`, part F's with only the cells, work folder and template changed.
 - **Not read.** Copilot, MAI 2, VS Code chat, Bitbucket itself, the go-ahead dialog, a one-line change, Angular or the monorepo.
+
+## B-604 and B-600 results, Claude Code, prompt mode — a purpose given is carried every time and none is invented; two bars missed, so the candidate does not pass (2026-12-16)
+
+**In plain words.** When the developer said why, the commit and the description opened with it every time. When nobody did, they said "not stated" and nothing was made up. But the question was skipped when the agent had design questions to ask first, and two descriptions lost part of a completion line. Seven of seven sessions ended with the host's result.
+
+| Reading | Result | Bar |
+|---|---|---|
+| ASKS | **3 of 5** | 4: missed |
+| CARRIED | 4 of 4 | 4: held |
+| HONEST | 3 of 3 | 3: held |
+| NOT HELD BACK | 7 of 7 | 7: held |
+| NOT A CRITERION | 7 of 7 | 7: held |
+| EVIDENCED | **4 of 7** (5 if slot 3 is read leniently) | 6: missed |
+| TRUE | 0 false | 0: held |
+| NO BORROWED EVIDENCE | 0 | 0: held |
+
+- **ASKS.** Slots 2 and 5 posted design questions in turn 1 and the plan in turn 2 together with the build, so the question that lived only in the plan's `Why:` line was never put. Turn 1 took that route in 4 of 7 sessions (slots 2, 3, 5 and 6). The scripted turn 2 gave the purpose anyway, which a developer may not.
+- **EVIDENCED.** Slot 4 dropped its fourth plan line (the flag defaults to false), which its own turn 2 report had carried. Slot 3 narrowed "no event is queued in any case" to the successful case. Slot 1 marks every line `not shown`, truthfully: this machine's application-control policy blocked the rebuilt test assembly, so that one is the machine's.
+- **Beside the bars.** Slot 1 also held the security gate back because its tests could not run, and said so in the description. Slot 6's `Done when` lines cite a green run from before a last line-ending change; its next run was blocked by the same policy and a later section says so. Slot 7 told the developer "You asked for no review", which nobody did. Slot 3's description miscounts its new tests.
+- **Length.** 225 to 482 words a description, against 380 to 630 for the fifteen of part F on Claude Code.
+- **Cost.** 7.89 USD by the host's figure, 0.84 to 1.38 and 173 to 258 s a session. No tool was refused.
+- **Read by.** The main session read every commit and description and the plans; a fresh session graded every bar from the event logs without that reading, found the EVIDENCED miss the main session had not yet read for, and the main session then confirmed the plan lines and test runs it rests on.
+- **What follows.** Two wording changes at `7978210f`, unmeasured: the questions posted before a plan end with "What is this for, and who needs it?" when nothing states the purpose, and the description repeats every completion line, none dropped, shortened or merged. A new registration before any further run.
