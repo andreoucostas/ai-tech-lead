@@ -101,6 +101,8 @@ under `## Dismissed proposals`. On an incremental or full run, findings join Pha
 `RESULT stop`, propose each through Phase 3's gate under 3a's Conventions rule; if anything was
 written, run 3d and the deterministic completion gate before the STOP. With no finding, or no
 developer present, write nothing and say so.
+In 3d, list no claim for a line this re-check rewrote or added: the code does not follow it yet, so it
+has no evidence, and Record prints it as `UNCLAIMED`.
 
 ---
 
