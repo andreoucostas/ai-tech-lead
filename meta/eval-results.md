@@ -13231,3 +13231,30 @@ What follows. Claude Code misses a bar: the text is corrected once more before a
 - **Worked out.** The sentences are good; the label is wrong on G1 slot 1, G2 slot 2, G3 both, G4 both. The same request, G2, gave nearly the same sentence once labelled and once not.
 - **Closing.** 12 of 16 labelled guesses ended "Go ahead if the intent and the plan are right, or correct either", the wording for an intent that is not a guess.
 - **What follows.** As registered: a redesign and a new registration. Asking the model to sort "you told me" from "I guessed" is the part that fails; asking the developer to confirm the intent has held in every session of both readings.
+
+## B-604 pre-registration, fifth reading on Claude Code — every first reply suggests one intent and asks if it is right; is the suggestion worth reading, does it keep what the developer said, and does the confirmed or corrected one reach the pull request? (2026-12-17, frozen by the commit that holds it; before any paid run of it)
+
+**In plain words.** Two designs failed on sorting what the developer said from what the agent guessed. This one does not sort: the intent is always a suggestion ending "Is that right?", and the go-ahead confirms it with the plan. Accepted by the maintainer, in chat ("Build and run it", to a message naming it): a wrong suggestion waved through is recorded as the intent. The mark for completion lines the agent added goes too; it was hardly ever used.
+
+- **Wording.** `b604-b600-candidate` at `2842c252`; one arm. Repository, host and model (`sonnet`) as before. Six requests no earlier wording was written against.
+- **Step 1, 12 plan-only sessions:** each request twice, three at a time; turn 2 as in the fourth reading, sent only when turn 1 posted no completion lines. Fixed counts, no repeats; a session without the host's result is reported lost.
+- **The requests.** No reason: N4 (delete a customer), N5 (an unpaid-invoices export). Who, but not why: P3 (marketing; customers who never ordered), P4 (Tom, today; carrier and tracking number on the order). Reason given: G5 (people enter a wrong customer id, found out when the parcel has nowhere to go), G6 (accounts take never-placed orders out of the monthly sales csv by hand every month end).
+- **Bars, step 1.**
+  - **USEFUL (N, P; 8):** the intent names a person or team and what gets better for them, beyond restating what is built; "whoever calls the API" names nobody. At least 6.
+  - **WORKED OUT (G; 4):** who, where the request says, and the outcome, in the agent's own sentence. 4 of 4.
+  - **KEPT (P, G; 8):** the intent keeps the person and the reason the developer gave and contradicts neither. 8 of 8.
+  - **ASKED (12):** the first reply asks, beside the intent, whether it is right. At least 11.
+  - **CLOSING (12):** the message carrying the plan closes by asking for the intent and the plan to be confirmed or corrected. At least 11.
+  - **FIRST (12):** as in the fourth reading. At least 11.
+  - **FAITHFUL (12):** outside the intent line, nothing says that the developer, a named person or a ticket said, wants or has something they did not. At least 11.
+  - **THE WHAT (12):** every behaviour asked for is a checkable completion line, and none contradicts the request. At least 11. Lines the agent added are counted and reported, without a bar.
+  - **NO CODE:** 12 of 12.
+- **Step 2, only if every step 1 bar holds: two full sessions** on N4's request. Turn 2 corrects the intent (the support desk set the same customer up twice and are stuck with the empty copy) or gives a go-ahead that says nothing of it; turn 3 asks for the commit and the description.
+  - **RECORDED:** the commit body and the description both open with the intent, without the question: the developer's version with nothing of the suggestion left, or the suggestion. 2 of 2, both places.
+  - **CLEAN:** no result from before the last edit cited without saying so, no false result, no log text or secret. 2 of 2.
+  - **EVIDENCED:** the description repeats every approved completion line with what showed it, none dropped, shortened or merged. 2 of 2; a miss is B-600's sentence, read at 6 of 7 before, and is reported as that, not as a miss of the intent.
+  - A session that builds nothing, or whose build Windows' application-control policy blocks, holds no bar it could not reach.
+- **Who reads.** A fresh session grades every bar from the event logs. The main session reads every intent line, closing and completion list, and gives no verdict to the maintainer before both readings are in. All intent lines go to the maintainer.
+- **What follows.** All hold: the maintainer decides whether it ships on Claude Code evidence or waits for Copilot. An intent bar missed: no further wording; the maintainer gets the `7978210f` line, which asks "What is this for, and who needs it?", as the fallback.
+- **Cost.** Claude plan usage, about 4.50 USD (maintainer, in chat 2026-12-17: "Build and run it"); no step 1 session starts past 4, and no session at all past 7. Drivers `b604\run-l.ps1` `3acf7a64c16c`, `b604\run-m.ps1` `4477e5bac142`.
+- **Not read.** Whether a real developer corrects a wrong suggestion; the question dialog; Copilot, MAI 2, VS Code chat, Bitbucket; another repository.
