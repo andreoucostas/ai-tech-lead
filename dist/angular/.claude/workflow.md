@@ -19,7 +19,9 @@ Before presenting work as complete:
   whole `## DEBT-NNN` block, or its row where the register is a table) in the same change and name it; partly resolved → update the item and
   say what remains.
 - Convention contradicted? → ask whether to update the convention or change the implementation.
-- **Close with a Verification & confidence line** (calibration): in one or two lines, separate what
+- **Give each `Done when:` line what showed it**: the test or command and one line of its result,
+  `manual:` and what was done, or `not shown`.
+- **Then close with a Verification & confidence line** (calibration): in one or two lines, separate what
   you *actually verified by running it* (name the applicable build, test, format, lint, and
   data-validation commands, plus only safely authorized migration/deploy validation) from
   categories that are **not available**, manual/CI-only, and

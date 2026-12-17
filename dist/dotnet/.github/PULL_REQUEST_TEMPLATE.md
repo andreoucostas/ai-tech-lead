@@ -5,7 +5,7 @@
 <!-- What changed, 1-2 sentences -->
 
 ## Done when
-<!-- Each `Done when:` line as approved, with what showed it: the test or command and one line of its result, `manual:` and what was done, or `not shown`. The author's local runs; no logs or response bodies -->
+<!-- Each `Done when:` line as approved, with what showed it: the test or command and one line of its result, `manual:` and what was done, or `not shown`. The author's local runs, after the last edit or marked older; no logs, response bodies or secrets -->
 
 ## Design rationale
 - What approach did you take and why?

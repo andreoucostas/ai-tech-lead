@@ -163,8 +163,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 19718,
-          "tok": 4930
+          "chars": 20191,
+          "tok": 5048
         },
         {
           "path": "AGENTS.md",
@@ -180,8 +180,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 19718,
-          "tok": 4930
+          "chars": 20191,
+          "tok": 5048
         },
         {
           "path": "AGENTS.md",
@@ -232,8 +232,8 @@
         },
         {
           "path": "docs/playbook.md",
-          "chars": 15594,
-          "tok": 3898
+          "chars": 15693,
+          "tok": 3923
         },
         {
           "path": "docs/reference.md",
@@ -597,8 +597,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 18854,
-          "tok": 4714
+          "chars": 19327,
+          "tok": 4832
         },
         {
           "path": "AGENTS.md",
@@ -614,8 +614,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 18854,
-          "tok": 4714
+          "chars": 19327,
+          "tok": 4832
         },
         {
           "path": "AGENTS.md",
@@ -666,8 +666,8 @@
         },
         {
           "path": "docs/playbook.md",
-          "chars": 15636,
-          "tok": 3909
+          "chars": 15735,
+          "tok": 3934
         },
         {
           "path": "docs/reference.md",
@@ -1031,8 +1031,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 20459,
-          "tok": 5115
+          "chars": 20932,
+          "tok": 5233
         },
         {
           "path": "AGENTS.md",
@@ -1048,8 +1048,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 20459,
-          "tok": 5115
+          "chars": 20932,
+          "tok": 5233
         },
         {
           "path": "AGENTS.md",
@@ -1100,8 +1100,8 @@
         },
         {
           "path": "docs/playbook.md",
-          "chars": 16556,
-          "tok": 4139
+          "chars": 16655,
+          "tok": 4164
         },
         {
           "path": "docs/reference.md",
@@ -1329,30 +1329,30 @@
   },
   "derived": {
     "dotnet": {
-      "static.claude.chars": 39068,
-      "static.claude.tok": 9767,
-      "static.copilot.chars": 26994,
-      "static.copilot.tok": 6748,
+      "static.claude.chars": 39541,
+      "static.claude.tok": 9885,
+      "static.copilot.chars": 27467,
+      "static.copilot.tok": 6867,
       "prompt.max.chars": 4177,
       "prompt.max.tok": 1044
     },
     "angular": {
-      "static.claude.chars": 36484,
-      "static.claude.tok": 9121,
-      "static.copilot.chars": 26884,
-      "static.copilot.tok": 6721,
+      "static.claude.chars": 36957,
+      "static.claude.tok": 9239,
+      "static.copilot.chars": 27357,
+      "static.copilot.tok": 6839,
       "prompt.max.chars": 3980,
       "prompt.max.tok": 995
     },
     "monorepo": {
-      "static.claude.chars": 42713,
-      "static.claude.tok": 10678,
-      "static.copilot.chars": 29781,
-      "static.copilot.tok": 7445,
+      "static.claude.chars": 43186,
+      "static.claude.tok": 10796,
+      "static.copilot.chars": 30254,
+      "static.copilot.tok": 7564,
       "prompt.max.chars": 4592,
       "prompt.max.tok": 1148
     },
-    "monorepo-claude-ratio-permille": 1093
+    "monorepo-claude-ratio-permille": 1092
   },
   "_notes": [
     "Claude frontmatter is a stable over-approximation of harness injection.",

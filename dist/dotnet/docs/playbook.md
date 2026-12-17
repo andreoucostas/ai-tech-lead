@@ -170,7 +170,7 @@ The `/review` command checks the code. You check the developer. Use this PR temp
 <the plan's `Intent:` line as confirmed: who needs the change and the outcome they want>
 
 ## Done when
-<each `Done when:` line as approved, with the test or command that showed it>
+<each `Done when:` line as approved, with the test or command that showed it, `manual:` and what was done, or `not shown`>
 
 ## Design Rationale
 - What approach did you take and why?
@@ -236,5 +236,5 @@ For tools built on the Anthropic SDK, place the explicit `cache_control` breakpo
 - **Tech debt register length**: should trend down over time
 - **Build/test pass rate**: hooks should catch regressions early
 - **Boy Scout compliance**: are touched files improving?
-- **Intent and Done-when lines in PR descriptions**: does each non-trivial PR say what it is for, and carry its approved `Done when:` lines, each pinned by a test? A plain-words request follows the method as fully as a command.
+- **Intent and Done-when lines in PR descriptions**: does each non-trivial PR say what it is for, and carry its approved `Done when:` lines, each with what showed it (a test, a command, a manual check) or `not shown`? A plain-words request follows the method as fully as a command.
 - **LEARNINGS.md entries**: is the team recording what works?
