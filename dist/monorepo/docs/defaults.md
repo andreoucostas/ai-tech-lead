@@ -173,6 +173,9 @@ particular runner, browser, lint target, or flag set; unavailable categories rem
 - Templates stay lean — no complex expressions, no business logic. Derive values with `computed()` (or a pipe) and keep other logic in the component class.
 - Use `@if`/`@for`/`@switch`; `*ngIf`/`*ngFor`/`*ngSwitch` are deprecated since v20. Migrate a template when its file is the primary target, not in a bug fix.
 - Prefer signals over getter-based reactive state for new code.
+- Derive state with `computed()`. Use `effect()` only to push signal values into something that is not a signal (a reactive form, the DOM, storage, a log); never to build an object or to set another signal.
+- In new code declare each effect as a named field that says what it does, `private readonly resetFormOnBaseline = effect(() => …)`, not anonymously in the constructor. Mirror constructor effects only in a file that already uses them.
+- An effect's `onCleanup` releases only what that run set up (a timer, a subscription), before the next run or on destroy. It is not where a form is cleared or a cancel handled.
 
 ### Forms
 <!-- Detect the approach before writing any: `ReactiveFormsModule` + `formControlName` in templates
@@ -188,6 +191,8 @@ particular runner, browser, lint target, or flag set; unavailable categories rem
 
 **If a forms approach already exists:** mirror it; do not introduce a second approach.
 
+**In any approach:** build a form once per component, in a field initializer, or in `ngOnInit` when it needs input values (reading a required signal input in a field initializer throws NG0950). Never build or rebuild it in an effect or a subscription: a new instance drops dirty and touched state and every `valueChanges` subscriber.
+For reactive forms, change values on the existing form: `form.reset(saved)` reverts to the saved state, `form.reset()` clears it to its initial values, `patchValue` loads new ones; a mode change enables or disables controls or swaps validators. Cancel and revert run in the handler of the user's action. An effect may push a signal into the form: `this.form.reset(this.baseline())`.
 **If no forms approach exists (greenfield only):**
 - Use reactive forms with typed controls (`FormControl<T>` or `NonNullableFormBuilder`).
 - Declare field validators with their control and cross-field validators on the `FormGroup`.

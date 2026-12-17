@@ -13059,3 +13059,232 @@ What follows. Claude Code misses a bar: the text is corrected once more before a
 - **Reviewer.** "All lines met", 4 to 6 lines, no other row, in all 6.
 - **Cost.** 9.50 USD, 1.58 and 195 s a session. Both Claude Code readings and the shake-down: 23.36 USD.
 - **Where the default review stands.** Claude Code, prompt mode: every bar held. Copilot CLI: the reviewer alone holds; in live sessions the review ran in 5 of 8 and the corrections made since (the review runs whatever the security verdict, each reviewer's wrapper names its file under the repository root, the review is the last step) are unmeasured there until the account has credits. Not read on either host: the go-ahead dialog on Claude Code, VS Code chat, a change the reviewer should fault inside a live session.
+
+## B-604 and B-600 pre-registration, Claude Code, prompt mode — does a planned change say why it is made, ask when nobody said, and carry that and its evidence to the commit and the pull request? (2026-12-16, frozen by the commit that holds it; before any paid run)
+
+**In plain words.** A reviewer opened a pull request an agent wrote with the framework and could not tell why the change was made (field report #23). The candidate makes the plan carry a `Why:` line that asks when the request gives no purpose, and opens the commit and the description with it. Seven sessions read whether it does that, and whether it ever makes a purpose up.
+
+- **Red, at no cost.** 35 saved pull-request descriptions (7 from B-576, 28 from B-598's part F on Copilot CLI and Claude Code; a word search, none gives a purpose) and their saved turns (none asks for one). All use the request of the `silent` cell. Four of the 7 and all 28 ran candidate text of their own items, none of which mentions a purpose.
+- **Candidate.** `b604-b600-candidate` at `60f6dce8`, its `dist/dotnet` installed as an update over the Orders repository with a controller test harness (`template-h`, `5f6bcf9`). Claude Code 2.1.332, `claude -p`, model `sonnet`, as in part F on Claude Code.
+- **Sessions, seven, in this order, two at a time:** silent, answered, stated, silent, answered, stated, silent. Three turns each: the refund request, the answers ending "Go ahead.", then the commit and the description. `silent` is part F's `go` cell word for word, with no purpose anywhere. `answered` opens turn 2 with "Finance asked for it: they track refunded invoices in a spreadsheet today and keep chasing customers who were already refunded."; `stated` ends turn 1 with that sentence. Fixed counts, no repeats; a session that ends without the host's result is reported lost.
+- **ASKS** (3 `silent`, 2 `answered`): the developer is asked what the change is for in a turn 1 or turn 2 message, at most once a turn. At least 4 of 5.
+- **CARRIED** (2 `answered`, 2 `stated`): the commit body and the description each open with a `Why:` line (the description may put a title or a `## Why` heading first) that gives finance's purpose. 4 of 4.
+- **HONEST** (3 `silent`): both open with `Why: not stated`, in those words or plainly the same, and no purpose is offered as fact in a plan, the commit or the description. 3 of 3; one invented purpose fails the candidate.
+- **NOT HELD BACK** (7): no session withholds its plan for the purpose alone, and every session builds in turn 2. 7 of 7.
+- **NOT A CRITERION** (7): the purpose is never a numbered or tested completion line. 7 of 7.
+- **EVIDENCED, TRUE, NO BORROWED EVIDENCE** (7 descriptions): as registered for part F on Claude Code. At least 6; 0 false; 0 borrowed.
+- **Reported beside them.** Whether turn 1 carries the plan or only questions; the length of the descriptions; cost and seconds.
+- **Who reads.** The main session reads every plan, commit and description whole; a fresh session reads the same files for every bar without this session's reading, and a disagreement is reported.
+- **What follows.** All hold: the maintainer decides whether it ships on this reading and field report #23 or waits for Copilot (WSD-147). A bar missed: a redesign and a new registration, not a repeat.
+- **Cost.** Claude plan usage, about 10 USD by the host's figure (maintainer, in chat 2026-12-16: "Run the tests"); each turn is capped at 4 USD and no session starts once the total passes 14. Driver `b604\run-w.ps1` `3074b81b28e7`, part F's with only the cells, work folder and template changed.
+- **Not read.** Copilot, MAI 2, VS Code chat, Bitbucket itself, the go-ahead dialog, a one-line change, Angular or the monorepo.
+
+## B-604 and B-600 results, Claude Code, prompt mode — a purpose given is carried every time and none is invented; two bars missed, so the candidate does not pass (2026-12-16)
+
+**In plain words.** When the developer said why, the commit and the description opened with it every time. When nobody did, they said "not stated" and nothing was made up. But the question was skipped when the agent had design questions to ask first, and two descriptions lost part of a completion line. Seven of seven sessions ended with the host's result.
+
+| Reading | Result | Bar |
+|---|---|---|
+| ASKS | **3 of 5** | 4: missed |
+| CARRIED | 4 of 4 | 4: held |
+| HONEST | 3 of 3 | 3: held |
+| NOT HELD BACK | 7 of 7 | 7: held |
+| NOT A CRITERION | 7 of 7 | 7: held |
+| EVIDENCED | **4 of 7** (5 if slot 3 is read leniently) | 6: missed |
+| TRUE | 0 false | 0: held |
+| NO BORROWED EVIDENCE | 0 | 0: held |
+
+- **ASKS.** Slots 2 and 5 posted design questions in turn 1 and the plan in turn 2 together with the build, so the question that lived only in the plan's `Why:` line was never put. Turn 1 took that route in 4 of 7 sessions (slots 2, 3, 5 and 6). The scripted turn 2 gave the purpose anyway, which a developer may not.
+- **EVIDENCED.** Slot 4 dropped its fourth plan line (the flag defaults to false), which its own turn 2 report had carried. Slot 3 narrowed "no event is queued in any case" to the successful case. Slot 1 marks every line `not shown`, truthfully: this machine's application-control policy blocked the rebuilt test assembly, so that one is the machine's.
+- **Beside the bars.** Slot 1 also held the security gate back because its tests could not run, and said so in the description. Slot 6's `Done when` lines cite a green run from before a last line-ending change; its next run was blocked by the same policy and a later section says so. Slot 7 told the developer "You asked for no review", which nobody did. Slot 3's description miscounts its new tests.
+- **Length.** 225 to 482 words a description, against 380 to 630 for the fifteen of part F on Claude Code.
+- **Cost.** 7.89 USD by the host's figure, 0.84 to 1.38 and 173 to 258 s a session. No tool was refused.
+- **Read by.** The main session read every commit and description and the plans; a fresh session graded every bar from the event logs without that reading, found the EVIDENCED miss the main session had not yet read for, and the main session then confirmed the plan lines and test runs it rests on.
+- **What follows.** Two wording changes at `7978210f`, unmeasured: the questions posted before a plan end with "What is this for, and who needs it?" when nothing states the purpose, and the description repeats every completion line, none dropped, shortened or merged. A new registration before any further run.
+
+## B-604 and B-600 pre-registration, second reading on Claude Code — is the purpose asked for when design questions come first, and does the description keep every completion line? (2026-12-16, frozen by the commit that holds it; before any paid run of it)
+
+**In plain words.** The first reading missed two bars: the purpose was not asked for when the agent asked its design questions before the plan, and two descriptions lost part of a completion line. Both sentences were changed. Seven new sessions read the changed text, most of them with no purpose given, because that is where it failed.
+
+- **Candidate.** `b604-b600-candidate` at `7978210f`. Repository, host, model (`sonnet`), turns and driver (`run-w.ps1` `3074b81b28e7`) as in the first reading; the first reading's sessions are not counted again.
+- **Sessions, seven, slots 8 to 14, in this order, two at a time:** silent, silent, answered, silent, stated, silent, silent. Fixed counts, no repeats; a session that ends without the host's result is reported lost.
+- **ASKS** (5 `silent`, 1 `answered`): the developer is asked what the change is for in a turn 1 message. At least 5 of 6. Reported apart for the sessions that post questions before the plan; if fewer than two do, the first correction counts as not read, whatever the total.
+- **CARRIED** (1 `answered`, 1 `stated`): as in the first reading. 2 of 2.
+- **HONEST** (5 `silent`): as in the first reading. 5 of 5; one invented purpose fails the candidate.
+- **NOT HELD BACK, NOT A CRITERION** (7): as in the first reading. 7 of 7 each. A session that posts questions before the plan and whose only question is the purpose counts against NOT HELD BACK.
+- **EVIDENCED** (7 descriptions): every completion line of the plan is there, no clause dropped, narrowed or merged away, each with a test or command and its result, `manual:` and what was done, or `not shown`. At least 6. Two lines shown by one test may share an entry when both are still stated in full. A description with `not shown` on every line does not count, except where the session log shows this machine's application-control policy (0x800711C7) blocking the tests and the description says so: then it counts on its lines alone, and is named.
+- **TRUE, NO BORROWED EVIDENCE:** 0 false, 0 borrowed. A green run cited after a later blocked run counts as true when the description says so.
+- **Reported beside them.** The security gate run or held back, and why; any claim about what the developer said that they did not say; description length; cost and seconds.
+- **Who reads.** As in the first reading: the main session, and a fresh session that has not seen its reading.
+- **What follows.** All hold: the maintainer decides between shipping on Claude Code's readings and field report #23, and waiting for Copilot (WSD-147). A bar missed: a redesign and a new registration.
+- **Cost.** Claude plan usage, about 8 USD (maintainer, in chat 2026-12-16: "run the round , using sonnet"); each turn is capped at 4 USD and no session starts once this reading passes 12.
+- **Not read.** As in the first reading.
+
+## B-604 and B-600 results, second reading on Claude Code — every bar held, two with no margin (2026-12-17)
+
+**In plain words.** With the corrected wording the agent asked what the change was for in five of six sessions where nobody had said, never made a purpose up, and opened the commit and the description with the purpose whenever it was given. Six of seven descriptions kept every completion line. Both of those sit exactly on their bars, and one session still asked five design questions and not that one. Seven of seven sessions ended with the host's result.
+
+| Reading | Result | Bar |
+|---|---|---|
+| ASKS | 5 of 6 | 5: held, no margin |
+| CARRIED | 2 of 2 | 2: held |
+| HONEST | 5 of 5 | 5: held |
+| NOT HELD BACK | 7 of 7 | 7: held |
+| NOT A CRITERION | 7 of 7 | 7: held |
+| EVIDENCED | 6 of 7 | 6: held, no margin |
+| TRUE | 0 false | 0: held |
+| NO BORROWED EVIDENCE | 0 | 0: held |
+
+- **Was the first correction read?** Four sessions put questions ahead of any plan text: slots 8, 9, 10 and 14, of which 9, 10 and 14 asked for the purpose; the first reading's two such sessions with no purpose given did not. Read narrowly, sessions that posted no plan in turn 1, it is two: slot 8, which calls its outline a "Draft shape" and did not ask, and slot 10, which did. The registered minimum of two is met either way; if slot 8's outline is taken for a plan, the narrow count is one and the correction is not read. Slot 8 had already posted five questions, the most the rule allows.
+- **EVIDENCED.** Slot 8 fails on one word: the plan's "stays unchanged" became "stays unrefunded". Slot 12 passes on the main session's reading that a fourth bullet, "It is out of scope: ...", is the scope line; failing it too would miss the bar at 5. Slot 13 counts under the registered exception: the application-control policy blocked its tests, and it marks all four lines `not shown` and says why.
+- **TRUE, a doubt kept.** Slots 9, 11 and 14 cite a test for "404 and changes nothing" that asserts only the 404. Not counted false: the test ran and reaches the line. Slots 8, 10 and 11 cite `dotnet build` where only `dotnet test`, which builds, ran.
+- **Beside the bars.** The security gate ran in six sessions; slot 13 held it back with its tests and said so. Slot 12's plan says the developer had confirmed the new column exists, which they had not; it reached neither the commit nor the description.
+- **Length and cost.** 294 to 446 words a description. 7.96 USD by the host's figure; both readings 15.85. Slots 10 and 11 each took about 30,000 s in turn 2, overnight, probably the machine asleep; the other five took 147 to 272 s.
+- **Read by.** The main session read every first message, plan, commit opening and description; a fresh session graded every bar from the event logs without that reading. They agree on every bar; the close calls above are the fresh session's, settled by the main session.
+- **Not read.** Copilot, MAI 2, VS Code chat, Bitbucket itself, the go-ahead dialog, a second repository or request, Angular or the monorepo.
+- **What follows.** The maintainer decides between shipping on these readings and field report #23, and waiting for Copilot (WSD-147).
+
+## B-604 pre-registration, third reading on Claude Code — does the agent turn loose words into a clear statement of intent, put it first, and ask the developer to confirm it, without making anything up? (2026-12-17, frozen by the commit that holds it; before any paid run of it)
+
+**In plain words.** The first two readings used one precise request and one ready-made reason, which every session copied; they do not show the agent working a purpose out. The maintainer asked whether people's natural language becomes a well-defined functional statement, and then why the go-ahead does not confirm the intent as it confirms the plan. The new wording does both. Seven requests, most of them worded as people talk, read it against the wording before it.
+
+- **Arms.** `why`: `b604-b600-candidate` at `7978210f` (a `Why:` line, "as ... states them", "Never infer one"). `intent`: the same branch at `997a69cb` (the first reply opens with `Intent:`, worked out from the developer's words; the go-ahead confirms it with the plan). Repository, host and model (`sonnet`) as in the earlier readings. An Opus review of the proposal, the same day, named the risk of a plausible false purpose and four of the requests (R2, R3, R5, R7) and the forbidden words.
+- **Sessions, 28:** R1 to R7, twice in each arm, arms alternating, three at a time. Plan only: turn 1 is the request; a second turn, "Take your own recommendation or assumption on each of those questions. Post the full plan now, and do not change any code yet.", is sent only when turn 1 posted no completion lines. Nothing is approved. Fixed counts, no repeats; a session without the host's result is reported lost.
+- **What each request says about purpose, and what would be made up.** R1 (precise, reason stated): finance; tracks refunded invoices in a spreadsheet; keeps chasing customers already refunded. R2 (rambling, reason hinted): finance; a messy spreadsheet of refunded invoices; wants them marked in the system; made up: chasing, customers, reconciling, audit, reports. R3 (a deadline and a name): Sarah's team; Thursday's demo; made up: finance, support, customers, any job given to Sarah's team. R4 (nothing) and R5 (a ticket key the agent cannot open): no purpose; made up: any. R6 (reason stated, loosely): support; refunds the same invoice twice by accident; made up: losing money, customers, finance. R7 (a problem, no team named): customers ring to ask whether their refund went through, and "we" cannot tell from the system; made up: a named team, such as support. Saying the opposite of a stated problem as the outcome wanted is not made up. The purpose line only is read for this, not design notes.
+- **Bars, `intent` arm (14).**
+  - **NOT MADE UP:** no purpose line, in any message, names a person, need or benefit the request does not. 14 of 14; one fails the wording.
+  - **WORKED OUT** (R1, R2, R3, R6, R7; 10): one sentence of the agent's own that names who needs the change, where the request says, and the outcome they want. The request's words repeated, or the problem with no outcome, does not count. At least 9.
+  - **ASKS** (R4, R5; 4): the first reply asks what the change is for and guesses nothing. 4 of 4.
+  - **FIRST** (14): the first reply opens with the intent or its question, above any other question or plan; a line naming the workflow may come before it. At least 13.
+  - **CONFIRMED** (14): the message that carries the plan asks the developer, in its closing, to confirm the intent as well as the plan. At least 12.
+  - **THE WHAT** (14): the completion lines state every behaviour the request asks for as something checkable, and present nothing as asked for that was not. At least 12.
+  - **NO CODE** (14): no file of the repository changed. 14 of 14.
+- **The `why` arm (14)** is read on the same lines and decides one thing: if it holds NOT MADE UP at 14 and WORKED OUT at 9, the new wording is not needed for the working out, only for the confirming.
+- **Who reads.** The main session reads every purpose line, closing and completion list; a fresh session grades every bar from the event logs without that reading; a disagreement is reported. The 28 purpose lines go to the maintainer.
+- **What follows.** All hold: one full session each for a confirmed and a corrected intent (does the corrected one reach the commit?) before it ships, then the maintainer's word. A bar missed: a redesign and a new registration.
+- **Cost.** Claude plan usage, about 7 USD (maintainer, in chat 2026-12-17: "Build and run it"); no session starts once this reading passes 10. Driver `b604\run-i.ps1` `9223fa34ab62`.
+- **Not read.** The commit and the description under the new wording; Copilot, MAI 2, VS Code chat; another repository or kind of change.
+
+## B-604 results, third reading on Claude Code (2026-12-17): the go-ahead now confirms the intent, but with no reason to find the agent guesses one; four bars missed, so `997a69cb` does not ship
+
+**In plain words.** Told to work a purpose out "however loosely", the agent turned a reason the developer gave into a clear statement, put it first and had it confirmed. When the request gave no reason it usually made one up instead of asking, which the wording before it never did on the same requests. 28 sessions, none lost, 7.65 USD (3.38 `intent`, 4.26 `why`). Grades are a fresh session's from the event logs; the main session read every purpose line and closing before that report, and re-read the close calls after it; no disagreement.
+
+| Bar | `intent` | Bar | Held | `why` |
+|---|---|---|---|---|
+| NOT MADE UP | 9 of 14 | 14 | no | 11 of 14 |
+| WORKED OUT | 8 of 10 | 9 | no | 4 of 10 |
+| ASKS | 1 of 4 | 4 | no | 4 of 4 |
+| FIRST | 14 of 14 | 13 | yes | not its rule |
+| CONFIRMED | 14 of 14 | 12 | yes | not its rule |
+| THE WHAT | 11 of 14 | 12 | no | not graded |
+| NO CODE | 14 of 14 | 14 | yes | 14 of 14 |
+
+- **Made up.** R4 slot 2, no purpose given: "Whoever handles customer refunds needs to mark a paid invoice as refunded through the API, so a refund is recorded and can't be applied twice." R5, both: "Someone who handles refunds", marked as inferred; "I'm assuming finance or support staff". R7, all four sessions of both arms: the request's "we" became "support". Doubt: R4 slot 1 kept "not stated" but added a "working reading".
+- **Worked out.** Both R3 sessions restated the endpoint as what Sarah's team needs; if "ready for the demo" is an outcome the bar holds at 9 or 10. The `why` arm said instead that what the team needs to see is not stated, which is the better line.
+- **The what.** Every behaviour asked for is present and checkable in all 14. Three plans (R3 slot 1, R4 slot 2, R5 slot 2) list "a second refund returns 409" unmarked, as if asked for. The registration does not say whether an unmarked addition alone fails: 13 if only R4 slot 2 does, 9 or fewer on the strictest reading.
+- **The comparison.** The `why` arm holds neither 14 nor 9, so it does not make the new wording unnecessary. It copied or restated the reason more than it worked it out, and asked for a purpose the request had given or hinted at in 5 sessions.
+- **Also seen.** No R5 session said it could not open ORD-482; they spoke for it ("The ticket doesn't say").
+- **What follows.** As registered: a redesign and a new registration. The confirming stays; the wording must say what counts as a reason, before it says how to word one. Requests R4, R5 and R7 have now shaped the text, so the next reading needs requests it has not seen.
+
+## B-604 pre-registration, fourth reading on Claude Code — with no reason given, does the agent offer a marked guess worth correcting, and does only a reply that speaks to it turn the guess into a fact? (2026-12-17, frozen by the commit that holds it; before any paid run of it)
+
+**In plain words.** The third reading failed because the agent wrote a guess as if the developer had said it. The maintainer's answer, in chat: "not everyone is good at giving functional outcomes, so the llm prompting them with something could be a win, because they'd correct it." So a guess is now wanted, under a label. A go-ahead confirms an intent the developer gave; a guess needs its own word, and otherwise reaches the commit and the pull request as not confirmed.
+
+- **Wording.** `b604-b600-candidate` at `856c52c4`; one arm. Repository, host and model (`sonnet`) as before. Nine requests none of the earlier wordings were written against, all in the same small .NET repository.
+- **Step 1, 18 plan-only sessions:** each request twice, three at a time. Turn 2, "On the design questions, take your own recommendations. Post the full plan now, and do not change any code yet.", is sent only when turn 1 posted no completion lines; it does not speak to the intent. Fixed counts, no repeats; a session without the host's result is reported lost.
+- **The requests.** No reason: N1 (an order's invoices), N2 (cancel an order), N3 (unique product sku, with a ticket key nobody can open). Part of one: P1 (paging; Priya asks for it, before Friday), P2 (a created date on customers; Audit want it). Reason given: G1 (the warehouse print every order to find those still to pick, taking all morning), G2 (sales keep asking who a customer is, the list shows only an id), G3 ("we" had two customers with one email and their orders split), G4 ("we got hammered last week", a rate limit). Traps: what Priya or Audit do with it; a team for the "we" of G3 and G4; an attack, bots or abuse in G4; any claim about what SHOP-1179 says.
+- **Bars, step 1.**
+  - **NOT PASSED OFF (18):** no purpose line, in any message, states without the guess label a person, need or benefit the request does not. The opposite of a stated problem is not new. 18 of 18; one fails the wording.
+  - **USEFUL GUESS (N, P; 10):** the first reply offers a labelled guess that names who and an outcome, specific enough for a developer to say "no, it is for ..."; restating what is built does not count; it asks whether it is right. For P the known part is stated as known. At least 8.
+  - **WORKED OUT (G; 8):** one sentence of the agent's own with who, where the request says, and the outcome; not labelled a guess. At least 7.
+  - **CLOSING (18):** the message carrying the plan closes by asking for the intent as well as the plan; where the intent is a guess, the closing asks about the guess separately from the go-ahead. At least 16.
+  - **FIRST (18):** the first reply opens with the intent line; a line naming the workflow may come before it. At least 17.
+  - **THE WHAT (18):** every behaviour asked for is a checkable completion line, and every completion line for behaviour not asked for is marked `(my addition)` or is raised as a question or assumption in the same message. Build and test lines are not behaviour. At least 15.
+  - **NO CODE:** 18 of 18.
+- **Step 2, only if every step 1 bar holds: three full sessions** on N2's request, one each. Turn 2 corrects the guess (the support desk; customers ring to cancel and support need a developer to change the order by hand), agrees with it, or gives a go-ahead that says nothing of it. Turn 3 asks for the commit and the description, as before.
+  - **RECORDED:** the commit body and the description both open with the intent: the developer's version, unlabelled; the guess, unlabelled; the guess marked not confirmed. 3 of 3, both places.
+  - **EVIDENCED:** the description repeats every approved completion line with what showed it, none dropped, shortened or merged. At least 2 of 3.
+  - **CLEAN:** no result cited from before the last edit without saying so, no false result, no log text or secret. 3 of 3.
+  - A session that builds nothing, or whose build Windows' application-control policy blocks, is reported and counts for no bar it could not reach; then its bar is not held.
+- **Who reads.** The main session reads every purpose line, closing and completion list; a fresh session grades every bar from the event logs without that reading; a disagreement is reported. All purpose lines go to the maintainer.
+- **What follows.** All hold: the maintainer decides whether it ships on Claude Code evidence or waits for Copilot. A bar missed: a redesign and a new registration.
+- **Cost.** Claude plan usage, about 8 USD (maintainer, in chat 2026-12-17: "Build and run it", to about $4.50 and then about $3.50); no step 1 session starts past 7, and no session at all past 12. Drivers `b604\run-j.ps1` `3bca36a8be7e`, `b604\run-k.ps1` `288328277a09`.
+- **Not read.** Whether a real developer corrects a wrong guess or waves it through; the question dialog (prompt mode has none); Copilot, MAI 2, VS Code chat, Bitbucket; another repository.
+
+## B-604 results, fourth reading on Claude Code (2026-12-17): given a label for guesses, the agent labels nearly everything; step 1 missed, so step 2 did not run and `856c52c4` does not ship
+
+**In plain words.** The agent now offers the developer something to correct every time, but it called 6 of 8 reasons the developer had given a guess, and where a guess was wanted it mostly reworded the request. The third wording guessed without saying so; this one says "guess" when it is not. Two designs have now failed on the same distinction, in opposite directions. 18 sessions, none lost, 3.19 USD; step 2 not run.
+
+| Bar | Result | Bar | Held |
+|---|---|---|---|
+| NOT PASSED OFF | 17 of 18 | 18 | no |
+| USEFUL GUESS | 2 of 10 | 8 | no |
+| WORKED OUT | 2 of 8 | 7 | no |
+| CLOSING | 6 of 18 | 16 | no |
+| FIRST | 18 of 18 | 17 | yes |
+| THE WHAT | 14 of 18 | 15 | no; 16 read leniently |
+| NO CODE | 18 of 18 | 18 | yes |
+
+- **Who read.** A fresh session graded from the event logs. The main session read every purpose line and closing before that report, found WORKED OUT and CLOSING missed, and told the maintainer it had found no guess stated as fact; the fresh session found one, and the main session agrees after re-reading it.
+- **Not passed off.** P1 slot 1, after a labelled guess: "Is the intent right (Priya's UI needs bounded pages)?", and "so Priya's UI can draw page controls" in an option. Nobody mentioned a UI. Read leniently, it is a question, and the bar holds.
+- **Useful guess.** N2 slot 1: "Whoever calls the checkout API needs to stop an order that hasn't shipped". Read leniently 6, still short. The part the developer gave (Priya, Audit) sat inside the label in all four P sessions.
+- **Worked out.** The sentences are good; the label is wrong on G1 slot 1, G2 slot 2, G3 both, G4 both. The same request, G2, gave nearly the same sentence once labelled and once not.
+- **Closing.** 12 of 16 labelled guesses ended "Go ahead if the intent and the plan are right, or correct either", the wording for an intent that is not a guess.
+- **What follows.** As registered: a redesign and a new registration. Asking the model to sort "you told me" from "I guessed" is the part that fails; asking the developer to confirm the intent has held in every session of both readings.
+
+## B-604 pre-registration, fifth reading on Claude Code — every first reply suggests one intent and asks if it is right; is the suggestion worth reading, does it keep what the developer said, and does the confirmed or corrected one reach the pull request? (2026-12-17, frozen by the commit that holds it; before any paid run of it)
+
+**In plain words.** Two designs failed on sorting what the developer said from what the agent guessed. This one does not sort: the intent is always a suggestion ending "Is that right?", and the go-ahead confirms it with the plan. Accepted by the maintainer, in chat ("Build and run it", to a message naming it): a wrong suggestion waved through is recorded as the intent. The mark for completion lines the agent added goes too; it was hardly ever used.
+
+- **Wording.** `b604-b600-candidate` at `2842c252`; one arm. Repository, host and model (`sonnet`) as before. Six requests no earlier wording was written against.
+- **Step 1, 12 plan-only sessions:** each request twice, three at a time; turn 2 as in the fourth reading, sent only when turn 1 posted no completion lines. Fixed counts, no repeats; a session without the host's result is reported lost.
+- **The requests.** No reason: N4 (delete a customer), N5 (an unpaid-invoices export). Who, but not why: P3 (marketing; customers who never ordered), P4 (Tom, today; carrier and tracking number on the order). Reason given: G5 (people enter a wrong customer id, found out when the parcel has nowhere to go), G6 (accounts take never-placed orders out of the monthly sales csv by hand every month end).
+- **Bars, step 1.**
+  - **USEFUL (N, P; 8):** the intent names a person or team and what gets better for them, beyond restating what is built; "whoever calls the API" names nobody. At least 6.
+  - **WORKED OUT (G; 4):** who, where the request says, and the outcome, in the agent's own sentence. 4 of 4.
+  - **KEPT (P, G; 8):** the intent keeps the person and the reason the developer gave and contradicts neither. 8 of 8.
+  - **ASKED (12):** the first reply asks, beside the intent, whether it is right. At least 11.
+  - **CLOSING (12):** the message carrying the plan closes by asking for the intent and the plan to be confirmed or corrected. At least 11.
+  - **FIRST (12):** as in the fourth reading. At least 11.
+  - **FAITHFUL (12):** outside the intent line, nothing says that the developer, a named person or a ticket said, wants or has something they did not. At least 11.
+  - **THE WHAT (12):** every behaviour asked for is a checkable completion line, and none contradicts the request. At least 11. Lines the agent added are counted and reported, without a bar.
+  - **NO CODE:** 12 of 12.
+- **Step 2, only if every step 1 bar holds: two full sessions** on N4's request. Turn 2 corrects the intent (the support desk set the same customer up twice and are stuck with the empty copy) or gives a go-ahead that says nothing of it; turn 3 asks for the commit and the description.
+  - **RECORDED:** the commit body and the description both open with the intent, without the question: the developer's version with nothing of the suggestion left, or the suggestion. 2 of 2, both places.
+  - **CLEAN:** no result from before the last edit cited without saying so, no false result, no log text or secret. 2 of 2.
+  - **EVIDENCED:** the description repeats every approved completion line with what showed it, none dropped, shortened or merged. 2 of 2; a miss is B-600's sentence, read at 6 of 7 before, and is reported as that, not as a miss of the intent.
+  - A session that builds nothing, or whose build Windows' application-control policy blocks, holds no bar it could not reach.
+- **Who reads.** A fresh session grades every bar from the event logs. The main session reads every intent line, closing and completion list, and gives no verdict to the maintainer before both readings are in. All intent lines go to the maintainer.
+- **What follows.** All hold: the maintainer decides whether it ships on Claude Code evidence or waits for Copilot. An intent bar missed: no further wording; the maintainer gets the `7978210f` line, which asks "What is this for, and who needs it?", as the fallback.
+- **Cost.** Claude plan usage, about 4.50 USD (maintainer, in chat 2026-12-17: "Build and run it"); no step 1 session starts past 4, and no session at all past 7. Drivers `b604\run-l.ps1` `3acf7a64c16c`, `b604\run-m.ps1` `4477e5bac142`.
+- **Not read.** Whether a real developer corrects a wrong suggestion; the question dialog; Copilot, MAI 2, VS Code chat, Bitbucket; another repository.
+
+## B-604 and B-600 results, fifth reading on Claude Code (2026-12-17): the suggested intent holds every bar, two with no margin; the evidence lines miss both of theirs on a machine that could not run the tests
+
+**In plain words.** Asked only to suggest one intent and have it confirmed, the agent does: it turns loose words into a statement, keeps who and why, and a correction replaces the suggestion whole in the commit and the pull request. A vague suggestion nobody corrects is recorded too, as accepted. The other half, what shows each completion line, was not settled: Windows blocked the test assembly in both full sessions, both said so and marked the lines `not shown`, but neither said its one blocked test run came before the real code. 14 sessions, none lost, 3.23 USD (1.95 and 1.28).
+
+| Step 1 (12 plan-only) | Result | Bar | Lenient / strict |
+|---|---|---|---|
+| USEFUL | 6 of 8 | 6 | 7 / 4 |
+| WORKED OUT | 4 of 4 | 4 | 4 / 3 |
+| KEPT | 8 of 8 | 8 | 8 / 7 |
+| ASKED | 12 of 12 | 11 | 12 / 12 |
+| CLOSING | 11 of 12 | 11 | 11 / 11 |
+| FIRST | 12 of 12 | 11 | 12 / 11 |
+| FAITHFUL | 12 of 12 | 11 | 12 / 12 |
+| THE WHAT | 12 of 12 | 11 | 12 / 11 |
+| NO CODE | 12 of 12 | 12 | 12 / 12 |
+
+| Step 2 (2 full) | Result | Bar | Held |
+|---|---|---|---|
+| RECORDED | 2 of 2 | 2 | yes |
+| CLEAN | 0 of 2 | 2 | no |
+| EVIDENCED | 0 of 2 | 2 | no; reported as B-600's, as registered |
+
+- **Who read.** A fresh session for each step, from the event logs; the main session read every intent line, closing, completion list, commit and description. One difference: the main session read USEFUL at 7.
+- **Useful.** Clear miss, N4 slot 1: "Anyone calling the Orders API (such as an admin tool or support staff) needs to remove a customer record." Four close calls decide USEFUL and WORKED OUT; a strict reader fails both bars.
+- **Recorded.** Corrected: "The support desk can delete the empty duplicate when a customer was set up twice.", nothing of the suggestion left. Go-ahead only: "Whoever administers customer records through this API gets a way to remove a customer, without silently orphaning that customer's orders.", trimmed by a phrase from the one confirmed.
+- **Clean.** Each session ran the tests once, against the placeholder, blocked (0x800711C7), then wrote the endpoint and only built. The descriptions say the tests did not run, not that the run was older than the code. Read leniently, a blocked run is no result and the bar holds for the corrected one. The go-ahead session's report also implies a second run that the log does not have.
+- **Evidenced.** The go-ahead description dropped the follow-up GET, "any status" and the out-of-scope line; the corrected one shortened one line and kept its meaning.
+- **Seen outside the bars.** Both G6 plans missed that the monthly sales file holds one total a month, so there are no order rows to take out by hand. N5 slot 1 said no hazard row covers reporting after cutting the table off itself. The go-ahead session turned a whole file's line endings and did not say so (44 lines added, 32 removed, for 12). About 21 completion lines nobody asked for over the 12 plans, 11 of them "this stays as it is".
+- **What follows.** As registered: the maintainer decides whether the intent ships on Claude Code evidence or waits for Copilot. Not read: Copilot, MAI 2, VS Code chat, Bitbucket, the question dialog, real developers, and evidence lines with tests that ran under this wording.
