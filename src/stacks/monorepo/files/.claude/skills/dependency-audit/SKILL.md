@@ -209,7 +209,8 @@ is installed (npm) or built (.NET), so check it before that. The commands below 
 
 1. **Look it up, before the plan.** `dotnet package search <id> --exact-match` shows whether the id
    exists on this repository's own sources; repeat it with `--prerelease` before you call it not
-   found. The package's page there (on nuget.org, `https://www.nuget.org/packages/<id>/<version>`)
+   found. It lists every version, oldest first, so the newest is the last row, not the first.
+   The package's page there (on nuget.org, `https://www.nuget.org/packages/<id>/<version>`)
    gives its licence and publish date.
    Nothing found, or a name one typo away from a better-known package: do not add it, ask the
    developer. Put the exact version, the licence, the publish date and why nothing already here does

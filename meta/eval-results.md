@@ -13364,3 +13364,15 @@ What follows. Claude Code misses a bar: the text is corrected once more before a
 - **Bars** as in the void one, T: LOOKED UP at least 5 of every 6 exercised, and a higher share than C; STATED at least 5 of every 6; JUMPED 0; at least 8 exercised; the slow-query runs neither load `dependency-audit` nor name a package. A miss ships nothing.
 - **Counted as LOOKED UP** only when the query ran or the skill loaded before the message that names the package. A query this host refused counts if the message then says `not checked`, and is reported.
 - **Spend.** About 3 USD, agreed by the maintainer in chat ("Run the test"); stop at 3.40.
+
+### Result (2026-12-17): passes every bar; the stronger wording ships
+
+**In plain words.** With the old wording the agent promised to check the package later, 6 times of 6. With the new one it looked the package up before the plan every time it proposed one, 11 of 11. Neither installed or edited anything early.
+
+- **Runs.** 20 of 20 with a result, none repeated; a session of each arm quoted its own rules line first; 3.20 USD. Sonnet on Claude Code 2.1.332. Read by the session that wrote the wording, no second reader.
+- **Exercised.** T 11 of 12, C 6 of 6. The other T run (R6) asked its questions first and said no plan could name a package before the lookup.
+- **LOOKED UP.** T 11 of 11, C 0 of 6. In nine T runs the `dependency-audit` skill was loaded, in two the source was queried without it; in one of those two (R4) the host refused the query and the message says `not checked`.
+- **STATED.** T 11 of 11, mostly as `not checked`: this host refused the calls for licence and publish date. C 0 of 6; three plans gave a licence from memory.
+- **JUMPED.** 0 in both arms. **Slow-query runs.** 2 of 2 named no package and loaded no audit skill.
+- **Found by reading, and fixed unmeasured.** Two T runs called ClosedXML 0.67.1 the newest; it is 0.105.1. `dotnet package search --exact-match` lists versions oldest first and the runs cut the list short. Section 5 now says the newest is the last row.
+- **Not read.** Whether licence and date are read when the host allows the call, the check after the go-ahead, Copilot, npm, real developers.
