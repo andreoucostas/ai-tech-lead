@@ -74,18 +74,18 @@ Describe it in plain words, for example:
 What happens next:
 
 1. The agent says in one line which workflow it is following (here, a bug fix).
-2. Its first reply opens with `Intent:`, one sentence on who needs the change and the outcome they
-   want, worked out from what you said. If you gave no reason, it offers a guess, marked
-   `(my guess)`, for you to correct. If something else material is unclear, it asks up to five
-   questions first, each with the assumption it would otherwise make.
+2. Its first reply opens with `Intent:`, one sentence on who needs the change and what gets better
+   for them, worked out from what you said, or suggested where you gave no reason, and asks whether
+   that is right. If something else material is unclear, it asks up to five questions first, each
+   with the assumption it would otherwise make.
 3. It posts a plan: the intent, then `Done when:`, the request restated as a few checkable criteria
    with their edge cases, then the files it will change, how it will verify the change, and its
    assumptions, each with the evidence behind it. For a risky change (a known hazard, security, a
    data shape or a contract others use) it lays out `Option A:` and `Option B:` and recommends one.
    Nothing has changed yet.
 4. You reply with a go-ahead, or correct the intent or the plan; your go-ahead confirms the intent
-   and approves the `Done when:` lines. A guess needs its own word from you: say it is right, or
-   what the change is really for. Otherwise the pull request shows it as not confirmed.
+   and approves the `Done when:` lines. Read
+   the intent before you reply: it opens the commit and the pull request as you leave it.
 5. For a bug, where your repository has a test harness, it writes a test that fails first, then
    fixes the code and runs your repository's own build and test commands.
 6. It ends with a report: what changed, each `Done when:` line with the check that showed it, and

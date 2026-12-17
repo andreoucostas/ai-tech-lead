@@ -1,5 +1,5 @@
 ## Intent
-<!-- The plan's `Intent:` line as confirmed: who needs the change and the outcome they want. A guess no one confirmed stays marked `(agent's guess, not confirmed)` -->
+<!-- The plan's `Intent:` line as confirmed: who needs the change and what gets better for them -->
 
 ## Summary
 <!-- What changed, 1-2 sentences -->
