@@ -148,7 +148,7 @@ The pass remains read-only: do not capture or route its output here.
 Compare findings against the current AGENTS.md:
 
 1. **New conventions** — patterns that now exist in the codebase but aren't documented
-2. **Stale conventions** — documented rules that the codebase no longer follows (removed, replaced, or contradicted)
+2. **Stale conventions** — documented rules that the codebase no longer follows (removed, replaced, or contradicted), and documented rules that state as the convention a pattern Phase 1 finds as debt or risk, or that contradict a `docs/defaults.md` rule on what a construct is for: propose the target pattern as the rule. A sound rule the code drifted from is not stale: keep it and report the drift as new debt.
 3. **New debt** — issues found that are neither active nor represented under `## Dismissed proposals` in TECH_DEBT.md
 4. **Resolved debt** — TECH_DEBT.md items that appear to be fixed in the codebase
 5. **Unchanged areas** — explicitly note what was not re-analysed and why, quoting each profile's `PROFILE` line verbatim
@@ -190,7 +190,7 @@ Recheck retained knowledge against changed explicit evidence/dependencies, inclu
 ### 3a: Update AGENTS.md
 
 Apply accepted changes section by section:
-- **Conventions**: add new conventions, update stale ones, remove obsolete ones; keep the fixed
+- **Conventions**: add new conventions (a pattern Phase 2 finds as debt is never one: propose its target pattern as the rule and cite its `TECH_DEBT.md` item, unless the developer confirms it as deliberate; a proposal the developer rejects as deliberate is indexed under Architecture Decisions with their reason, so it is not proposed again), update stale ones, remove obsolete ones; keep the fixed
   build/test/format/lint/migration/deploy/data-validation command inventory aligned to exact current
   evidence, recompute its execution-policy column, retain `not available` for every unsupported
   category, and keep migration/deploy `manual/CI-only` unless the exact invocation is evidenced as

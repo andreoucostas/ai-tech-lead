@@ -41,7 +41,7 @@ Full pre-reset text: `git show 36babcaf:meta/BACKLOG.md`.
 | 28 | B-601 | Field report #22 and the published guidance read 2026-12-06: a review policy file a team's own pull-request reviewer reads, so every change gets the same passes at no cost per change to the session; guarded (a new team-owned file in the ownership policy); placed last pending the maintainer's ranking |
 | 29 | B-602 | Maintainer's idea (in chat 2026-12-06), from field report #22's case of a service that needs its data stores to run: set-up works out how the service runs locally, proves it once and publishes it as a checked-in script and a project skill every developer's agent can use; B-599's run check then uses it; placed last pending the maintainer's ranking |
 | 30 | B-605 | Maintainer's ask (in chat 2026-12-17): at each Angular major, re-check the Angular defaults against Angular's own guidance; standing |
-| 31 | B-606 | Field report #24's gap on .NET: the standalone .NET `/bootstrap` can still record a debt-rated pattern as a convention; guarded; placed last pending the maintainer's ranking |
+| 31 | B-606 | Field report #24's gap on .NET: the standalone .NET `/bootstrap` (not `/rebootstrap`) can still record a debt-rated pattern as a convention; guarded; placed last pending the maintainer's ranking |
 
 ## Open entries
 
@@ -232,5 +232,5 @@ Next: Angular v23, date not checked. Then the entry stays open for the major aft
 ### B-606 · The .NET `/bootstrap` records a debt-rated pattern as a convention
 **Filed against:** v1.0.3 (2026-12-17)
 **Priority:** P2 (the filing session's; the maintainer set none) · **Effort:** S · **Invariants:** #1 #7 · guarded (`src/stacks/dotnet/files/.claude/**`)
-**Status:** Open. Field report #24 (maintainer, in chat 2026-12-17): Copilot used Angular effects and pipes wherever they worked; the cause in `/bootstrap` was "record observed reality" with the debt firewall only on project skills. Fixed for angular and monorepo in 1.0.4 (unreleased); the .NET `bootstrap.md` Conventions bullet and its `rebootstrap.md` still have the hole.
-Fix: the same two sentences (target pattern plus `TECH_DEBT.md` citation, Phase 2b's deliberate choice as an architecture decision) and the rebootstrap parenthesis; pick the .NET constructs whose purpose the analysis pass should check.
+**Status:** Open. Field report #24 (maintainer, in chat 2026-12-17): Copilot used Angular effects and pipes wherever they worked; the cause in `/bootstrap` was "record observed reality" with the debt firewall only on project skills. Fixed for angular and monorepo in 1.0.4 (unreleased); the .NET `rebootstrap.md` was fixed with the other two the same day; the .NET `bootstrap.md` Conventions bullet still has the hole.
+Fix: the same two sentences (target pattern plus `TECH_DEBT.md` citation, Phase 2b's deliberate choice as an architecture decision); pick the .NET constructs whose purpose the analysis pass should check.

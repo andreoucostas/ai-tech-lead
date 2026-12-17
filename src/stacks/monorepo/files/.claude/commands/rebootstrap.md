@@ -137,7 +137,7 @@ Re-examine module layout, lazy loading strategy, barrel files, shared/core modul
 Re-examine what approach is used, whether local vs shared state boundaries are clear, and how server state is handled. Note any new stores, signals adoption, or BehaviorSubject patterns introduced.
 
 #### A3: Component Design
-Re-examine smart/dumb separation, OnPush coverage per major as `/bootstrap`'s Component Design pass states it (on v21 a component without `ChangeDetectionStrategy.OnPush`; on v22+ a component pinned to `Eager` or the deprecated `Default` without a documented reason, an `Eager` that `ng update` added being pending review), zoneless status (the change-detection provider, then whether the build `polyfills` still list `zone.js`), template complexity, component size, and lifecycle hook usage. Note any new god components, and any change in OnPush coverage.
+Re-examine smart/dumb separation, OnPush coverage per major as `/bootstrap`'s Component Design pass states it (on v21 a component without `ChangeDetectionStrategy.OnPush`; on v22+ a component pinned to `Eager` or the deprecated `Default` without a documented reason, an `Eager` that `ng update` added being pending review), zoneless status (the change-detection provider, then whether the build `polyfills` still list `zone.js`), template complexity, component size, lifecycle hook usage, and what effects and custom pipes are used for, as `/bootstrap`'s Component Design pass states it. Note any new god components, and any change in OnPush coverage.
 
 #### A4: RxJS Hygiene
 Re-examine subscription management, nested subscribes, async pipe usage, operator choices, and error handling. Flag any new memory leak risks.
@@ -170,7 +170,7 @@ do not capture or route its output here.
 Compare findings against the current AGENTS.md:
 
 1. **New conventions** — patterns that now exist in the codebase but aren't documented
-2. **Stale conventions** — documented rules that the codebase no longer follows (removed, replaced, or contradicted)
+2. **Stale conventions** — documented rules that the codebase no longer follows (removed, replaced, or contradicted), and documented rules that state as the convention a pattern Phase 1 finds as debt or risk, or that contradict a `docs/defaults.md` rule on what a construct is for: propose the target pattern as the rule. A sound rule the code drifted from is not stale: keep it and report the drift as new debt.
 3. **New debt** — issues found that are neither active nor represented under `## Dismissed proposals` in TECH_DEBT.md
 4. **Resolved debt** — TECH_DEBT.md items that appear to be fixed in the codebase
 5. **Unchanged areas** — explicitly note what was not re-analysed and why, quoting each profile's `PROFILE` line verbatim
@@ -212,7 +212,7 @@ Recheck retained knowledge against changed explicit evidence/dependencies, inclu
 ### 3a: Update AGENTS.md
 
 Apply accepted changes section by section:
-- **Conventions**: add new conventions (a pattern Phase 2 finds as debt is never one: propose its target pattern as the rule and cite its `TECH_DEBT.md` item, unless the developer confirms it as deliberate), update stale ones, remove obsolete ones; keep the fixed
+- **Conventions**: add new conventions (a pattern Phase 2 finds as debt is never one: propose its target pattern as the rule and cite its `TECH_DEBT.md` item, unless the developer confirms it as deliberate; a proposal the developer rejects as deliberate is indexed under Architecture Decisions with their reason, so it is not proposed again), update stale ones, remove obsolete ones; keep the fixed
   build/test/format/lint/migration/deploy/data-validation command inventory aligned to exact current
   evidence, recompute its execution-policy column, retain `not available` for every unsupported
   category, and keep migration/deploy `manual/CI-only` unless the exact invocation is evidenced as

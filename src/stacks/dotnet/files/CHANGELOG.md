@@ -8,11 +8,11 @@
 
 **What you must do**
 
-- Nothing.
+- If your team ran `/bootstrap` before 1.0.4, run `/rebootstrap full` once. It now re-checks the conventions already in `AGENTS.md` and proposes, for your yes or no, a correction to any line that records a misused pattern as the rule. No update changes those lines for you.
 
 **What your developers will see**
 
-- No change for .NET yet.
+- `/rebootstrap` now checks the conventions already in `AGENTS.md`, not only new ones: a line that records a pattern it finds as debt, or that contradicts the defaults on what a construct is for, is proposed for correction. A rule your code has drifted from is kept and the drift reported as debt, instead of the rule being proposed for removal. A correction you turn down as deliberate is recorded as an architecture decision with your reason and not proposed again.
 
 ## 1.0.3 — 2026-12-17
 
