@@ -1,13 +1,10 @@
 ---
 name: dependency-audit
 description: >
-  Use when the user wants to find vulnerable, deprecated, or outdated NuGet packages, set up
-  automated dependency scanning, or move .NET to a newer major version. Covers the evidenced scan,
-  register triage, and Dependabot (GitHub) or Renovate (host-agnostic, works with Bitbucket Data
-  Center).
-  USE FOR: pre-release dependency audits, a CVE advisory, ongoing automated updates, upgrading
-  .NET (with ASP.NET Core and EF Core) to a newer major, and before adding any new package, for a
-  feature or a fix: is it real, its licence, its known vulnerabilities and malware.
+  Find vulnerable, deprecated or outdated NuGet packages, check a CVE advisory, set up automated
+  scanning (Dependabot or Renovate), or upgrade .NET to a newer major. Also use before adding any
+  new package, for a feature or a fix: is it real, its licence, its known vulnerabilities and
+  malware.
 ---
 
 # Dependency audit, automated scanning, major upgrades, and new packages

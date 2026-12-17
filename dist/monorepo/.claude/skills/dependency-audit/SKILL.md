@@ -1,13 +1,10 @@
 ---
 name: dependency-audit
 description: >
-  Use when the user wants to find vulnerable, deprecated, or outdated NuGet and/or npm packages
-  evidenced by the repository, set up automated dependency scanning, or move .NET or Angular to a
-  newer major version. Covers applicable dotnet and npm scans, Dependabot (GitHub) or Renovate
-  (host-agnostic, works with Bitbucket Data Center), and the upgrade of each evidenced stack.
-  USE FOR: pre-release dependency audits, a CVE advisory, ongoing automated updates, upgrading
-  .NET (with ASP.NET Core and EF Core) or Angular to a newer major, and before adding any new
-  package, for a feature or a fix: is it real, its licence, its known vulnerabilities and malware.
+  Find vulnerable, deprecated or outdated NuGet or npm packages, check a CVE advisory, set up
+  automated scanning (Dependabot or Renovate), or upgrade .NET or Angular to a newer major. Also
+  use before adding any new package, for a feature or a fix: is it real, its licence, its known
+  vulnerabilities and malware.
 ---
 
 # Dependency audit, automated scanning, major upgrades, and new packages

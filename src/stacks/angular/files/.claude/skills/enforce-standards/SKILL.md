@@ -1,13 +1,10 @@
 ---
 name: enforce-standards
 description: >
-  Use to wire the DETERMINISTIC backstop for code standards — make @ts-ignore, eslint-disable,
-  and focused/skipped specs build-breaking via ESLint linterOptions + rule severities, so the
-  lint step enforces what AI instructions can only request.
-  USE FOR: "make lint blocking", "fail the build on fdescribe or .only", "enforce standards in CI",
-  hardening a repo whose only standards enforcement is instructions and review.
-  DO NOT USE FOR: layer/boundary rules (that is `enforce-architecture`), or the semantic
-  review of a diff (that is `/review`).
+  Make @ts-ignore, eslint-disable and focused or skipped specs fail the lint step (ESLint
+  linterOptions and rule severities). Use for "make lint blocking", "fail the build on fdescribe
+  or .only" or "enforce standards in CI". Not for layer rules (enforce-architecture) or reviewing
+  a diff (/review).
 ---
 
 # Enforce standards deterministically (evidenced Angular + ESLint only)

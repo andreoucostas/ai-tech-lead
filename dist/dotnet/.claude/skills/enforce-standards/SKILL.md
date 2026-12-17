@@ -1,13 +1,10 @@
 ---
 name: enforce-standards
 description: >
-  Use to wire the DETERMINISTIC backstop for code standards — make warnings, skipped tests, and
-  analyzer findings build-breaking via TreatWarningsAsErrors + .editorconfig severities +
-  test-integrity analyzer severities, so the compiler enforces what AI instructions can only request.
-  USE FOR: "make warnings errors", "fail the build on skipped tests", "enforce standards in CI",
-  hardening a repo whose only standards enforcement is instructions and review.
-  DO NOT USE FOR: dependency-direction rules (that is `enforce-architecture`), or the semantic
-  review of a diff (that is `/review`).
+  Make warnings, skipped tests and analyzer findings fail the build (TreatWarningsAsErrors,
+  .editorconfig severities, test-integrity analyzers). Use for "make warnings errors", "fail the
+  build on skipped tests" or "enforce standards in CI". Not for dependency direction
+  (enforce-architecture) or reviewing a diff (/review).
 ---
 
 # Enforce standards deterministically (.NET — compiler + analyzers)

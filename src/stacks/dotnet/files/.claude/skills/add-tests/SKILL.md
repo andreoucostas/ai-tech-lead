@@ -1,14 +1,9 @@
 ---
 name: add-tests
 description: >
-  Use when the user wants to add or improve test coverage for existing .NET code — a service,
-  handler, controller, or endpoint that already exists. Covers unit and integration tests in
-  whatever test framework the repo already uses, behavior-first assertions, and fixture reuse.
-  USE FOR: backfilling tests on untested code, adding edge/error-path cases, writing a regression
-  test for a bug, raising coverage on a module you're about to change, or pinning the current
-  behavior of untested legacy code before a refactor (characterization mode).
-  DO NOT USE FOR: scaffolding new production code (use the project skill for that operation, or
-  `/feature`), or runtime profiling/benchmarking.
+  Add or improve tests for existing .NET code, in the test framework the repo already uses:
+  untested code, edge and error paths, a bug's regression test, or pinning legacy behaviour before
+  a refactor. Not for new production code or benchmarking.
 ---
 
 # Add tests following project patterns

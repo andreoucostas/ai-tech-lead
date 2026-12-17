@@ -1,15 +1,10 @@
 ---
 name: add-tests
 description: >
-  Use when the user wants to add or improve test coverage for existing Angular code — a component,
-  service, signal store, pipe, guard, or interceptor that already exists. Covers spec structure,
-  TestBed, HttpTestingController, component harnesses, signal/store state-transition tests, and
-  behavior-first assertions.
-  USE FOR: backfilling tests on untested code, adding edge/error-path cases, writing a regression
-  test for a bug, raising coverage on an area you're about to change, or pinning the current
-  behavior of untested legacy code before a refactor (characterization mode).
-  DO NOT USE FOR: scaffolding new production code (use the project skill for that operation, or
-  `/feature`), or e2e flows (use the project's Cypress/Playwright setup directly).
+  Add or improve tests for existing Angular code (component, service, signal store, pipe, guard,
+  interceptor), following the repo's specs: untested code, edge and error paths, a bug's
+  regression test, or pinning legacy behaviour before a refactor. Not for new production code or
+  e2e flows (use the project's Cypress or Playwright setup).
 ---
 
 # Add tests following project patterns

@@ -1,16 +1,10 @@
 ---
 name: enforce-standards
 description: >
-  Use to wire the DETERMINISTIC backstop for code standards in repository-evidenced .NET and/or
-  Angular code — make suppressions and skipped/focused tests build-breaking. On the .NET side via
-  TreatWarningsAsErrors + test-integrity analyzer severities; on the Angular side via ESLint
-  linterOptions + rule severities. So the compiler / lint step enforces what AI instructions can
-  only request.
-  USE FOR: "make warnings errors", "make lint blocking", "fail the build on skipped tests /
-  fdescribe / .only", "enforce standards in CI", hardening a repo whose only standards enforcement is
-  instructions and review.
-  DO NOT USE FOR: dependency-direction rules (that is `enforce-architecture`), or the semantic
-  review of a diff (that is `/review`).
+  Make suppressions, warnings and skipped or focused tests fail the build (.NET:
+  TreatWarningsAsErrors, analyzer severities) or the lint step (Angular: ESLint severities). Use
+  for "make warnings errors", "make lint blocking" or "enforce standards in CI". Not for
+  dependency direction (enforce-architecture) or reviewing a diff (/review).
 ---
 
 # Enforce standards deterministically

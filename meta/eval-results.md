@@ -13324,3 +13324,13 @@ What follows. Claude Code misses a bar: the text is corrected once more before a
 - **What happened.** 26 sessions, 1.60 USD. Rebuilding the repositories failed on read-only git files and the runs started anyway, so no session had the product, its skills or any code (the host's start line lists no framework skill in 26 of 26). No session called a skill. They say nothing about either wording and count for no bar.
 - **Fixed.** The builder stops on a failure, and the runner refuses a repository without the skill it is testing.
 - **Spend.** 5.62 of 7 USD across both readings. The registered 26 runs need about 2.60, so they wait for the maintainer.
+
+### Result of the second reading (2026-12-17): passes, at the edge of bar 1; the six ship
+
+**In plain words.** With six descriptions cut by about half, the agent picked the right skill 6 times of 12, against 7 of 12 with the old ones; over both readings it is 16 of 26 each way. The warehouse map, with its old wording, was picked 2 of 2.
+
+- **Runs.** 26 of 26 with a result, none repeated, the product's skills listed in all 26; 2.68 USD, agreed by the maintainer in chat ("Rerun the test", to about 2.60 more). 8.30 USD for the whole question, 1.60 of it void.
+- **Hits, C against T, of 2.** `add-warehouse-load` 2-1, `add-tests` 0-0, `create-adr` 2-2, `dependency-audit` 1-0, `enforce-standards` 2-2, `perf` 0-1.
+- **Bars.** (1) held: T 6, C 7, needed 6. (2) held: no skill 2-0. (3) held: 2 of 2.
+- **The two misses.** A nightly shop dimension, and the move to .NET 10. Both are still named in the short wording; the agent read the files itself.
+- **Not shown.** A small loss would not be seen on these counts. Copilot, Angular and monorepo wordings are unread.

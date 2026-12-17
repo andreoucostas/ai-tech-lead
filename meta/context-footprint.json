@@ -118,23 +118,23 @@
         },
         {
           "path": ".claude/skills/add-tests/SKILL.md#frontmatter",
-          "chars": 739,
-          "tok": 185
+          "chars": 289,
+          "tok": 72
         },
         {
           "path": ".claude/skills/add-warehouse-load/SKILL.md#frontmatter",
-          "chars": 863,
-          "tok": 216
+          "chars": 477,
+          "tok": 119
         },
         {
           "path": ".claude/skills/create-adr/SKILL.md#frontmatter",
-          "chars": 641,
-          "tok": 160
+          "chars": 390,
+          "tok": 98
         },
         {
           "path": ".claude/skills/dependency-audit/SKILL.md#frontmatter",
-          "chars": 623,
-          "tok": 156
+          "chars": 346,
+          "tok": 86
         },
         {
           "path": ".claude/skills/enforce-architecture/SKILL.md#frontmatter",
@@ -143,8 +143,8 @@
         },
         {
           "path": ".claude/skills/enforce-standards/SKILL.md#frontmatter",
-          "chars": 649,
-          "tok": 162
+          "chars": 377,
+          "tok": 94
         },
         {
           "path": ".claude/skills/map-warehouse/SKILL.md#frontmatter",
@@ -153,8 +153,8 @@
         },
         {
           "path": ".claude/skills/perf/SKILL.md#frontmatter",
-          "chars": 679,
-          "tok": 170
+          "chars": 344,
+          "tok": 86
         },
         {
           "path": ".claude/skills/remember-for-team/SKILL.md#frontmatter",
@@ -567,18 +567,18 @@
         },
         {
           "path": ".claude/skills/add-tests/SKILL.md#frontmatter",
-          "chars": 810,
-          "tok": 202
+          "chars": 383,
+          "tok": 96
         },
         {
           "path": ".claude/skills/create-adr/SKILL.md#frontmatter",
-          "chars": 674,
-          "tok": 168
+          "chars": 390,
+          "tok": 98
         },
         {
           "path": ".claude/skills/dependency-audit/SKILL.md#frontmatter",
-          "chars": 636,
-          "tok": 159
+          "chars": 347,
+          "tok": 87
         },
         {
           "path": ".claude/skills/enforce-architecture/SKILL.md#frontmatter",
@@ -587,8 +587,8 @@
         },
         {
           "path": ".claude/skills/enforce-standards/SKILL.md#frontmatter",
-          "chars": 607,
-          "tok": 152
+          "chars": 352,
+          "tok": 88
         },
         {
           "path": ".claude/skills/remember-for-team/SKILL.md#frontmatter",
@@ -986,23 +986,23 @@
         },
         {
           "path": ".claude/skills/add-tests/SKILL.md#frontmatter",
-          "chars": 983,
-          "tok": 246
+          "chars": 348,
+          "tok": 87
         },
         {
           "path": ".claude/skills/add-warehouse-load/SKILL.md#frontmatter",
-          "chars": 863,
-          "tok": 216
+          "chars": 477,
+          "tok": 119
         },
         {
           "path": ".claude/skills/create-adr/SKILL.md#frontmatter",
-          "chars": 708,
-          "tok": 177
+          "chars": 390,
+          "tok": 98
         },
         {
           "path": ".claude/skills/dependency-audit/SKILL.md#frontmatter",
-          "chars": 717,
-          "tok": 179
+          "chars": 364,
+          "tok": 91
         },
         {
           "path": ".claude/skills/enforce-architecture/SKILL.md#frontmatter",
@@ -1011,8 +1011,8 @@
         },
         {
           "path": ".claude/skills/enforce-standards/SKILL.md#frontmatter",
-          "chars": 805,
-          "tok": 201
+          "chars": 391,
+          "tok": 98
         },
         {
           "path": ".claude/skills/map-warehouse/SKILL.md#frontmatter",
@@ -1021,8 +1021,8 @@
         },
         {
           "path": ".claude/skills/perf/SKILL.md#frontmatter",
-          "chars": 679,
-          "tok": 170
+          "chars": 344,
+          "tok": 86
         },
         {
           "path": ".claude/skills/remember-for-team/SKILL.md#frontmatter",
@@ -1329,30 +1329,30 @@
   },
   "derived": {
     "dotnet": {
-      "static.claude.chars": 39460,
-      "static.claude.tok": 9865,
+      "static.claude.chars": 37489,
+      "static.claude.tok": 9372,
       "static.copilot.chars": 27329,
       "static.copilot.tok": 6832,
       "prompt.max.chars": 4177,
       "prompt.max.tok": 1044
     },
     "angular": {
-      "static.claude.chars": 36880,
-      "static.claude.tok": 9220,
+      "static.claude.chars": 35625,
+      "static.claude.tok": 8906,
       "static.copilot.chars": 27219,
       "static.copilot.tok": 6805,
       "prompt.max.chars": 3980,
       "prompt.max.tok": 995
     },
     "monorepo": {
-      "static.claude.chars": 43105,
-      "static.claude.tok": 10776,
+      "static.claude.chars": 40664,
+      "static.claude.tok": 10166,
       "static.copilot.chars": 30116,
       "static.copilot.tok": 7529,
       "prompt.max.chars": 4592,
       "prompt.max.tok": 1148
     },
-    "monorepo-claude-ratio-permille": 1092
+    "monorepo-claude-ratio-permille": 1085
   },
   "_notes": [
     "Claude frontmatter is a stable over-approximation of harness injection.",

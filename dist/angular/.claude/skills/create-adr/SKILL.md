@@ -1,14 +1,10 @@
 ---
 name: create-adr
 description: >
-  Use when the user makes (or wants to record) a significant, hard-to-reverse architecture or
-  design decision — choosing a state-management approach, a library, a module boundary, a routing
-  strategy, a trade-off. Appends the full ADR to docs/architecture-decisions.md and adds a one-line
-  index entry to AGENTS.md.
-  USE FOR: "record this decision", "write an ADR", capturing why an approach was chosen over
-  alternatives, documenting an accidental decision that has become convention.
-  DO NOT USE FOR: routine implementation choices with no lasting consequence, or feature specs
-  (those go to specs/<slug>.md via /design).
+  Record a significant, hard-to-reverse architecture or design decision (a pattern, a library, a
+  boundary, a data model, a trade-off) in docs/architecture-decisions.md, with its index line in
+  AGENTS.md. Use for "record this decision", "write an ADR", or a past choice that became
+  convention. Not for routine choices or feature specs (/design).
 ---
 
 # Record an architecture decision

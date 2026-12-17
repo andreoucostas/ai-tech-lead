@@ -1,14 +1,10 @@
 ---
 name: perf
 description: >
-  Scan a .NET C# codebase (or a specific file/path) for performance anti-patterns and
-  produce a prioritised, actionable findings report.
-  USE FOR: pre-release performance audits, reviewing a hot path before optimising it,
-  systematic anti-pattern detection across a module or whole repo, secondary validation
-  after manual profiling, or when TECH_DEBT.md has open Performance items to investigate.
-  DO NOT USE FOR: runtime profiling (use dotnet-trace or PerfView instead), fixing a single
-  known performance issue you've already located, benchmarking, or
-  auditing code that has already been through a dedicated perf review this sprint.
+  Scan .NET code (a file, a path or the whole repo) for performance anti-patterns and report them
+  by priority. Use before a release, before optimising a hot path, or to investigate open
+  Performance debt. Not for runtime profiling (dotnet-trace, PerfView), benchmarking, or one slow
+  spot already located.
 ---
 
 # Performance Anti-Pattern Scan

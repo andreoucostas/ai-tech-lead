@@ -1,15 +1,11 @@
 ---
 name: add-warehouse-load
 description: >
-  SQL data-warehouse repos only — verifies before scaffolding. Add a new fact or dimension
-  load, or extend an existing one, deriving only the applicable staging → warehouse pattern from
-  first-party evidence; conflicting evidence and correctness-material gaps remain unresolved.
-  Covers staging, the load procedure, batch/watermark control wiring, slowly-changing-dimension
-  handling, load ordering, partition alignment, and the deployment path.
-  USE FOR: a new fact or dimension table plus its load, a new source feeding an existing
-  table, adding columns to a dimension or fact (including the history implications).
-  DO NOT USE FOR: OLTP entities (follow the repo's data-access conventions), one-off data corrections, understanding or
-  mapping the warehouse (use map-warehouse), report/query tuning.
+  SQL data-warehouse repos only. Adds a fact or dimension load, or extends one, from the repo's
+  own staging-to-warehouse pattern: staging, load procedure, batch control, SCD handling, load
+  order, partitions, deployment. Use for a new fact or dimension table with its load, a new source
+  for an existing table, or new columns with their history. Not for OLTP entities, one-off data
+  corrections, or mapping (map-warehouse).
 ---
 
 # Add or Extend a Warehouse Load

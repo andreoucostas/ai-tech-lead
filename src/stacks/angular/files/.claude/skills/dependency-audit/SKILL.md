@@ -1,13 +1,10 @@
 ---
 name: dependency-audit
 description: >
-  Use when the user wants to find vulnerable, deprecated, or outdated npm packages, set up
-  automated dependency scanning, or move Angular to a newer major version. Covers npm audit triage,
-  Dependabot (GitHub) or Renovate (host-agnostic, works with Bitbucket Data Center), and a
-  one-major-a-step `ng update` upgrade with its migrations.
-  USE FOR: pre-release dependency audits, a CVE advisory, ongoing automated updates, upgrading
-  Angular to a newer major, and before adding any new package, for a feature or a fix: is it real,
-  its licence, its known vulnerabilities and malware.
+  Find vulnerable, deprecated or outdated npm packages, check a CVE advisory, set up automated
+  scanning (Dependabot or Renovate), or upgrade Angular to a newer major. Also use before adding
+  any new package, for a feature or a fix: is it real, its licence, its known vulnerabilities and
+  malware.
 ---
 
 # Dependency audit, automated scanning, major upgrades, and new packages

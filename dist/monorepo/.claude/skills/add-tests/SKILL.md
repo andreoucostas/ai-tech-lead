@@ -1,17 +1,10 @@
 ---
 name: add-tests
 description: >
-  Use when the user wants to add or improve test coverage for existing code in a
-  repository-evidenced .NET and/or Angular application: a .NET service, handler, controller, or
-  endpoint, or an Angular component, service, signal store, pipe, guard, or interceptor that
-  already exists. Covers .NET unit and integration tests in the framework the repo already uses,
-  Angular specs (TestBed, HttpTestingController, component harnesses, store state transitions),
-  and behavior-first assertions.
-  USE FOR: backfilling tests on untested code, adding edge/error-path cases, writing a regression
-  test for a bug, raising coverage on an area you're about to change, or pinning the current
-  behavior of untested legacy code before a refactor (characterization mode).
-  DO NOT USE FOR: scaffolding new production code (use the project skill for that operation, or
-  `/feature`), or e2e flows (use the project's Cypress/Playwright setup directly).
+  Add or improve tests for existing .NET or Angular code, in the test framework each side already
+  uses: untested code, edge and error paths, a bug's regression test, or pinning legacy behaviour
+  before a refactor. Not for new production code or e2e flows (use the project's Cypress or
+  Playwright setup).
 ---
 
 # Add tests following project patterns
