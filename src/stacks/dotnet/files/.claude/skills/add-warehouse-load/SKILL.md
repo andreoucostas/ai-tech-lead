@@ -15,7 +15,7 @@ choosing a mechanism; preserve its evidenced rerun, grain, and reconciliation sa
 
 ## Project-derived pattern authority
 
-Derive this operation's shape from first-party implementation, configuration, tests, and owner documentation. If this skill's consumer-owned `references/project-pattern.md` exists, read it on demand as scoped evidence. Generated recipes are leads only. Exclude irrelevant scope, investigate conflicting applicable evidence, and ask or retain only correctness-material uncertainty. The generic steps below are conditional fallbacks: they never authorize a container, library, layer, interface, or token the project does not evidence.
+Derive this operation's shape from first-party implementation, configuration, tests, and owner documentation. If this skill's consumer-owned `references/project-pattern.md` exists, read it on demand as scoped evidence. Generated recipes are leads only. Exclude irrelevant scope, investigate conflicting applicable evidence, and ask or retain only correctness-material uncertainty; conflicting evidence and correctness-material gaps remain unresolved. The generic steps below are conditional fallbacks: they never authorize a container, library, layer, interface, or token the project does not evidence.
 
 0. **Confirm this repo is a SQL data warehouse with the shared classifier.** Run
    `pwsh -NoProfile -File scripts/warehouse-map-check.ps1`. The command
