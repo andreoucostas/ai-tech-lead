@@ -8,11 +8,11 @@
 
 **What you must do**
 
-- If your team ran `/bootstrap` before 1.0.4, run `/rebootstrap full` once. It now re-checks the conventions already in `AGENTS.md` and proposes, for your yes or no, a correction to any line that records a misused pattern as the rule. No update changes those lines for you.
+- Nothing.
 
 **What your developers will see**
 
-- `/rebootstrap` now checks the conventions already in `AGENTS.md`, not only new ones: a line that records a pattern it finds as debt, or that contradicts the defaults on what a construct is for, is proposed for correction. A rule your code has drifted from is kept and the drift reported as debt, instead of the rule being proposed for removal. A correction you turn down as deliberate is recorded as an architecture decision with your reason and not proposed again.
+- `/rebootstrap` now re-reads the conventions already in `AGENTS.md` on every run, including one that finds no code change. A line that states as the rule a pattern `TECH_DEBT.md` lists as debt, or that contradicts a `docs/defaults.md` rule on what a construct is for, is proposed for your yes or no as the recommended pattern. A rule your code has drifted from is kept and the drift reported as debt, instead of the rule being proposed for removal. A line you reject as deliberate is recorded as an architecture decision and not proposed again.
 
 ## 1.0.3 — 2026-12-17
 

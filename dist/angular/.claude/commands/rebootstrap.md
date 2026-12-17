@@ -53,7 +53,7 @@ its last line:
 - `RESULT stop`: nothing relevant changed since the `BASELINE` date. Report that, quote any bounded
   continuation left pending for A7 in `FRAMEWORK-CONTEXT.md > Repository Knowledge Discovery` and
   `docs/discovery-notes.md`, say that `/rebootstrap full` forces a run, offer 3c's ageing-row
-  re-confirmation if a row is older than ~90 days, and **STOP** here.
+  re-confirmation if a row is older than ~90 days, run the Conventions re-check below, and **STOP** here.
 - `RESULT incremental` or `RESULT full`: each `PROFILE` line says whether that profile runs `full`
   or `incremental`, how many of its claims are affected, and why. `AREA` lines are the changed
   areas: one three directories deep covers its whole subtree, a shallower one only the files
@@ -76,6 +76,19 @@ For A7 only, run `git log --since="3 months ago" --stat` and identify actively c
 areas—files and directories with the most edits in the past 3 months. They do not bound A7: it
 also rechecks retained knowledge's explicit evidence/dependency sources, including quiet callers,
 and continues from prior uncovered areas.
+
+## Conventions re-check
+
+On every run, `RESULT stop` included, read each `AGENTS.md > Conventions` line outside `###
+Verification Commands` against the active `TECH_DEBT.md` items and the `docs/defaults.md` rules on
+what a construct is for. Read those files only, no source. A line that states as the rule the
+pattern an active item records as debt, or that contradicts such a defaults rule, is a finding; its
+target pattern is the item's recommended fix or the defaults rule. Not a finding: a line that states
+the target and cites its item, a line indexed under Architecture Decisions as deliberate, a match
+under `## Dismissed proposals`. On an incremental or full run, findings join Phase 2 item 2. Under
+`RESULT stop`, propose each through Phase 3's gate under 3a's Conventions rule; if anything was
+written, run 3d and the deterministic completion gate before the STOP. With no finding, or no
+developer present, write nothing and say so.
 
 ---
 
@@ -126,7 +139,7 @@ The pass remains read-only: do not capture or route its output here.
 Compare findings against the current AGENTS.md:
 
 1. **New conventions** — patterns that now exist in the codebase but aren't documented
-2. **Stale conventions** — documented rules that the codebase no longer follows (removed, replaced, or contradicted), and documented rules that state as the convention a pattern Phase 1 finds as debt or risk, or that contradict a `docs/defaults.md` rule on what a construct is for: propose the target pattern as the rule. A sound rule the code drifted from is not stale: keep it and report the drift as new debt.
+2. **Stale conventions** — documented rules that the codebase no longer follows (removed, replaced, or contradicted), and documented rules that state as the convention a pattern Phase 1 finds as debt or risk, or that the Conventions re-check found, or that contradict a `docs/defaults.md` rule on what a construct is for: propose the target pattern as the rule. A sound rule the code drifted from is not stale: keep it and report the drift as new debt.
 3. **New debt** — issues found that are neither active nor represented under `## Dismissed proposals` in TECH_DEBT.md
 4. **Resolved debt** — TECH_DEBT.md items that appear to be fixed in the codebase
 5. **Unchanged areas** — explicitly note what was not re-analysed and why, quoting each profile's `PROFILE` line verbatim

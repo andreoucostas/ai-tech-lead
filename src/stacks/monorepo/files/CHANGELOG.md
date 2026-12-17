@@ -9,12 +9,12 @@
 
 **What you must do**
 
-- If your team ran `/bootstrap` before 1.0.4, run `/rebootstrap full` once. It now re-checks the conventions already in `AGENTS.md` and proposes, for your yes or no, a correction to any line that records a misused pattern as the rule. No update changes those lines for you.
+- Nothing.
 
 **What your developers will see**
 
 - `/bootstrap` no longer turns a pattern it rated as debt or risk into a convention. It writes the pattern it recommends as the rule and points to the `TECH_DEBT.md` item, unless a developer said in its questions that the pattern is deliberate, in which case it records that choice with the reason as an architecture decision.
-- `/rebootstrap` now also checks the conventions already in `AGENTS.md`, not only new ones: a line that records a pattern it finds as debt, or that contradicts the defaults on what a construct is for, is proposed for correction. A rule your code has drifted from is kept and the drift reported as debt, instead of the rule being proposed for removal. A correction you turn down as deliberate is recorded as an architecture decision with your reason and not proposed again.
+- `/rebootstrap` now re-reads the conventions already in `AGENTS.md` on every run, including one that finds no code change. A line that states as the rule a pattern `TECH_DEBT.md` lists as debt, or that contradicts a `docs/defaults.md` rule on what a construct is for, is proposed for your yes or no as the recommended pattern. A rule your code has drifted from is kept and the drift reported as debt, instead of the rule being proposed for removal. A line you reject as deliberate is recorded as an architecture decision and not proposed again.
 - `/bootstrap` and `/rebootstrap` now check what effects and custom pipes are used for: an `effect()` that sets another signal or derives a value, and a pipe that fetches, changes state or decides a business rule instead of formatting one value for display. Where your code uses effects or pipes, `Conventions` keeps the rule on what each is for, so the agent reads it in every session.
 - `docs/defaults.md` says what a custom pipe is for: it maps one value to its display form in a template, with no side effects, no fetching and no business decisions. A value the class needs is a `computed()`, and an action is a method.
 
