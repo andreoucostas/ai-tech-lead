@@ -104,13 +104,38 @@ then waits the same five minutes.
 
 ## Organization policies that switch these controls off
 
-Your organization can switch this framework's Copilot controls off centrally, outside this repository, and nothing
-here can see it: the doctor reads only this repository and its own process, so it keeps reporting the hooks wired.
-The write-guard canary above stays the proof, run on each surface with the model your team uses. "Blocked write to"
-shows that the guard ran there; a file that lands shows only that the guard did not block that write (a policy
+Your organization can switch this framework's controls off centrally, outside this repository. For Claude Code the
+doctor looks for such a policy on the machine (below); for Copilot and VS Code it looks for none, so it keeps
+reporting the hooks wired. The write-guard canary above stays the proof, run on each surface with the model your
+team uses. "Blocked write to" shows that the guard ran there; a file that lands shows only that the guard did not block that write (a policy
 below, folder trust not given, or a write tool outside the guard's scope, see the scope caveat under the matrix);
-a refusal shows nothing. Ask your administrator which of these your organization sets. Checked on 2026-10-12
-against VS Code's enterprise AI-settings page and policy reference (approved 2026-10-07), GitHub's
+a refusal shows nothing. Ask your administrator which of these your organization sets.
+
+### Claude Code
+
+Three managed settings stop every hook in this repository: no write guard, build feedback, per-prompt rails, session
+preload, Boy Scout nudge or audit line. `AGENTS.md` and the framework rules are not hooks and still load, so the
+agent is still told what to do, but nothing enforces it. Read in Anthropic's managed-settings, admin-setup and hooks
+pages on 2026-12-17; not observed on a machine under such a policy.
+
+- **`allowManagedHooksOnly`** runs only the hooks your organization deploys, and those of plugins its policy
+  force-enables.
+- **`strictPluginOnlyCustomization`**, set to `true` or to a list that names `hooks`, blocks hooks that come from a
+  repository. Set to `true`, or naming them, it also blocks this repository's skills, agents and MCP servers.
+- **`disableAllHooks`** stops all of them.
+
+The doctor's `Company policy for Claude Code` row reads the places Anthropic documents on Windows: the saved copy of
+an online policy (`remote-settings.json` in your Claude Code settings folder), the `Settings` value under
+`HKLM\SOFTWARE\Policies\ClaudeCode`, `managed-settings.json` and `managed-settings.d\` under
+`C:\Program Files\ClaudeCode`, and the same value under `HKCU` when none of the others exists. It reports `MISSING`
+when a policy there switches the hooks off, and never `OK`: an online policy may not be saved where a script can read
+it. To be sure, run `/status` in Claude Code; if "Setting sources" lists "Enterprise managed settings", run the
+write-guard canary. Only your organization can change these settings. Until it does, rely on what does not depend on
+hooks: your required build, your repository host's secret scanning where it is switched on, and review.
+
+### Copilot and VS Code
+
+Checked on 2026-10-12 against VS Code's enterprise AI-settings page and policy reference (approved 2026-10-07), GitHub's
 enterprise-managed settings reference, hooks reference and changelog, and the code that VS Code 1.139.1 and Copilot
 CLI 1.0.95 install; "not established" means none of these settles it and it was not observed.
 

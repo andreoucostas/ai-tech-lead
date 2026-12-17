@@ -332,6 +332,68 @@ function Get-RetiredFrameworkResidueResult {
     }
     return New-LegacyHookDoctorResult OK 'none of the 18 v0.83 retired framework paths remains.'
 }
+# The settings by which a company policy stops Claude Code running a repository's own hooks. Only a JSON true counts: Claude
+# Code drops a quoted one.
+function Get-ClaudePolicyLocks($Policy) {
+    foreach ($name in 'allowManagedHooksOnly', 'disableAllHooks') {
+        $value = Get-ExactJsonPropertyValue $Policy $name
+        if ($value -is [bool] -and $value) { $name }
+    }
+    $plugins = @(Get-ExactJsonPropertyValue $Policy 'strictPluginOnlyCustomization')  # a one-item list arrives as that item
+    if (@($plugins | Where-Object { ($_ -is [bool] -and $_) -or ($_ -is [string] -and $_ -ceq 'hooks') }).Count) { 'strictPluginOnlyCustomization' }
+}
+# Reads the places Claude Code documents for company policy on Windows, highest first: the saved copy of an online policy, the
+# machine registry key, the files under Program Files (the main file, then each drop-in by name), and the user registry key,
+# which counts only when none of the others exists. Claude Code follows the highest source that sets anything, unless that
+# source asks for all of them to be merged. A policy can also arrive in ways no script sees, so nothing found is never an OK.
+function Get-ClaudePolicyResult([string[]]$RemotePaths, [string]$MachineKey, [string]$SystemDirectory, [string]$UserKey) {
+    $readFile = { param($Path) try { [IO.File]::ReadAllText($Path) } catch [IO.FileNotFoundException] { } catch [IO.DirectoryNotFoundException] { } }
+    $readKey = { param($Key) $value = [Microsoft.Win32.Registry]::GetValue($Key, 'Settings', $null); if ($null -ne $value -and $value -isnot [string]) { throw 'not text' }; $value }
+    $readFolder = {
+        param($Path)
+        & $readFile (Join-Path $Path 'managed-settings.json')
+        $names = @()
+        try { $names = @([IO.Directory]::GetFiles((Join-Path $Path 'managed-settings.d')) | ForEach-Object { [IO.Path]::GetFileName($_) } | Where-Object { $_ -like '*.json' -and $_ -notlike '.*' }) } catch [IO.DirectoryNotFoundException] { }
+        [Array]::Sort($names, [StringComparer]::Ordinal)
+        foreach ($name in $names) { & $readFile (Join-Path (Join-Path $Path 'managed-settings.d') $name) }
+    }
+    $places = @()
+    foreach ($path in $RemotePaths) { $places += @{ Name = "the saved copy of your company's online policy"; Read = $readFile; From = $path } }
+    $places += @{ Name = 'the machine registry policy (HKLM\SOFTWARE\Policies\ClaudeCode)'; Read = $readKey; From = $MachineKey }
+    $places += @{ Name = 'the company settings files under Program Files\ClaudeCode'; Read = $readFolder; From = $SystemDirectory }
+    $places += @{ Name = 'the user registry policy (HKCU\SOFTWARE\Policies\ClaudeCode)'; Read = $readKey; From = $UserKey; LastResort = $true }
+    $top = $null; $found = $false; $outranked = ''
+    foreach ($place in $places) {
+        if ($place.LastResort -and $found) { continue }
+        $policy = [pscustomobject]@{}; $present = $false
+        try {
+            foreach ($text in @(& $place.Read $place.From)) {
+                if ($null -eq $text) { continue }
+                $present = $true
+                $part = ConvertFrom-StrictJson $text
+                if ($part -isnot [System.Management.Automation.PSCustomObject]) { throw 'not an object' }
+                foreach ($property in $part.PSObject.Properties) {
+                    $value = $property.Value; $earlier = $policy.PSObject.Properties[$property.Name]
+                    if ($value -is [array] -and $earlier -and $earlier.Value -is [array]) { $value = @($earlier.Value) + @($value) }
+                    $policy | Add-Member -NotePropertyName $property.Name -NotePropertyValue $value -Force
+                }
+            }
+        } catch {
+            return New-LegacyHookDoctorResult CANT-VERIFY ('{0} could not be read, so whether your company switches off the hooks in this repository is unknown. Run /status in Claude Code and ask whoever manages it at your company.' -f $place.Name) $true
+        }
+        if (-not $present) { continue }
+        $found = $true
+        $locks = @(Get-ClaudePolicyLocks $policy)
+        if ($locks.Count -and (-not $top -or $top.Merge)) {
+            return New-LegacyHookDoctorResult MISSING ('{0} sets {1}, so Claude Code runs none of the hooks in this repository: no write guard, no build feedback after an edit, no session reminders and no audit log. The written instructions still load, but nothing enforces them. Only whoever manages Claude Code at your company can change this; see docs/enforcement-surfaces.md.' -f $place.Name, ($locks -join ' and '))
+        }
+        if ($locks.Count -and -not $outranked) { $outranked = ' {0} does set {1}, but a higher-ranked policy appears to replace it.' -f $place.Name, ($locks -join ' and ') }
+        if (-not $top -and @($policy.PSObject.Properties | Where-Object { $_.Name -cnotin '$schema', 'managedSourcesBehavior' }).Count) {
+            $top = @{ Merge = (Get-ExactJsonPropertyValue $policy 'managedSourcesBehavior') -ceq 'merge' }
+        }
+    }
+    return New-LegacyHookDoctorResult CANT-VERIFY ('no policy in force that switches off the hooks in this repository was found on this machine.{0} A policy can also arrive online, where this doctor may not see it: run /status in Claude Code, and if "Setting sources" lists "Enterprise managed settings", run the write guard canary below.' -f $outranked)
+}
 function Finish {
     Write-Output ''
     Write-Output '[CANT-VERIFY] Claude hooks - start claude here and ask what the session preload contained; pass = the reply quotes a block that starts with "## Session preload". No preload usually means folder trust is pending.'
@@ -658,6 +720,11 @@ if ($hooksDisabledIn.Count) {
 } elseif ($localSettingsUnread) {
     RowU 'Hook registration topology' '.claude/settings.local.json could not be read as strict JSON, so whether it sets "disableAllHooks", which stops Claude Code running any hook, is unknown. Fix the file or its read access and rerun the doctor.'
 } else { Row OK 'Hook registration topology' 'registered framework hooks use the supported PowerShell surface.' }
+
+$claudeHomes = @(@($env:CLAUDE_CONFIG_DIR, $(if ($env:USERPROFILE) { Join-Path $env:USERPROFILE '.claude' })) | Where-Object { $_ } | Select-Object -Unique)
+$programFiles = if ($env:ProgramFiles) { $env:ProgramFiles } else { 'C:\Program Files' }
+$claudePolicy = Get-ClaudePolicyResult -RemotePaths @($claudeHomes | ForEach-Object { Join-Path $_ 'remote-settings.json' }) -MachineKey 'HKEY_LOCAL_MACHINE\SOFTWARE\Policies\ClaudeCode' -SystemDirectory (Join-Path $programFiles 'ClaudeCode') -UserKey 'HKEY_CURRENT_USER\SOFTWARE\Policies\ClaudeCode'
+if ($claudePolicy.Unexamined) { RowU 'Company policy for Claude Code' $claudePolicy.Detail } else { Row $claudePolicy.State 'Company policy for Claude Code' $claudePolicy.Detail }
 
 if ($pending) { Row PENDING 'Stack toolchain' 'not checked until /bootstrap or /adopt completes.' }
 else {
