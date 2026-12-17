@@ -163,8 +163,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 20191,
-          "tok": 5048
+          "chars": 20417,
+          "tok": 5104
         },
         {
           "path": "AGENTS.md",
@@ -180,8 +180,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 20191,
-          "tok": 5048
+          "chars": 20417,
+          "tok": 5104
         },
         {
           "path": "AGENTS.md",
@@ -227,13 +227,13 @@
         },
         {
           "path": "docs/getting-started.md",
-          "chars": 8533,
-          "tok": 2133
+          "chars": 8705,
+          "tok": 2176
         },
         {
           "path": "docs/playbook.md",
-          "chars": 15693,
-          "tok": 3923
+          "chars": 15876,
+          "tok": 3969
         },
         {
           "path": "docs/reference.md",
@@ -597,8 +597,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 19327,
-          "tok": 4832
+          "chars": 19553,
+          "tok": 4888
         },
         {
           "path": "AGENTS.md",
@@ -614,8 +614,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 19327,
-          "tok": 4832
+          "chars": 19553,
+          "tok": 4888
         },
         {
           "path": "AGENTS.md",
@@ -661,13 +661,13 @@
         },
         {
           "path": "docs/getting-started.md",
-          "chars": 8395,
-          "tok": 2099
+          "chars": 8567,
+          "tok": 2142
         },
         {
           "path": "docs/playbook.md",
-          "chars": 15735,
-          "tok": 3934
+          "chars": 15918,
+          "tok": 3980
         },
         {
           "path": "docs/reference.md",
@@ -1031,8 +1031,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 20932,
-          "tok": 5233
+          "chars": 21158,
+          "tok": 5290
         },
         {
           "path": "AGENTS.md",
@@ -1048,8 +1048,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 20932,
-          "tok": 5233
+          "chars": 21158,
+          "tok": 5290
         },
         {
           "path": "AGENTS.md",
@@ -1095,13 +1095,13 @@
         },
         {
           "path": "docs/getting-started.md",
-          "chars": 8662,
-          "tok": 2166
+          "chars": 8834,
+          "tok": 2208
         },
         {
           "path": "docs/playbook.md",
-          "chars": 16655,
-          "tok": 4164
+          "chars": 16838,
+          "tok": 4210
         },
         {
           "path": "docs/reference.md",
@@ -1329,26 +1329,26 @@
   },
   "derived": {
     "dotnet": {
-      "static.claude.chars": 39541,
-      "static.claude.tok": 9885,
-      "static.copilot.chars": 27467,
-      "static.copilot.tok": 6867,
+      "static.claude.chars": 39767,
+      "static.claude.tok": 9942,
+      "static.copilot.chars": 27693,
+      "static.copilot.tok": 6923,
       "prompt.max.chars": 4177,
       "prompt.max.tok": 1044
     },
     "angular": {
-      "static.claude.chars": 36957,
-      "static.claude.tok": 9239,
-      "static.copilot.chars": 27357,
-      "static.copilot.tok": 6839,
+      "static.claude.chars": 37183,
+      "static.claude.tok": 9296,
+      "static.copilot.chars": 27583,
+      "static.copilot.tok": 6896,
       "prompt.max.chars": 3980,
       "prompt.max.tok": 995
     },
     "monorepo": {
-      "static.claude.chars": 43186,
-      "static.claude.tok": 10796,
-      "static.copilot.chars": 30254,
-      "static.copilot.tok": 7564,
+      "static.claude.chars": 43412,
+      "static.claude.tok": 10853,
+      "static.copilot.chars": 30480,
+      "static.copilot.tok": 7620,
       "prompt.max.chars": 4592,
       "prompt.max.tok": 1148
     },
