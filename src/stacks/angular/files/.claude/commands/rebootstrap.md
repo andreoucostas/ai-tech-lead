@@ -166,7 +166,7 @@ Recheck retained knowledge against changed explicit evidence/dependencies, inclu
 ### 3a: Update AGENTS.md
 
 Apply accepted changes section by section:
-- **Conventions**: add new conventions, update stale ones, remove obsolete ones; keep the fixed
+- **Conventions**: add new conventions (a pattern Phase 2 finds as debt is never one: propose its target pattern as the rule and cite its `TECH_DEBT.md` item, unless the developer confirms it as deliberate), update stale ones, remove obsolete ones; keep the fixed
   build/test/format/lint/migration/deploy/data-validation command inventory aligned to exact current
   evidence, recompute its execution-policy column, retain `not available` for every unsupported
   category, and keep migration/deploy `manual/CI-only` unless the exact invocation is evidenced as

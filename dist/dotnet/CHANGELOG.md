@@ -4,6 +4,16 @@
 > **your** repo, and what (if anything) you need to do.
 > Architecture decisions you record live in `docs/architecture-decisions.md`.
 
+## 1.0.4 — Unreleased
+
+**What you must do**
+
+- Nothing.
+
+**What your developers will see**
+
+- No change for .NET yet.
+
 ## 1.0.3 — 2026-12-17
 
 **What you must do**

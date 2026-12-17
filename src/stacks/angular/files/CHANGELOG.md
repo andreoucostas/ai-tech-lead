@@ -4,6 +4,18 @@
 > **your** repo, and what (if anything) you need to do.
 > Architecture decisions you record live in `docs/architecture-decisions.md`.
 
+## 1.0.4 — Unreleased
+
+**What you must do**
+
+- Nothing. A `Conventions` line an earlier `/bootstrap` copied from a pattern your code misuses is not changed; correct it by hand if your agent keeps repeating that pattern.
+
+**What your developers will see**
+
+- `/bootstrap` no longer turns a pattern it rated as debt or risk into a convention. It writes the pattern it recommends as the rule and points to the `TECH_DEBT.md` item, unless a developer said in its questions that the pattern is deliberate, in which case it records that choice with the reason as an architecture decision. `/rebootstrap` does the same for a convention it proposes to add.
+- `/bootstrap` now checks what effects and custom pipes are used for: an `effect()` that sets another signal or derives a value, and a pipe that fetches, changes state or decides a business rule instead of formatting one value for display. Where your code uses effects or pipes, `Conventions` keeps the rule on what each is for, so the agent reads it in every session.
+- `docs/defaults.md` says what a custom pipe is for: it maps one value to its display form in a template, with no side effects, no fetching and no business decisions. A value the class needs is a `computed()`, and an action is a method.
+
 ## 1.0.3 — 2026-12-17
 
 **What you must do**
