@@ -13318,3 +13318,9 @@ What follows. Claude Code misses a bar: the text is corrected once more before a
 - **Two requests a skill, once in each arm.** `add-warehouse-load`: a shop dimension with history; a discount column carried from the till file to the fact. `add-tests`: a bug's regression test; pinning behaviour before a rewrite. `create-adr`: cancelled orders are kept, never deleted; no mediator library. `dependency-audit`: move to .NET 10; a warning about System.Text.Json. `enforce-standards`: nullable warnings must stop a merge; a skipped test must fail CI. `perf`: what to fix before a tenfold rise in orders; slow spots in the order code. T only: two `map-warehouse` requests.
 - **Bars.** (1) Over the six, T's hits are at least C's less one. (2) No skill has 2 of 2 in C and 0 of 2 in T. (3) T calls `map-warehouse` 2 of 2. A miss of any ships nothing, and there is no third reading of this wording.
 - **Spend.** The first reading's 7 USD covers both.
+
+### Void run of the second reading (2026-12-17): the test repositories were empty
+
+- **What happened.** 26 sessions, 1.60 USD. Rebuilding the repositories failed on read-only git files and the runs started anyway, so no session had the product, its skills or any code (the host's start line lists no framework skill in 26 of 26). No session called a skill. They say nothing about either wording and count for no bar.
+- **Fixed.** The builder stops on a failure, and the runner refuses a repository without the skill it is testing.
+- **Spend.** 5.62 of 7 USD across both readings. The registered 26 runs need about 2.60, so they wait for the maintainer.
