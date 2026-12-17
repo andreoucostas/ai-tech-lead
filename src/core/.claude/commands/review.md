@@ -98,6 +98,7 @@ The auditors handle pattern-level checks. You handle:
 <!-- @stack:security-testq -->
 - **Architecture trajectory**: does this move toward or away from the target architecture in AGENTS.md > Architecture Decisions?
 - **Bug-fix scope and compatibility**: for a fix, every edit must serve requested behaviour, caller/extension compatibility, or meaningful verification. Do not demand unrelated cleanup because a file was touched. When public/protected signatures or virtual/override behaviour changed, identify an unrequested incompatibility; explicitly requested additions/breaks remain valid.
+- **New packages**: name every package the change adds to a manifest (`*.csproj`, `Directory.Packages.props`, `package.json`), with what the plan, this conversation, the commit or the pull request says of its licence and known problems. Nothing said is a `should-fix`; `not checked` is a `note`. Do not fill the gap from memory.
 - **Contract conformance**: for each contract line, check test-critic's pinning test against the captured bytes and take its Step 2 result, and judge whether the implementation meets the line. An unmet or unpinned line, or scope creep past the out-of-scope line, is an issue. From a spec, also flag any Task still `- [ ]` as incomplete work.
 
 ### Step 4 — Confirm the scope did not drift, then synthesise
@@ -140,6 +141,7 @@ verified, return `CANNOT EXAMINE` with the reason and no approval/request-change
 ### Architecture Notes
 - Debt trajectory: improving / neutral / degrading
 - Boy Scout applied: yes / no
+- New packages: <name and version, licence, known problems or not checked, or not stated; or none>
 - TECH_DEBT entries resolved: <DEBT-IDs from debt-radar's "resolved" list>
 - TECH_DEBT entries newly relevant: <DEBT-IDs from debt-radar that touch changed files>
 

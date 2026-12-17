@@ -6,11 +6,11 @@ description: >
   Dependabot (GitHub) or Renovate (host-agnostic, works with Bitbucket Data Center), and a
   one-major-a-step `ng update` upgrade with its migrations.
   USE FOR: pre-release dependency audits, a CVE advisory, ongoing automated updates, upgrading
-  Angular to a newer major.
-  DO NOT USE FOR: adding a package for a feature (just add it).
+  Angular to a newer major, and before adding any new package, for a feature or a fix: is it real,
+  its licence, its known vulnerabilities and malware.
 ---
 
-# Dependency audit, automated scanning, and major upgrades
+# Dependency audit, automated scanning, major upgrades, and new packages
 
 **Applicability gate:** confirm a repository-evidenced npm package manifest. For Angular migration
 inventory, separately confirm `@angular/core` and workspace configuration. If either relevant
@@ -27,7 +27,13 @@ recorded row: run the audit and outdated commands of the package manager that ex
 lockfile evidences (`package-lock.json` means `npm audit` and `npm outdated`), naming the lockfile
 as evidence. With no lockfile, or more than one, they are **not available**. Report any other
 unavailable scan category as **not available**; do not infer `npx ng update`, a package manager,
-an install, build or test command, or any command that writes (section 4's `ng update` excepted).
+an install, build or test command, or any command that writes (section 4's `ng update` and section
+5's commands excepted).
+
+**`npm audit` exits 1 for a finding and also when the registry gave no answer**, so read its
+message: `audit endpoint returned an error` means **not checked**, never a finding and never clean.
+Where the registry is not `registry.npmjs.org`, `found 0 vulnerabilities` counts as clean only if you
+can tell that registry supplies advisories; otherwise it is **not checked** too.
 
 Read the output. For each advisory, note the package, severity, the path that pulls it in (direct vs transitive), and the first fixed version.
 
@@ -102,3 +108,36 @@ and ask the developer; never list versions, ranges, or breaking changes from mem
    `framework-owned/overwritten` paths in `framework-ownership.json`, and list what the developer
    still has to do (Node on build agents and other machines, deployment). Use `create-adr` only for
    a lasting choice the upgrade forced, such as holding a library on an older major.
+
+## 5. Add a new package
+
+For a package this repository does not reference yet. A package can run its own code when it is installed,
+so check it before that. The commands below need no recorded row.
+
+1. **Look it up, before the plan.** Run `npm view <name>@<version> name version license
+   repository.url` and `npm view <name> time --json`: they ask this repository's own registry and
+   install nothing.
+   Nothing found, or a name one typo away from a better-known package: do not add it, ask the
+   developer. Put the exact version, the licence, the publish date and why nothing already here does
+   the job in the plan. Take them from the source, never from memory; say `not checked` for one you
+   cannot read. If the version is less than 7 days old, say so and recommend the newest stable one at
+   least 7 days old: nobody may have had time to report a hijacked release.
+2. **After the go-ahead, resolve it without installing.** In the folder of the `package.json` that
+   needs it, run `npm audit --package-lock-only --include=dev` for the findings already there, then
+   `npm install <name>@<version> --package-lock-only --ignore-scripts` (`--save-dev` for a
+   development package). It writes `package.json` and the lockfile and runs no package's code. Do not
+   use `ng add` or `npx` first: both run the package. Where the lockfile is another package
+   manager's, use that tool's own lockfile-only and audit commands, or report **not checked**.
+3. **Check it before installing.** Run the same audit again: a finding the first run did not have came
+   with this package. If a package it added to the lockfile is marked `"hasInstallScript": true`, it
+   runs code when installed: name it and ask the developer first. Otherwise run the recorded install
+   command, or `npm install`.
+4. **A known problem stops the work.** Undo it, then give the developer the advisory, what it allows,
+   and the first fixed version if there is one. Only they can accept it; an accepted one gets its
+   section 2 row. A package reported as malware is never added.
+   To undo, run `npm uninstall <name> --package-lock-only --ignore-scripts` in the same folder.
+5. **Say what was checked**, as soon as it is and before any review, and again in the commit message
+   or pull request you write: `New package: <name> <version>, <licence>, published <date>, known
+   problems: none found by <source>`, or `not checked: <reason>`. A check that could not run does
+   not stop the work, but is always named. Never write "safe": this finds only what is already
+   reported.

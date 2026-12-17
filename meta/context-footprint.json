@@ -133,8 +133,8 @@
         },
         {
           "path": ".claude/skills/dependency-audit/SKILL.md#frontmatter",
-          "chars": 566,
-          "tok": 142
+          "chars": 623,
+          "tok": 156
         },
         {
           "path": ".claude/skills/enforce-architecture/SKILL.md#frontmatter",
@@ -163,8 +163,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 19824,
-          "tok": 4956
+          "chars": 20053,
+          "tok": 5013
         },
         {
           "path": "AGENTS.md",
@@ -180,8 +180,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 19824,
-          "tok": 4956
+          "chars": 20053,
+          "tok": 5013
         },
         {
           "path": "AGENTS.md",
@@ -398,8 +398,8 @@
         },
         {
           "path": ".claude/commands/review.md#body",
-          "chars": 12223,
-          "tok": 3056
+          "chars": 12651,
+          "tok": 3163
         },
         {
           "path": ".claude/commands/security-gate.md#body",
@@ -428,8 +428,8 @@
         },
         {
           "path": ".claude/skills/dependency-audit/SKILL.md#body",
-          "chars": 8802,
-          "tok": 2200
+          "chars": 11909,
+          "tok": 2977
         },
         {
           "path": ".claude/skills/enforce-architecture/SKILL.md#body",
@@ -577,8 +577,8 @@
         },
         {
           "path": ".claude/skills/dependency-audit/SKILL.md#frontmatter",
-          "chars": 575,
-          "tok": 144
+          "chars": 636,
+          "tok": 159
         },
         {
           "path": ".claude/skills/enforce-architecture/SKILL.md#frontmatter",
@@ -597,8 +597,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 18960,
-          "tok": 4740
+          "chars": 19189,
+          "tok": 4797
         },
         {
           "path": "AGENTS.md",
@@ -614,8 +614,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 18960,
-          "tok": 4740
+          "chars": 19189,
+          "tok": 4797
         },
         {
           "path": "AGENTS.md",
@@ -832,8 +832,8 @@
         },
         {
           "path": ".claude/commands/review.md#body",
-          "chars": 12227,
-          "tok": 3057
+          "chars": 12655,
+          "tok": 3164
         },
         {
           "path": ".claude/commands/security-gate.md#body",
@@ -857,8 +857,8 @@
         },
         {
           "path": ".claude/skills/dependency-audit/SKILL.md#body",
-          "chars": 7933,
-          "tok": 1983
+          "chars": 10906,
+          "tok": 2726
         },
         {
           "path": ".claude/skills/enforce-architecture/SKILL.md#body",
@@ -1001,8 +1001,8 @@
         },
         {
           "path": ".claude/skills/dependency-audit/SKILL.md#frontmatter",
-          "chars": 660,
-          "tok": 165
+          "chars": 717,
+          "tok": 179
         },
         {
           "path": ".claude/skills/enforce-architecture/SKILL.md#frontmatter",
@@ -1031,8 +1031,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 20565,
-          "tok": 5141
+          "chars": 20794,
+          "tok": 5198
         },
         {
           "path": "AGENTS.md",
@@ -1048,8 +1048,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 20565,
-          "tok": 5141
+          "chars": 20794,
+          "tok": 5198
         },
         {
           "path": "AGENTS.md",
@@ -1266,8 +1266,8 @@
         },
         {
           "path": ".claude/commands/review.md#body",
-          "chars": 12292,
-          "tok": 3073
+          "chars": 12720,
+          "tok": 3180
         },
         {
           "path": ".claude/commands/security-gate.md#body",
@@ -1296,8 +1296,8 @@
         },
         {
           "path": ".claude/skills/dependency-audit/SKILL.md#body",
-          "chars": 15167,
-          "tok": 3792
+          "chars": 20741,
+          "tok": 5185
         },
         {
           "path": ".claude/skills/enforce-architecture/SKILL.md#body",
@@ -1329,30 +1329,30 @@
   },
   "derived": {
     "dotnet": {
-      "static.claude.chars": 39174,
-      "static.claude.tok": 9794,
-      "static.copilot.chars": 27100,
-      "static.copilot.tok": 6775,
+      "static.claude.chars": 39460,
+      "static.claude.tok": 9865,
+      "static.copilot.chars": 27329,
+      "static.copilot.tok": 6832,
       "prompt.max.chars": 4177,
       "prompt.max.tok": 1044
     },
     "angular": {
-      "static.claude.chars": 36590,
-      "static.claude.tok": 9148,
-      "static.copilot.chars": 26990,
-      "static.copilot.tok": 6748,
+      "static.claude.chars": 36880,
+      "static.claude.tok": 9220,
+      "static.copilot.chars": 27219,
+      "static.copilot.tok": 6805,
       "prompt.max.chars": 3980,
       "prompt.max.tok": 995
     },
     "monorepo": {
-      "static.claude.chars": 42819,
-      "static.claude.tok": 10705,
-      "static.copilot.chars": 29887,
-      "static.copilot.tok": 7472,
+      "static.claude.chars": 43105,
+      "static.claude.tok": 10776,
+      "static.copilot.chars": 30116,
+      "static.copilot.tok": 7529,
       "prompt.max.chars": 4592,
       "prompt.max.tok": 1148
     },
-    "monorepo-claude-ratio-permille": 1093
+    "monorepo-claude-ratio-permille": 1092
   },
   "_notes": [
     "Claude frontmatter is a stable over-approximation of harness injection.",

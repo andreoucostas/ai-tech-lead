@@ -6,11 +6,11 @@ description: >
   register triage, and Dependabot (GitHub) or Renovate (host-agnostic, works with Bitbucket Data
   Center).
   USE FOR: pre-release dependency audits, a CVE advisory, ongoing automated updates, upgrading
-  .NET (with ASP.NET Core and EF Core) to a newer major.
-  DO NOT USE FOR: adding a new package for a feature (just add it).
+  .NET (with ASP.NET Core and EF Core) to a newer major, and before adding any new package, for a
+  feature or a fix: is it real, its licence, its known vulnerabilities and malware.
 ---
 
-# Dependency audit, automated scanning, and major upgrades
+# Dependency audit, automated scanning, major upgrades, and new packages
 
 **Applicability gate:** first confirm a committed `*.csproj` or an actual NuGet manifest/package
 graph. A `.sln` alone may contain only SSDT/`*.sqlproj` projects and is not .NET/NuGet evidence. If
@@ -26,7 +26,14 @@ none is evidenced and the gate above passed, these read-only scans need no recor
 `*.csproj` or manifest as evidence: `dotnet list package --vulnerable --include-transitive`,
 `dotnet list package --deprecated`, `dotnet list package --outdated`. Report any scan that cannot
 run as **not available**; do not infer a build, test, restore or install command, or any `dotnet`
-command that writes.
+command that writes (section 5's excepted).
+
+**A clean vulnerability result needs a source that has the data.** With none, the command still
+prints `has no vulnerable packages` and exits 0, even for a package with a known problem.
+`https://api.nuget.org/v3/index.json` has it; any other source it used (a company's own package
+store, a folder) has it only when the JSON at that source's URL lists a `VulnerabilityInfo`
+resource. Where no source used has it, or you cannot tell, report the scan as **not checked** and
+name the source, never as clean.
 
 Read the output. For each **vulnerable** or **deprecated** package, note the package, current version, the advisory severity, and the first fixed version.
 
@@ -116,3 +123,36 @@ report it and stop.
    was started). Use `create-adr` only for a lasting choice the upgrade forced, such as
    holding a package on an older major or pinning `AnalysisLevel`. Commit these edits, with any
    start-up test line from step 2, on their own.
+
+## 5. Add a new package
+
+For a package this repository does not reference yet. A package can run its own code when the project builds,
+so check it before that. The commands below need no recorded row.
+
+1. **Look it up, before the plan.** `dotnet package search <id> --exact-match` shows whether the id
+   exists on this repository's own sources; repeat it with `--prerelease` before you call it not
+   found. The package's page there (on nuget.org, `https://www.nuget.org/packages/<id>/<version>`)
+   gives its licence and publish date.
+   Nothing found, or a name one typo away from a better-known package: do not add it, ask the
+   developer. Put the exact version, the licence, the publish date and why nothing already here does
+   the job in the plan. Take them from the source, never from memory; say `not checked` for one you
+   cannot read. If the version is less than 7 days old, say so and recommend the newest stable one at
+   least 7 days old: nobody may have had time to report a hijacked release.
+2. **After the go-ahead, add it but do not build.** `dotnet add <project> package <id> --version
+   <version>` downloads it and does not build. Edit no source or project file until item 3 is done:
+   this framework's hook builds after such an edit.
+3. **Check it before any build.** Run `dotnet list <project> package --vulnerable
+   --include-transitive`, whatever scan the repository records: without the last option it misses the
+   packages this one brings with it. A problem in a package that was already there is not this one's.
+   Section 1 says what counts as clean and what as **not checked**.
+4. **A known problem stops the work.** Undo it, then give the developer the advisory, what it allows,
+   and the first fixed version if there is one. Only they can accept it; an accepted one gets its
+   section 2 row. A package reported as malware is never added.
+   To undo, run `dotnet remove <project> package <id>` and then `dotnet restore <project>`, before any
+   edit or build: until the restore, the next build still runs the removed package. Then delete the
+   `PackageVersion` line if adding it wrote one to `Directory.Packages.props`.
+5. **Say what was checked**, as soon as it is and before any review, and again in the commit message
+   or pull request you write: `New package: <name> <version>, <licence>, published <date>, known
+   problems: none found by <source>`, or `not checked: <reason>`. A check that could not run does
+   not stop the work, but is always named. Never write "safe": this finds only what is already
+   reported.

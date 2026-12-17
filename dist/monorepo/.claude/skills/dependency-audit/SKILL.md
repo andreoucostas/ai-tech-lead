@@ -6,11 +6,11 @@ description: >
   newer major version. Covers applicable dotnet and npm scans, Dependabot (GitHub) or Renovate
   (host-agnostic, works with Bitbucket Data Center), and the upgrade of each evidenced stack.
   USE FOR: pre-release dependency audits, a CVE advisory, ongoing automated updates, upgrading
-  .NET (with ASP.NET Core and EF Core) or Angular to a newer major.
-  DO NOT USE FOR: adding a new package for a feature (just add it).
+  .NET (with ASP.NET Core and EF Core) or Angular to a newer major, and before adding any new
+  package, for a feature or a fix: is it real, its licence, its known vulnerabilities and malware.
 ---
 
-# Dependency audit, automated scanning, and major upgrades
+# Dependency audit, automated scanning, major upgrades, and new packages
 
 First identify package ecosystems from committed manifests and lock files. Scan and automate only
 the evidenced ecosystem(s) the change touches; for a repo-wide audit, cover every evidenced
@@ -30,7 +30,14 @@ evidenced and this gate passed, these read-only scans need no recorded row, with
 manifest as evidence: `dotnet list package --vulnerable --include-transitive`,
 `dotnet list package --deprecated`, `dotnet list package --outdated`. Report any scan that cannot
 run as **not available**; do not infer a build, test, restore or install command, or any `dotnet`
-command that writes.
+command that writes (section 5's excepted).
+
+**A clean vulnerability result needs a source that has the data.** With none, the command still
+prints `has no vulnerable packages` and exits 0, even for a package with a known problem.
+`https://api.nuget.org/v3/index.json` has it; any other source it used (a company's own package
+store, a folder) has it only when the JSON at that source's URL lists a `VulnerabilityInfo`
+resource. Where no source used has it, or you cannot tell, report the scan as **not checked** and
+name the source, never as clean.
 
 **Angular/npm** — only when the relevant package manifest and configured targets are evidenced.
 Derive each vulnerability, outdated-package, and Angular-migration-preview command from the same
@@ -41,7 +48,12 @@ manager that exactly one committed lockfile evidences (`package-lock.json` means
 `npm outdated`), naming the lockfile as evidence. With no lockfile, or more than one, they are
 **not available**. Report any other unavailable scan category as **not available**; do not infer
 `npx`, an Angular CLI command, an install, build or test command, or any command that writes
-(section 4's `ng update` excepted).
+(section 4's `ng update` and section 5's commands excepted).
+
+**`npm audit` exits 1 for a finding and also when the registry gave no answer**, so read its
+message: `audit endpoint returned an error` means **not checked**, never a finding and never clean.
+Where the registry is not `registry.npmjs.org`, `found 0 vulnerabilities` counts as clean only if you
+can tell that registry supplies advisories; otherwise it is **not checked** too.
 
 Read the output. For each **vulnerable** or **deprecated** package, note the package, current version, the advisory severity, the path that pulls it in (direct vs transitive), and the first fixed version.
 
@@ -190,3 +202,64 @@ this procedure: report it and stop.
    `framework-owned/overwritten` paths in `framework-ownership.json`, and list what the developer
    still has to do (Node on build agents and other machines, deployment). Use `create-adr` only for
    a lasting choice the upgrade forced, such as holding a library on an older major.
+
+## 5. Add a new package
+
+For a package this repository does not reference yet. A package can run its own code when it
+is installed (npm) or built (.NET), so check it before that. The commands below need no recorded row.
+
+### A NuGet package
+
+1. **Look it up, before the plan.** `dotnet package search <id> --exact-match` shows whether the id
+   exists on this repository's own sources; repeat it with `--prerelease` before you call it not
+   found. The package's page there (on nuget.org, `https://www.nuget.org/packages/<id>/<version>`)
+   gives its licence and publish date.
+   Nothing found, or a name one typo away from a better-known package: do not add it, ask the
+   developer. Put the exact version, the licence, the publish date and why nothing already here does
+   the job in the plan. Take them from the source, never from memory; say `not checked` for one you
+   cannot read. If the version is less than 7 days old, say so and recommend the newest stable one at
+   least 7 days old: nobody may have had time to report a hijacked release.
+2. **After the go-ahead, add it but do not build.** `dotnet add <project> package <id> --version
+   <version>` downloads it and does not build. Edit no source or project file until item 3 is done:
+   this framework's hook builds after such an edit.
+3. **Check it before any build.** Run `dotnet list <project> package --vulnerable
+   --include-transitive`, whatever scan the repository records: without the last option it misses the
+   packages this one brings with it. A problem in a package that was already there is not this one's.
+   Section 1 says what counts as clean and what as **not checked**.
+4. **A known problem stops the work.** Undo it, then give the developer the advisory, what it allows,
+   and the first fixed version if there is one. Only they can accept it; an accepted one gets its
+   section 2 row. A package reported as malware is never added.
+   To undo, run `dotnet remove <project> package <id>` and then `dotnet restore <project>`, before any
+   edit or build: until the restore, the next build still runs the removed package. Then delete the
+   `PackageVersion` line if adding it wrote one to `Directory.Packages.props`.
+5. **Say what was checked**, as item 5 below says.
+
+### An npm package
+
+1. **Look it up, before the plan.** Run `npm view <name>@<version> name version license
+   repository.url` and `npm view <name> time --json`: they ask this repository's own registry and
+   install nothing.
+   Nothing found, or a name one typo away from a better-known package: do not add it, ask the
+   developer. Put the exact version, the licence, the publish date and why nothing already here does
+   the job in the plan. Take them from the source, never from memory; say `not checked` for one you
+   cannot read. If the version is less than 7 days old, say so and recommend the newest stable one at
+   least 7 days old: nobody may have had time to report a hijacked release.
+2. **After the go-ahead, resolve it without installing.** In the folder of the `package.json` that
+   needs it, run `npm audit --package-lock-only --include=dev` for the findings already there, then
+   `npm install <name>@<version> --package-lock-only --ignore-scripts` (`--save-dev` for a
+   development package). It writes `package.json` and the lockfile and runs no package's code. Do not
+   use `ng add` or `npx` first: both run the package. Where the lockfile is another package
+   manager's, use that tool's own lockfile-only and audit commands, or report **not checked**.
+3. **Check it before installing.** Run the same audit again: a finding the first run did not have came
+   with this package. If a package it added to the lockfile is marked `"hasInstallScript": true`, it
+   runs code when installed: name it and ask the developer first. Otherwise run the recorded install
+   command, or `npm install`.
+4. **A known problem stops the work.** Undo it, then give the developer the advisory, what it allows,
+   and the first fixed version if there is one. Only they can accept it; an accepted one gets its
+   section 2 row. A package reported as malware is never added.
+   To undo, run `npm uninstall <name> --package-lock-only --ignore-scripts` in the same folder.
+5. **Say what was checked**, as soon as it is and before any review, and again in the commit message
+   or pull request you write: `New package: <name> <version>, <licence>, published <date>, known
+   problems: none found by <source>`, or `not checked: <reason>`. A check that could not run does
+   not stop the work, but is always named. Never write "safe": this finds only what is already
+   reported.
