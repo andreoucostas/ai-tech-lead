@@ -31,7 +31,8 @@ angular.dev/reference/releases); a rule that differs between them names the majo
      non-standard config. -->
 
 ### Architecture
-- New components, directives and pipes are standalone (the default since v19), so never write `standalone: true`. Mirror NgModule declarations only where a file or feature already uses them. A standalone template imports only the directives and pipes it uses, never `CommonModule`.
+- New components, directives and pipes are standalone (the default since v19). Mirror NgModule declarations only where a file or feature already uses them.
+- Never write `standalone: true`: it is implied. A standalone template imports only the directives and pipes it uses, never `CommonModule`.
 - New code injects with `inject()`. Mirror constructor injection only in a file that already uses it; do not mix the two styles in one file.
 - On v22, a new app-wide singleton service uses `@Service()` instead of `@Injectable({ providedIn: 'root' })`; mirror `@Injectable` where the feature already uses it.
 - **DIP (see the framework rules (`.github/instructions/framework-rules.instructions.md` › SOLID))**: derive a service seam and registration from first-party project evidence and correctness needs. Do not introduce an abstraction, token, or DI container solely from this default; preserve an evidenced dependency boundary. Data carriers (models, DTOs, enums) are not services and get no abstraction.
@@ -75,9 +76,12 @@ angular.dev/reference/releases); a rule that differs between them names the majo
 For reactive forms, change values on the existing form: `form.reset(saved)` reverts to the saved state, `form.reset()` sets each control to its initial value when it is non-nullable (`NonNullableFormBuilder` or `nonNullable: true`) and to `null` otherwise, `patchValue` loads new ones; a mode change enables or disables controls or swaps validators. Cancel and revert run in the handler of the user's action. An effect may push a signal into the form: `this.form.reset(this.baseline())`.
 A reactive form's `value` leaves out disabled controls; save with `getRawValue()` when a mode can disable some. Without zone.js, a template binding that reads form state (`form.invalid`, `form.dirty`, a value shown as text) is not refreshed by a change made in code: expose that state through a signal, or call `markForCheck()`.
 
-**If no forms approach exists (greenfield only):**
-- On v22, use Signal Forms (`form()` from `@angular/forms/signals`), which are stable there. On v21, where they are experimental, use reactive forms with typed controls (`FormControl<T>` or `NonNullableFormBuilder`).
-- With reactive forms, declare field validators with their control and cross-field validators on the `FormGroup`.
+**If no forms approach exists (greenfield only):** on v22, use Signal Forms (`form()` from
+`@angular/forms/signals`), which are stable there. On v21 they are experimental, so:
+- Use reactive forms with typed controls (`FormControl<T>` or `NonNullableFormBuilder`).
+
+**Wherever reactive forms are used:**
+- Declare field validators with their control and cross-field validators on the `FormGroup`.
 - Never use `ngModel` and `formControlName` on the same control.
 
 For a custom reactive or template-driven form control, neither integration option is an
