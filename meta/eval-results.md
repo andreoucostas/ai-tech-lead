@@ -13301,3 +13301,20 @@ What follows. Claude Code misses a bar: the text is corrected once more before a
 - **Bars.** (1) Over P1 to P9, T's hits are at least C's less one. (2) No request has 2 of 2 in C and 0 of 2 in T. (3) N1: T calls `perf` no more often than C. A request that fails (2) gets its old description back and the rest still ship; a miss of (1) or (3) ships nothing.
 - **Limits, known now.** Two runs a cell finds a lost trigger, not a small shift. Not read: Copilot, Angular and monorepo, whose descriptions are cut the same way, and other models.
 - **Spend.** Stop at 7 USD, the figure the maintainer approved in chat ("Shorten and test", to a message naming about 28 runs and about 7 USD); 40 shorter runs here for the same money.
+
+### Result (2026-12-17): fails its bar; the warehouse-map wording loses its trigger
+
+**In plain words.** With the short wording the agent stopped picking the warehouse-map skill, 0 of 4 against 4 of 4. The other six did as well short as long. Nothing ships from this reading.
+
+- **Runs.** 40 of 40 with a result, none repeated; `claude-sonnet-5-5` on 2.1.332; 4.02 USD. No run changed a file. Read-only shell commands also ran, which the registration did not say.
+- **Hits, C against T, of 2.** P1 2-0, P2 2-0, P3 2-2, P4 1-1, P5 2-2, P6 2-2, P7 0-0, P8 0-1, P9 2-2; N1 0-0.
+- **Bars.** (1) missed: T 10, C 13, needed 12. (2) missed by P1 and P2, both `map-warehouse`. (3) held.
+- **The misses.** Read for P1 and P2: T looked for `docs/warehouse-map.md`, found none, and read the SQL itself. The answers were sound on an 11-file warehouse; whether they would be on a large one is not read.
+- **Seen outside the bars, P7 (add Polly).** No run in either arm called `dependency-audit`. Two of four plans (one an arm) said the package would be looked up first; C's other plan did not, and T's other run tried to edit without a plan or a lookup. That is the rule of `ad903c35`, on four runs.
+
+## Shorter skill descriptions, second reading, pre-registration — the six others, with the warehouse-map wording as it was (2026-12-17, frozen by the commit that holds it; before any run of it)
+
+- **Arms, host, repositories, reading** as in the first. T now keeps the old `map-warehouse`. 26 runs, all on requests no wording was written against.
+- **Two requests a skill, once in each arm.** `add-warehouse-load`: a shop dimension with history; a discount column carried from the till file to the fact. `add-tests`: a bug's regression test; pinning behaviour before a rewrite. `create-adr`: cancelled orders are kept, never deleted; no mediator library. `dependency-audit`: move to .NET 10; a warning about System.Text.Json. `enforce-standards`: nullable warnings must stop a merge; a skipped test must fail CI. `perf`: what to fix before a tenfold rise in orders; slow spots in the order code. T only: two `map-warehouse` requests.
+- **Bars.** (1) Over the six, T's hits are at least C's less one. (2) No skill has 2 of 2 in C and 0 of 2 in T. (3) T calls `map-warehouse` 2 of 2. A miss of any ships nothing, and there is no third reading of this wording.
+- **Spend.** The first reading's 7 USD covers both.
