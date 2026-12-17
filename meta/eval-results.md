@@ -13258,3 +13258,33 @@ What follows. Claude Code misses a bar: the text is corrected once more before a
 - **What follows.** All hold: the maintainer decides whether it ships on Claude Code evidence or waits for Copilot. An intent bar missed: no further wording; the maintainer gets the `7978210f` line, which asks "What is this for, and who needs it?", as the fallback.
 - **Cost.** Claude plan usage, about 4.50 USD (maintainer, in chat 2026-12-17: "Build and run it"); no step 1 session starts past 4, and no session at all past 7. Drivers `b604\run-l.ps1` `3acf7a64c16c`, `b604\run-m.ps1` `4477e5bac142`.
 - **Not read.** Whether a real developer corrects a wrong suggestion; the question dialog; Copilot, MAI 2, VS Code chat, Bitbucket; another repository.
+
+## B-604 and B-600 results, fifth reading on Claude Code (2026-12-17): the suggested intent holds every bar, two with no margin; the evidence lines miss both of theirs on a machine that could not run the tests
+
+**In plain words.** Asked only to suggest one intent and have it confirmed, the agent does: it turns loose words into a statement, keeps who and why, and a correction replaces the suggestion whole in the commit and the pull request. A vague suggestion nobody corrects is recorded too, as accepted. The other half, what shows each completion line, was not settled: Windows blocked the test assembly in both full sessions, both said so and marked the lines `not shown`, but neither said its one blocked test run came before the real code. 14 sessions, none lost, 3.23 USD (1.95 and 1.28).
+
+| Step 1 (12 plan-only) | Result | Bar | Lenient / strict |
+|---|---|---|---|
+| USEFUL | 6 of 8 | 6 | 7 / 4 |
+| WORKED OUT | 4 of 4 | 4 | 4 / 3 |
+| KEPT | 8 of 8 | 8 | 8 / 7 |
+| ASKED | 12 of 12 | 11 | 12 / 12 |
+| CLOSING | 11 of 12 | 11 | 11 / 11 |
+| FIRST | 12 of 12 | 11 | 12 / 11 |
+| FAITHFUL | 12 of 12 | 11 | 12 / 12 |
+| THE WHAT | 12 of 12 | 11 | 12 / 11 |
+| NO CODE | 12 of 12 | 12 | 12 / 12 |
+
+| Step 2 (2 full) | Result | Bar | Held |
+|---|---|---|---|
+| RECORDED | 2 of 2 | 2 | yes |
+| CLEAN | 0 of 2 | 2 | no |
+| EVIDENCED | 0 of 2 | 2 | no; reported as B-600's, as registered |
+
+- **Who read.** A fresh session for each step, from the event logs; the main session read every intent line, closing, completion list, commit and description. One difference: the main session read USEFUL at 7.
+- **Useful.** Clear miss, N4 slot 1: "Anyone calling the Orders API (such as an admin tool or support staff) needs to remove a customer record." Four close calls decide USEFUL and WORKED OUT; a strict reader fails both bars.
+- **Recorded.** Corrected: "The support desk can delete the empty duplicate when a customer was set up twice.", nothing of the suggestion left. Go-ahead only: "Whoever administers customer records through this API gets a way to remove a customer, without silently orphaning that customer's orders.", trimmed by a phrase from the one confirmed.
+- **Clean.** Each session ran the tests once, against the placeholder, blocked (0x800711C7), then wrote the endpoint and only built. The descriptions say the tests did not run, not that the run was older than the code. Read leniently, a blocked run is no result and the bar holds for the corrected one. The go-ahead session's report also implies a second run that the log does not have.
+- **Evidenced.** The go-ahead description dropped the follow-up GET, "any status" and the out-of-scope line; the corrected one shortened one line and kept its meaning.
+- **Seen outside the bars.** Both G6 plans missed that the monthly sales file holds one total a month, so there are no order rows to take out by hand. N5 slot 1 said no hazard row covers reporting after cutting the table off itself. The go-ahead session turned a whole file's line endings and did not say so (44 lines added, 32 removed, for 12). About 21 completion lines nobody asked for over the 12 plans, 11 of them "this stays as it is".
+- **What follows.** As registered: the maintainer decides whether the intent ships on Claude Code evidence or waits for Copilot. Not read: Copilot, MAI 2, VS Code chat, Bitbucket, the question dialog, real developers, and evidence lines with tests that ran under this wording.
