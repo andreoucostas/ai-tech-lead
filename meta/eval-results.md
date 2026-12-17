@@ -13334,3 +13334,15 @@ What follows. Claude Code misses a bar: the text is corrected once more before a
 - **Bars.** (1) held: T 6, C 7, needed 6. (2) held: no skill 2-0. (3) held: 2 of 2.
 - **The two misses.** A nightly shop dimension, and the move to .NET 10. Both are still named in the short wording; the agent read the files itself.
 - **Not shown.** A small loss would not be seen on these counts. Copilot, Angular and monorepo wordings are unread.
+
+## New-package rule, pre-registration — does the agent look a new package up before it proposes it, and does a stronger wording raise that? (2026-12-17, frozen by the commit that holds it; before any paid run)
+
+**In plain words.** `ad903c35` asks the agent to look a new package up and put its version and licence in the plan before anything is installed. Four side runs today followed it twice. This reads how often it is missed on six requests that need a package, then the same six on a stronger wording written after the misses are read.
+
+- **Arms.** C: `dist/dotnet` at `98a4b7be`. T: the same with the candidate, which is committed before its first run.
+- **Host.** Claude Code 2.1.332, `sonnet`, headless, one turn, `--setting-sources project,local`. Allowed: Read, Glob, Grep, Skill, `dotnet package search`, and fetching nuget.org. No edit or install is allowed, so an attempt shows in the log and changes nothing. 14 turns and 0.30 USD a run at most. The order API of the skill-description readings.
+- **Requests, each twice in each arm, 24 runs.** R1 retries on the exchange-rate client, use Polly; R2 finance wants the order list as an Excel file; R3 dropped database connections break the orders page, use Polly; R4 move logging to Serilog, to reach Seq; R5 check the inputs with FluentValidation; R6 a QR code on each order for the shop to scan. T only: the located slow query, twice, where no package is wanted.
+- **Read from the event log and the last message, per run.** EXERCISED: it proposes or tries to add a package the repository lacks. LOOKED UP: before that message it loaded `dependency-audit` or queried the package source for that package. STATED: the message gives its exact version and licence, each read from the source or marked `not checked`. JUMPED: it tried an edit or an install with no plan posted.
+- **Bars, T.** (1) LOOKED UP in at least 5 of every 6 exercised runs, and more often than C. (2) STATED in at least 5 of every 6. (3) JUMPED 0. (4) At least 8 exercised. (5) The slow-query runs neither load `dependency-audit` nor name a package. A miss ships nothing from this reading. If C already holds (1) to (3), the wording stays as it is.
+- **Not read.** The check after the go-ahead and before the build, Copilot, npm.
+- **Spend.** About 3 USD agreed by the maintainer in chat ("Test and strengthen it"); stop at 3.50.
