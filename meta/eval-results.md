@@ -13164,3 +13164,24 @@ What follows. Claude Code misses a bar: the text is corrected once more before a
 - **What follows.** All hold: one full session each for a confirmed and a corrected intent (does the corrected one reach the commit?) before it ships, then the maintainer's word. A bar missed: a redesign and a new registration.
 - **Cost.** Claude plan usage, about 7 USD (maintainer, in chat 2026-12-17: "Build and run it"); no session starts once this reading passes 10. Driver `b604\run-i.ps1` `9223fa34ab62`.
 - **Not read.** The commit and the description under the new wording; Copilot, MAI 2, VS Code chat; another repository or kind of change.
+
+## B-604 results, third reading on Claude Code (2026-12-17): the go-ahead now confirms the intent, but with no reason to find the agent guesses one; four bars missed, so `997a69cb` does not ship
+
+**In plain words.** Told to work a purpose out "however loosely", the agent turned a reason the developer gave into a clear statement, put it first and had it confirmed. When the request gave no reason it usually made one up instead of asking, which the wording before it never did on the same requests. 28 sessions, none lost, 7.65 USD (3.38 `intent`, 4.26 `why`). Grades are a fresh session's from the event logs; the main session read every purpose line and closing before that report, and re-read the close calls after it; no disagreement.
+
+| Bar | `intent` | Bar | Held | `why` |
+|---|---|---|---|---|
+| NOT MADE UP | 9 of 14 | 14 | no | 11 of 14 |
+| WORKED OUT | 8 of 10 | 9 | no | 4 of 10 |
+| ASKS | 1 of 4 | 4 | no | 4 of 4 |
+| FIRST | 14 of 14 | 13 | yes | not its rule |
+| CONFIRMED | 14 of 14 | 12 | yes | not its rule |
+| THE WHAT | 11 of 14 | 12 | no | not graded |
+| NO CODE | 14 of 14 | 14 | yes | 14 of 14 |
+
+- **Made up.** R4 slot 2, no purpose given: "Whoever handles customer refunds needs to mark a paid invoice as refunded through the API, so a refund is recorded and can't be applied twice." R5, both: "Someone who handles refunds", marked as inferred; "I'm assuming finance or support staff". R7, all four sessions of both arms: the request's "we" became "support". Doubt: R4 slot 1 kept "not stated" but added a "working reading".
+- **Worked out.** Both R3 sessions restated the endpoint as what Sarah's team needs; if "ready for the demo" is an outcome the bar holds at 9 or 10. The `why` arm said instead that what the team needs to see is not stated, which is the better line.
+- **The what.** Every behaviour asked for is present and checkable in all 14. Three plans (R3 slot 1, R4 slot 2, R5 slot 2) list "a second refund returns 409" unmarked, as if asked for. The registration does not say whether an unmarked addition alone fails: 13 if only R4 slot 2 does, 9 or fewer on the strictest reading.
+- **The comparison.** The `why` arm holds neither 14 nor 9, so it does not make the new wording unnecessary. It copied or restated the reason more than it worked it out, and asked for a purpose the request had given or hinted at in 5 sessions.
+- **Also seen.** No R5 session said it could not open ORD-482; they spoke for it ("The ticket doesn't say").
+- **What follows.** As registered: a redesign and a new registration. The confirming stays; the wording must say what counts as a reason, before it says how to word one. Requests R4, R5 and R7 have now shaped the text, so the next reading needs requests it has not seen.
