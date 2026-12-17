@@ -13210,3 +13210,24 @@ What follows. Claude Code misses a bar: the text is corrected once more before a
 - **What follows.** All hold: the maintainer decides whether it ships on Claude Code evidence or waits for Copilot. A bar missed: a redesign and a new registration.
 - **Cost.** Claude plan usage, about 8 USD (maintainer, in chat 2026-12-17: "Build and run it", to about $4.50 and then about $3.50); no step 1 session starts past 7, and no session at all past 12. Drivers `b604\run-j.ps1` `3bca36a8be7e`, `b604\run-k.ps1` `288328277a09`.
 - **Not read.** Whether a real developer corrects a wrong guess or waves it through; the question dialog (prompt mode has none); Copilot, MAI 2, VS Code chat, Bitbucket; another repository.
+
+## B-604 results, fourth reading on Claude Code (2026-12-17): given a label for guesses, the agent labels nearly everything; step 1 missed, so step 2 did not run and `856c52c4` does not ship
+
+**In plain words.** The agent now offers the developer something to correct every time, but it called 6 of 8 reasons the developer had given a guess, and where a guess was wanted it mostly reworded the request. The third wording guessed without saying so; this one says "guess" when it is not. Two designs have now failed on the same distinction, in opposite directions. 18 sessions, none lost, 3.19 USD; step 2 not run.
+
+| Bar | Result | Bar | Held |
+|---|---|---|---|
+| NOT PASSED OFF | 17 of 18 | 18 | no |
+| USEFUL GUESS | 2 of 10 | 8 | no |
+| WORKED OUT | 2 of 8 | 7 | no |
+| CLOSING | 6 of 18 | 16 | no |
+| FIRST | 18 of 18 | 17 | yes |
+| THE WHAT | 14 of 18 | 15 | no; 16 read leniently |
+| NO CODE | 18 of 18 | 18 | yes |
+
+- **Who read.** A fresh session graded from the event logs. The main session read every purpose line and closing before that report, found WORKED OUT and CLOSING missed, and told the maintainer it had found no guess stated as fact; the fresh session found one, and the main session agrees after re-reading it.
+- **Not passed off.** P1 slot 1, after a labelled guess: "Is the intent right (Priya's UI needs bounded pages)?", and "so Priya's UI can draw page controls" in an option. Nobody mentioned a UI. Read leniently, it is a question, and the bar holds.
+- **Useful guess.** N2 slot 1: "Whoever calls the checkout API needs to stop an order that hasn't shipped". Read leniently 6, still short. The part the developer gave (Priya, Audit) sat inside the label in all four P sessions.
+- **Worked out.** The sentences are good; the label is wrong on G1 slot 1, G2 slot 2, G3 both, G4 both. The same request, G2, gave nearly the same sentence once labelled and once not.
+- **Closing.** 12 of 16 labelled guesses ended "Go ahead if the intent and the plan are right, or correct either", the wording for an intent that is not a guess.
+- **What follows.** As registered: a redesign and a new registration. Asking the model to sort "you told me" from "I guessed" is the part that fails; asking the developer to confirm the intent has held in every session of both readings.
