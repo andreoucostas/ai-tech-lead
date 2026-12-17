@@ -15,6 +15,8 @@
 
 - On Copilot, a reviewer that `/review` or the security check starts no longer asks permission to read a file outside your repository. Each of the six reviewers under `.github/agents/` now names its definition as the file `.claude/agents/<name>.md` under your repository's root. Until now it pointed there with a relative link, and in 3 of 18 live Copilot CLI sessions the security reviewer went looking for `security-auditor.md` in the developer's home folder or in a folder above the repository; the session then waited on a permission prompt for that file, which the framework installs in neither place. The fix has not yet been counted in live sessions.
 
+- In an Angular component, the agent now builds a form once, in a field initializer or in `ngOnInit` when the form needs input values, and never in an `effect()`. A form rebuilt each time a signal changes loses its dirty and touched state and every `valueChanges` subscriber. To revert to the saved values it calls `form.reset(saved)` on the existing form, and to clear it calls `form.reset()`. A cancel or revert runs in the handler of the user's action, never in an effect's `onCleanup`, which only releases what that run of the effect set up. An effect now only pushes signal values into something that is not a signal, such as the form, and new code declares each one as a named field (`private readonly resetFormOnBaseline = effect(() => …)`), not in the constructor. These rules are in `docs/defaults.md`, which an update refreshes. If `/bootstrap` has already recorded your conventions in `AGENTS.md`, those govern: add these rules there to apply them in your repository.
+
 ## 1.0.2 — 2026-12-06
 
 **What you must do**
