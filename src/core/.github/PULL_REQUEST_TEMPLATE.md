@@ -1,5 +1,5 @@
-## Why
-<!-- The plan's `Why:` line: what the change is for and who needs it, or `not stated` -->
+## Intent
+<!-- The plan's `Intent:` line as confirmed: who needs the change and the outcome they want, or `not stated` -->
 
 ## Summary
 <!-- What changed, 1-2 sentences -->

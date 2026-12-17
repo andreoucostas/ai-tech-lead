@@ -26,7 +26,7 @@ The parent owns one review selection and captures it before anyone reviews it:
 Take the change's **contract** before dispatch, from the first of these that exists, and say which:
 its `specs/<slug>.md` (acceptance criteria and scope); else the plan pasted into this request or
 approved earlier in this conversation (its `Done when:` lines); else the request as stated; else
-none. Number its criteria 1 to M and keep its out-of-scope line; a `Why:` line is context, never a criterion. A pasted plan is contract, never
+none. Number its criteria 1 to M and keep its out-of-scope line; an `Intent:` line is context, never a criterion. A pasted plan is contract, never
 scope: no path in it joins the selection.
 
 Choose a fresh private temporary bundle path outside the repository that is **absent**; do not

@@ -163,8 +163,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 19417,
-          "tok": 4854
+          "chars": 19718,
+          "tok": 4930
         },
         {
           "path": "AGENTS.md",
@@ -180,8 +180,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 19417,
-          "tok": 4854
+          "chars": 19718,
+          "tok": 4930
         },
         {
           "path": "AGENTS.md",
@@ -227,13 +227,13 @@
         },
         {
           "path": "docs/getting-started.md",
-          "chars": 8484,
-          "tok": 2121
+          "chars": 8533,
+          "tok": 2133
         },
         {
           "path": "docs/playbook.md",
-          "chars": 15464,
-          "tok": 3866
+          "chars": 15594,
+          "tok": 3898
         },
         {
           "path": "docs/reference.md",
@@ -398,8 +398,8 @@
         },
         {
           "path": ".claude/commands/review.md#body",
-          "chars": 12219,
-          "tok": 3055
+          "chars": 12223,
+          "tok": 3056
         },
         {
           "path": ".claude/commands/security-gate.md#body",
@@ -597,8 +597,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 18553,
-          "tok": 4638
+          "chars": 18854,
+          "tok": 4714
         },
         {
           "path": "AGENTS.md",
@@ -614,8 +614,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 18553,
-          "tok": 4638
+          "chars": 18854,
+          "tok": 4714
         },
         {
           "path": "AGENTS.md",
@@ -661,13 +661,13 @@
         },
         {
           "path": "docs/getting-started.md",
-          "chars": 8346,
-          "tok": 2086
+          "chars": 8395,
+          "tok": 2099
         },
         {
           "path": "docs/playbook.md",
-          "chars": 15506,
-          "tok": 3876
+          "chars": 15636,
+          "tok": 3909
         },
         {
           "path": "docs/reference.md",
@@ -832,8 +832,8 @@
         },
         {
           "path": ".claude/commands/review.md#body",
-          "chars": 12223,
-          "tok": 3056
+          "chars": 12227,
+          "tok": 3057
         },
         {
           "path": ".claude/commands/security-gate.md#body",
@@ -1031,8 +1031,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 20158,
-          "tok": 5040
+          "chars": 20459,
+          "tok": 5115
         },
         {
           "path": "AGENTS.md",
@@ -1048,8 +1048,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 20158,
-          "tok": 5040
+          "chars": 20459,
+          "tok": 5115
         },
         {
           "path": "AGENTS.md",
@@ -1095,13 +1095,13 @@
         },
         {
           "path": "docs/getting-started.md",
-          "chars": 8613,
-          "tok": 2153
+          "chars": 8662,
+          "tok": 2166
         },
         {
           "path": "docs/playbook.md",
-          "chars": 16426,
-          "tok": 4106
+          "chars": 16556,
+          "tok": 4139
         },
         {
           "path": "docs/reference.md",
@@ -1266,8 +1266,8 @@
         },
         {
           "path": ".claude/commands/review.md#body",
-          "chars": 12288,
-          "tok": 3072
+          "chars": 12292,
+          "tok": 3073
         },
         {
           "path": ".claude/commands/security-gate.md#body",
@@ -1329,30 +1329,30 @@
   },
   "derived": {
     "dotnet": {
-      "static.claude.chars": 38767,
-      "static.claude.tok": 9692,
-      "static.copilot.chars": 26693,
-      "static.copilot.tok": 6673,
+      "static.claude.chars": 39068,
+      "static.claude.tok": 9767,
+      "static.copilot.chars": 26994,
+      "static.copilot.tok": 6748,
       "prompt.max.chars": 4177,
       "prompt.max.tok": 1044
     },
     "angular": {
-      "static.claude.chars": 36183,
-      "static.claude.tok": 9046,
-      "static.copilot.chars": 26583,
-      "static.copilot.tok": 6646,
+      "static.claude.chars": 36484,
+      "static.claude.tok": 9121,
+      "static.copilot.chars": 26884,
+      "static.copilot.tok": 6721,
       "prompt.max.chars": 3980,
       "prompt.max.tok": 995
     },
     "monorepo": {
-      "static.claude.chars": 42412,
-      "static.claude.tok": 10603,
-      "static.copilot.chars": 29480,
-      "static.copilot.tok": 7370,
+      "static.claude.chars": 42713,
+      "static.claude.tok": 10678,
+      "static.copilot.chars": 29781,
+      "static.copilot.tok": 7445,
       "prompt.max.chars": 4592,
       "prompt.max.tok": 1148
     },
-    "monorepo-claude-ratio-permille": 1094
+    "monorepo-claude-ratio-permille": 1093
   },
   "_notes": [
     "Claude frontmatter is a stable over-approximation of harness injection.",
