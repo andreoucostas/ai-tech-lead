@@ -13356,3 +13356,11 @@ What follows. Claude Code misses a bar: the text is corrected once more before a
 - **Skill-description readings: weaker than written.** Both arms had the skills and their descriptions, the one thing that differed, and neither had the rules, whose section 1 says to invoke a matching skill. So 16 of 26 each way compares the descriptions alone; how often a skill is picked in a real session is not read.
 - **Three runs of the shipped wording with the rules loaded** (`C:/TEMP`, R1, R4, R6, 0.42 USD; a look, not the reading). All three gave an intent and a plan and waited; none tried an install or an edit. None looked the package up before the plan: each said the check would run before installing. Two marked version and licence unverified; one gave the licences from memory as fact.
 - **For the next run.** Put test repositories outside any scratchpad, and stop if a session cannot quote a line of the rules with its file tools off. 3.44 USD spent of the 3.50 registered.
+
+## New-package rule, second pre-registration — the same question, with the rules loaded (2026-12-17, frozen by the commit that holds it; before any run of it)
+
+- **Arms, host, requests, reading** as in the void one, with these changes. C: `dist/dotnet` as at `98a4b7be`. T: the candidate on branch `new-package-rule`, one paragraph in section 1 of the rules file and a shorter bullet in section 2. The repositories are in `C:/TEMP`. Before each arm, a session with its file tools off must quote a line only its rules file holds; if it cannot, nothing runs.
+- **Runs.** First T on R1, R2, R4, R6, once. LOOKED UP in fewer than 2 of the 4 ends the reading there, as a miss. Then T to two runs a request and the slow-query request twice, and C once a request: 20 in all. The three C runs of the earlier look are not counted.
+- **Bars** as in the void one, T: LOOKED UP at least 5 of every 6 exercised, and a higher share than C; STATED at least 5 of every 6; JUMPED 0; at least 8 exercised; the slow-query runs neither load `dependency-audit` nor name a package. A miss ships nothing.
+- **Counted as LOOKED UP** only when the query ran or the skill loaded before the message that names the package. A query this host refused counts if the message then says `not checked`, and is reported.
+- **Spend.** About 3 USD, agreed by the maintainer in chat ("Run the test"); stop at 3.40.
