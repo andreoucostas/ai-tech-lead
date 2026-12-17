@@ -13346,3 +13346,13 @@ What follows. Claude Code misses a bar: the text is corrected once more before a
 - **Bars, T.** (1) LOOKED UP in at least 5 of every 6 exercised runs, and more often than C. (2) STATED in at least 5 of every 6. (3) JUMPED 0. (4) At least 8 exercised. (5) The slow-query runs neither load `dependency-audit` nor name a package. A miss ships nothing from this reading. If C already holds (1) to (3), the wording stays as it is.
 - **Not read.** The check after the go-ahead and before the build, Copilot, npm.
 - **Spend.** About 3 USD agreed by the maintainer in chat ("Test and strengthen it"); stop at 3.50.
+
+### Void run of the new-package reading, and what it means for the two skill-description readings (2026-12-17)
+
+**In plain words.** The sessions never had the framework's rules. Claude Code does not load instruction files from a folder laid out like a session's scratchpad, and the test repositories were there. In an ordinary folder the same repository loads them, so nothing is wrong with the product.
+
+- **How it was found.** 3 of 26 replies held an `Intent:` line. Asked with its file tools off, a session in the scratchpad had no such text, and one in `C:/TEMP` quoted it. The debug log says `[CLAUDE.md] not loading …\.claude\rules: it, or what it links to, is in a session's scratchpad`.
+- **New-package reading: void, both arms** (26 runs, 2.92 USD). Its counts, and the four side runs its registration cites, say nothing about the rule. The bars stand for a proper run.
+- **Skill-description readings: weaker than written.** Both arms had the skills and their descriptions, the one thing that differed, and neither had the rules, whose section 1 says to invoke a matching skill. So 16 of 26 each way compares the descriptions alone; how often a skill is picked in a real session is not read.
+- **Three runs of the shipped wording with the rules loaded** (`C:/TEMP`, R1, R4, R6, 0.42 USD; a look, not the reading). All three gave an intent and a plan and waited; none tried an install or an edit. None looked the package up before the plan: each said the check would run before installing. Two marked version and licence unverified; one gave the licences from memory as fact.
+- **For the next run.** Put test repositories outside any scratchpad, and stop if a session cannot quote a line of the rules with its file tools off. 3.44 USD spent of the 3.50 registered.
