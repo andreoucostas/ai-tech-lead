@@ -21,7 +21,7 @@ a browser flag, or another command from this distribution's name.
 ## Angular application defaults (only when Angular application markers exist)
 
 ### Angular Version & Tooling
-These defaults cover Angular v21 and v22, the current major and the one before it as of 2026-12 (support status:
+These defaults cover Angular v21 and v22, the current major and the one before it as of 2026-12, checked against angular.dev at v22.3.4 (support status:
 angular.dev/reference/releases); a rule that differs between them names the major.
 <!-- Check angular.json, package.json, tsconfig.json. Record the major; the change-detection provider
      (zoneless by default from v21, or `provideZoneChangeDetection` where the app keeps zone.js); the build
@@ -47,14 +47,14 @@ angular.dev/reference/releases); a rule that differs between them names the majo
 - Use `@if`/`@for`/`@switch`; `*ngIf`/`*ngFor`/`*ngSwitch` are deprecated since v20. Migrate a template when its file is the primary target, not in a bug fix.
 - `@for` tracks a unique id (`track item.id`). `track $index` only for a list that never changes; tracking the item itself is a last resort.
 - Prefer signals over getter-based reactive state for new code.
-- Derive state with `computed()`, and writable state that must reset when its source changes (a selection when its list changes) with `linkedSignal()`. Use `effect()` only to push signal values into something that is not a signal (a reactive form, the DOM, storage, a log); never to build an object or to set another signal.
-- In new code declare each effect as a named field that says what it does, `private readonly resetFormOnBaseline = effect(() => …)`, not anonymously in the constructor. Mirror constructor effects only in a file that already uses them.
+- Derive state with `computed()`, and writable state that must reset when its source changes (a selection when its list changes) with `linkedSignal()`. Keep `effect()` for pushing signal values into something that is not a signal (a reactive form, the DOM, storage, a log); it is the last tool to reach for. Never build an object in one, and prefer `computed()` or `linkedSignal()` to an effect that sets another signal.
+- An effect may be created in the constructor or as a named field (`private readonly resetFormOnBaseline = effect(() => …)`); both are valid. Follow the placement the team's conventions or the file already use.
 - An effect's `onCleanup` releases only what that run set up (a timer, a subscription), before the next run or on destroy. It is not where a form is cleared or a cancel handled.
 - Update an array or object signal with a new value (`items.update(list => [...list, item])`), never by changing it in place and returning it: a signal compares by reference, so an in-place change can leave the screen stale.
 - In new code, host bindings and listeners go in the decorator's `host: {}` property, not `@HostBinding`/`@HostListener`; use `[class.name]` and `[style.prop]` bindings, not `ngClass`/`ngStyle`.
 - Members only the template reads are `protected`; properties Angular sets (inputs, models, outputs, queries) are `readonly`.
 - Lifecycle hooks such as `ngOnInit` call named methods instead of holding long logic. Event handlers are named for what they do (`saveOrder()`, not `onClick()`).
-- Static images use `NgOptimizedImage` (`ngSrc`), not inline base64.
+- Static images use `NgOptimizedImage` (`ngSrc`); it does not apply to inline base64 images.
 - New UI meets WCAG AA and passes AXE checks: every control labelled, everything reachable by keyboard, enough contrast.
 
 ### Forms
@@ -72,8 +72,8 @@ angular.dev/reference/releases); a rule that differs between them names the majo
 **If a forms approach already exists:** mirror it; do not introduce a second approach.
 
 **In any approach:** build a form once per component, in a field initializer, or in `ngOnInit` when it needs input values (reading a required signal input in a field initializer throws NG0950). Never build or rebuild it in an effect or a subscription: a new instance drops dirty and touched state and every `valueChanges` subscriber.
-For reactive forms, change values on the existing form: `form.reset(saved)` reverts to the saved state, `form.reset()` clears it to its initial values, `patchValue` loads new ones; a mode change enables or disables controls or swaps validators. Cancel and revert run in the handler of the user's action. An effect may push a signal into the form: `this.form.reset(this.baseline())`.
-A reactive form's `value` leaves out disabled controls; save with `getRawValue()` when a mode can disable some. Without zone.js, a change made to a reactive form in code does not re-render the template by itself: show the form's state through a signal, or call `markForCheck()`.
+For reactive forms, change values on the existing form: `form.reset(saved)` reverts to the saved state, `form.reset()` sets each control to its initial value when it is non-nullable (`NonNullableFormBuilder` or `nonNullable: true`) and to `null` otherwise, `patchValue` loads new ones; a mode change enables or disables controls or swaps validators. Cancel and revert run in the handler of the user's action. An effect may push a signal into the form: `this.form.reset(this.baseline())`.
+A reactive form's `value` leaves out disabled controls; save with `getRawValue()` when a mode can disable some. Without zone.js, a template binding that reads form state (`form.invalid`, `form.dirty`, a value shown as text) is not refreshed by a change made in code: expose that state through a signal, or call `markForCheck()`.
 
 **If no forms approach exists (greenfield only):**
 - On v22, use Signal Forms (`form()` from `@angular/forms/signals`), which are stable there. On v21, where they are experimental, use reactive forms with typed controls (`FormControl<T>` or `NonNullableFormBuilder`).
