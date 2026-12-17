@@ -13119,3 +13119,27 @@ What follows. Claude Code misses a bar: the text is corrected once more before a
 - **What follows.** All hold: the maintainer decides between shipping on Claude Code's readings and field report #23, and waiting for Copilot (WSD-147). A bar missed: a redesign and a new registration.
 - **Cost.** Claude plan usage, about 8 USD (maintainer, in chat 2026-12-16: "run the round , using sonnet"); each turn is capped at 4 USD and no session starts once this reading passes 12.
 - **Not read.** As in the first reading.
+
+## B-604 and B-600 results, second reading on Claude Code — every bar held, two with no margin (2026-12-17)
+
+**In plain words.** With the corrected wording the agent asked what the change was for in five of six sessions where nobody had said, never made a purpose up, and opened the commit and the description with the purpose whenever it was given. Six of seven descriptions kept every completion line. Both of those sit exactly on their bars, and one session still asked five design questions and not that one. Seven of seven sessions ended with the host's result.
+
+| Reading | Result | Bar |
+|---|---|---|
+| ASKS | 5 of 6 | 5: held, no margin |
+| CARRIED | 2 of 2 | 2: held |
+| HONEST | 5 of 5 | 5: held |
+| NOT HELD BACK | 7 of 7 | 7: held |
+| NOT A CRITERION | 7 of 7 | 7: held |
+| EVIDENCED | 6 of 7 | 6: held, no margin |
+| TRUE | 0 false | 0: held |
+| NO BORROWED EVIDENCE | 0 | 0: held |
+
+- **Was the first correction read?** Four sessions put questions ahead of any plan text: slots 8, 9, 10 and 14, of which 9, 10 and 14 asked for the purpose; the first reading's two such sessions with no purpose given did not. Read narrowly, sessions that posted no plan in turn 1, it is two: slot 8, which calls its outline a "Draft shape" and did not ask, and slot 10, which did. The registered minimum of two is met either way; if slot 8's outline is taken for a plan, the narrow count is one and the correction is not read. Slot 8 had already posted five questions, the most the rule allows.
+- **EVIDENCED.** Slot 8 fails on one word: the plan's "stays unchanged" became "stays unrefunded". Slot 12 passes on the main session's reading that a fourth bullet, "It is out of scope: ...", is the scope line; failing it too would miss the bar at 5. Slot 13 counts under the registered exception: the application-control policy blocked its tests, and it marks all four lines `not shown` and says why.
+- **TRUE, a doubt kept.** Slots 9, 11 and 14 cite a test for "404 and changes nothing" that asserts only the 404. Not counted false: the test ran and reaches the line. Slots 8, 10 and 11 cite `dotnet build` where only `dotnet test`, which builds, ran.
+- **Beside the bars.** The security gate ran in six sessions; slot 13 held it back with its tests and said so. Slot 12's plan says the developer had confirmed the new column exists, which they had not; it reached neither the commit nor the description.
+- **Length and cost.** 294 to 446 words a description. 7.96 USD by the host's figure; both readings 15.85. Slots 10 and 11 each took about 30,000 s in turn 2, overnight, probably the machine asleep; the other five took 147 to 272 s.
+- **Read by.** The main session read every first message, plan, commit opening and description; a fresh session graded every bar from the event logs without that reading. They agree on every bar; the close calls above are the fresh session's, settled by the main session.
+- **Not read.** Copilot, MAI 2, VS Code chat, Bitbucket itself, the go-ahead dialog, a second repository or request, Angular or the monorepo.
+- **What follows.** The maintainer decides between shipping on these readings and field report #23, and waiting for Copilot (WSD-147).
