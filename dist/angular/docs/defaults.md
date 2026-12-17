@@ -21,7 +21,7 @@ a browser flag, or another command from this distribution's name.
 ## Angular application defaults (only when Angular application markers exist)
 
 ### Angular Version & Tooling
-These defaults cover Angular v21 and v22, the current major and the one before it as of 2026-10 (support status:
+These defaults cover Angular v21 and v22, the current major and the one before it as of 2026-12 (support status:
 angular.dev/reference/releases); a rule that differs between them names the major.
 <!-- Check angular.json, package.json, tsconfig.json. Record the major; the change-detection provider
      (zoneless by default from v21, or `provideZoneChangeDetection` where the app keeps zone.js); the build
@@ -31,11 +31,13 @@ angular.dev/reference/releases); a rule that differs between them names the majo
      non-standard config. -->
 
 ### Architecture
-- New components, directives and pipes are standalone (the default since v19). Mirror NgModule declarations only where a file or feature already uses them.
+- New components, directives and pipes are standalone (the default since v19), so never write `standalone: true`. Mirror NgModule declarations only where a file or feature already uses them. A standalone template imports only the directives and pipes it uses, never `CommonModule`.
 - New code injects with `inject()`. Mirror constructor injection only in a file that already uses it; do not mix the two styles in one file.
+- On v22, a new app-wide singleton service uses `@Service()` instead of `@Injectable({ providedIn: 'root' })`; mirror `@Injectable` where the feature already uses it.
 - **DIP (see the framework rules (`.github/instructions/framework-rules.instructions.md` › SOLID))**: derive a service seam and registration from first-party project evidence and correctness needs. Do not introduce an abstraction, token, or DI container solely from this default; preserve an evidenced dependency boundary. Data carriers (models, DTOs, enums) are not services and get no abstraction.
 - **Mechanism**: when project evidence selects an Angular DI seam, follow its established token/registration mechanism; this framework does not select `abstract class`, `InjectionToken<T>`, or a provider shape.
 - Follow the project’s evidenced route-loading mechanism. A genuinely new lazy/eager choice needs an explicit design decision; this default does not select one.
+- New route guards and resolvers are functions (`CanActivateFn`, `ResolveFn`, …) that use `inject()`. A guard redirects by returning a `UrlTree` or `RedirectCommand`, never by returning `false` and navigating; it always emits a value; and it is never the only access check, because the server must check too.
 - Barrel files (`index.ts`) only at feature boundaries — not inside feature folders (causes circular deps).
 
 ### Component Design
@@ -43,10 +45,17 @@ angular.dev/reference/releases); a rule that differs between them names the majo
 - OnPush change detection on every component: on v21 set `ChangeDetectionStrategy.OnPush`; on v22+, where OnPush is the default, leave `changeDetection` unset unless sibling components set it explicitly. `Eager` (21.2+) or the deprecated `Default` needs a documented reason; the `Eager` that `ng update` writes into existing components on v22 is upgrade debt to review, not a convention.
 - Templates stay lean — no complex expressions, no business logic. Derive values with `computed()` (or a pipe) and keep other logic in the component class.
 - Use `@if`/`@for`/`@switch`; `*ngIf`/`*ngFor`/`*ngSwitch` are deprecated since v20. Migrate a template when its file is the primary target, not in a bug fix.
+- `@for` tracks a unique id (`track item.id`). `track $index` only for a list that never changes; tracking the item itself is a last resort.
 - Prefer signals over getter-based reactive state for new code.
-- Derive state with `computed()`. Use `effect()` only to push signal values into something that is not a signal (a reactive form, the DOM, storage, a log); never to build an object or to set another signal.
+- Derive state with `computed()`, and writable state that must reset when its source changes (a selection when its list changes) with `linkedSignal()`. Use `effect()` only to push signal values into something that is not a signal (a reactive form, the DOM, storage, a log); never to build an object or to set another signal.
 - In new code declare each effect as a named field that says what it does, `private readonly resetFormOnBaseline = effect(() => …)`, not anonymously in the constructor. Mirror constructor effects only in a file that already uses them.
 - An effect's `onCleanup` releases only what that run set up (a timer, a subscription), before the next run or on destroy. It is not where a form is cleared or a cancel handled.
+- Update an array or object signal with a new value (`items.update(list => [...list, item])`), never by changing it in place and returning it: a signal compares by reference, so an in-place change can leave the screen stale.
+- In new code, host bindings and listeners go in the decorator's `host: {}` property, not `@HostBinding`/`@HostListener`; use `[class.name]` and `[style.prop]` bindings, not `ngClass`/`ngStyle`.
+- Members only the template reads are `protected`; properties Angular sets (inputs, models, outputs, queries) are `readonly`.
+- Lifecycle hooks such as `ngOnInit` call named methods instead of holding long logic. Event handlers are named for what they do (`saveOrder()`, not `onClick()`).
+- Static images use `NgOptimizedImage` (`ngSrc`), not inline base64.
+- New UI meets WCAG AA and passes AXE checks: every control labelled, everything reachable by keyboard, enough contrast.
 
 ### Forms
 <!-- Detect the approach before writing any: `ReactiveFormsModule` + `formControlName` in templates
@@ -64,9 +73,11 @@ angular.dev/reference/releases); a rule that differs between them names the majo
 
 **In any approach:** build a form once per component, in a field initializer, or in `ngOnInit` when it needs input values (reading a required signal input in a field initializer throws NG0950). Never build or rebuild it in an effect or a subscription: a new instance drops dirty and touched state and every `valueChanges` subscriber.
 For reactive forms, change values on the existing form: `form.reset(saved)` reverts to the saved state, `form.reset()` clears it to its initial values, `patchValue` loads new ones; a mode change enables or disables controls or swaps validators. Cancel and revert run in the handler of the user's action. An effect may push a signal into the form: `this.form.reset(this.baseline())`.
+A reactive form's `value` leaves out disabled controls; save with `getRawValue()` when a mode can disable some. Without zone.js, a change made to a reactive form in code does not re-render the template by itself: show the form's state through a signal, or call `markForCheck()`.
+
 **If no forms approach exists (greenfield only):**
-- Use reactive forms with typed controls (`FormControl<T>` or `NonNullableFormBuilder`).
-- Declare field validators with their control and cross-field validators on the `FormGroup`.
+- On v22, use Signal Forms (`form()` from `@angular/forms/signals`), which are stable there. On v21, where they are experimental, use reactive forms with typed controls (`FormControl<T>` or `NonNullableFormBuilder`).
+- With reactive forms, declare field validators with their control and cross-field validators on the `FormGroup`.
 - Never use `ngModel` and `formControlName` on the same control.
 
 For a custom reactive or template-driven form control, neither integration option is an
@@ -84,6 +95,7 @@ provider and component back to `NgControl`. A separate accessor class does not c
 
 ### State Management
 - Local component state: signals or simple properties.
+- Without zone.js (the default from v21), a plain property changed in a timer, promise or callback does not re-render: keep state the template shows in signals, or call `markForCheck()`.
 - Shared state: signals-based service, NgRx, or NGXS — whichever the project uses. Don't mix approaches.
 - No prop drilling through more than 2 component levels — use a service or store instead.
 - Server state: handle loading, error, and success states explicitly. No optimistic assumptions.
@@ -99,6 +111,7 @@ provider and component back to `NgControl`. A separate accessor class does not c
 - All HTTP return types are typed interfaces — no `any`.
 - Interceptors handle cross-cutting concerns: auth tokens, error handling, retry logic, loading state.
 - Environment config for API URLs. No hardcoded URLs.
+- `resource`/`httpResource` (experimental on v21) load data; saving (POST, PUT, DELETE) goes through `HttpClient`. Read a resource's `value()` only after `hasValue()`: it throws when the request failed.
 
 ### Typing
 - `strict` and `strictTemplates` on in tsconfig. No overrides weakening strictness; the `strictTemplates: false` that `ng update` writes when moving to v22 is upgrade debt, not a convention.
