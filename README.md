@@ -138,7 +138,7 @@ distribution's `docs/enforcement-surfaces.md` lists it surface by surface.
 
 ## Status
 
-Current shipped version is **v1.0.3** across all three distributions. Release history:
+Current shipped version is **v1.0.4** across all three distributions. Release history:
 [CHANGELOG.md](./CHANGELOG.md).
 
 ## For maintainers

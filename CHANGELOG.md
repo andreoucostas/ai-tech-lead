@@ -11,7 +11,7 @@
 > preserved legacy changelogs: [`meta/changelogs/legacy-dotnet.md`](meta/changelogs/legacy-dotnet.md)
 > and [`meta/changelogs/legacy-angular.md`](meta/changelogs/legacy-angular.md).
 
-## 1.0.4 — Unreleased
+## 1.0.4 — 2026-12-18
 
 - **The .NET `/bootstrap` keeps a debt-rated pattern out of the conventions, and `/rebootstrap` says which lines get no claim (guarded, the dotnet `bootstrap.md`, `rebootstrap.md` of all three stacks; text only; B-606 done).** The .NET Conventions bullet gets the two sentences the angular and monorepo files carry; the .NET defaults state no rule on what a construct is for, so no third sentence and no construct check. The stop-path record was dry-run on the shipped `bootstrap-baseline.ps1` in a throwaway repository (maintainer, in chat 2026-12-17: "Test, then fix"): a rewritten line recorded with no claim is `UNCLAIMED` and the next Impact says `RESULT stop`, as does a line kept as deliberate with its decision added; but a claim listed for the rewritten line with no evidence is refused (exit 1), and one listed with the old line's evidence file is accepted, a false record. The `Conventions re-check` now says to list no claim for a line it rewrote or added. Wording from a Fable 5.2 review.
 
