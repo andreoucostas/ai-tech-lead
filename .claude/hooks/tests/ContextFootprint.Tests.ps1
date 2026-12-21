@@ -101,7 +101,11 @@ try {
     $rules = $null
     try {
         $dir = New-Scratch $tmp 'autoload'
-        Write-Text (Join-Path $dir 'dist/dotnet/.claude/rules/team.md') (('r' * 1999) + $lf)
+        # Counting coverage must fit the real remaining ceiling, not waive a breach the larger baseline
+        # introduced. Keep the historical 2000-byte fixture when headroom allows, otherwise shrink it.
+        $ruleBytes = [Math]::Min(2000, 40000 - $baseUsed - 1)
+        if ($ruleBytes -lt 1) { throw "no dotnet static.claude headroom for the always-loaded fixture (base $baseUsed)" }
+        Write-Text (Join-Path $dir 'dist/dotnet/.claude/rules/team.md') (('r' * ($ruleBytes - 1)) + $lf)
         $inst = '---' + $lf + 'applyTo: "**"' + $lf + '---' + $lf + ('i' * 1500) + $lf
         $scoped = '---' + $lf + 'applyTo: "src/**"' + $lf + '---' + $lf + ('s' * 900) + $lf
         $cop = ('p' * 1199) + $lf
@@ -114,7 +118,7 @@ try {
             Exit    = $u.Exit
             Claude  = [int]$doc.derived.dotnet.'static.claude.chars'
             Copilot = [int]$doc.derived.dotnet.'static.copilot.chars'
-            WantRules   = 2000
+            WantRules   = $ruleBytes
             WantCopilot = $utf8.GetByteCount($inst) + $utf8.GetByteCount($cop)
         }
     } catch { $rules = [pscustomobject]@{ Exit = -1; Err = $_.Exception.Message } }
