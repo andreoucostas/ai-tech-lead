@@ -3,7 +3,7 @@
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $psExe = (Get-Process -Id $PID).Path
-$cases = @('PowerShell docs sync', 'AGENTS.md byte budget', 'bracketed repository path', 'wiki owner field', 'emptied GitHub skills tree', 'linked GitHub skills tree', 'linked empty GitHub skills tree', 'mandatory checking scripts and outcome propagation', 'real wiki read failure is CANT-VERIFY', 'missing checker preserves demonstrated finding precedence', 'available checker finding survives another missing checker')
+$cases = @('PowerShell docs sync', 'AGENTS.md byte budget', 'bracketed repository path', 'wiki owner field', 'emptied GitHub skills tree', 'linked GitHub skills tree', 'linked empty GitHub skills tree')
 $failed = 0
 
 function Invoke-DocsSyncCandidate {
@@ -11,27 +11,6 @@ function Invoke-DocsSyncCandidate {
     $script = Join-Path $Root 'scripts/docs-sync-check.ps1'
     $output = & $psExe -NoProfile -File $script 2>&1 | Out-String
     return [pscustomobject]@{ Exit = [int]$LASTEXITCODE; Output = $output }
-}
-
-function New-HealthFixture {
-    param([string]$Root, [string[]]$RealCheckers = @())
-    $utf8NoBom = [Text.UTF8Encoding]::new($false)
-    $scripts = Join-Path $Root 'scripts'
-    New-Item -ItemType Directory -Force -Path $scripts, (Join-Path $Root 'docs'), (Join-Path $Root '.claude/skills') | Out-Null
-    Copy-Item -LiteralPath (Join-Path $repoRoot 'dist/dotnet/scripts/docs-sync-check.ps1') -Destination $scripts -Force
-    foreach ($file in @('AGENTS.md', 'TECH_DEBT.md', 'FRAMEWORK-CONTEXT.md', 'docs/enforcement-surfaces.md')) {
-        [IO.File]::WriteAllText((Join-Path $Root $file), "# Fixture`n", $utf8NoBom)
-    }
-    foreach ($name in @('template-checks.ps1', 'wiki-check.ps1', 'hazard-check.ps1')) {
-        $destination = Join-Path $scripts $name
-        if ($RealCheckers -contains $name) {
-            Copy-Item -LiteralPath (Join-Path $repoRoot "dist/dotnet/scripts/$name") -Destination $destination -Force
-        } else {
-            [IO.File]::WriteAllText($destination, "exit 0`n", $utf8NoBom)
-        }
-    }
-    [IO.File]::WriteAllText((Join-Path $scripts 'warehouse-map-check.ps1'), "Write-Output 'WAREHOUSE_MAP current'; exit 0`n", $utf8NoBom)
-    return $scripts
 }
 
 foreach ($case in $cases) {
@@ -194,149 +173,6 @@ foreach ($case in $cases) {
             $wired = Invoke-DocsSyncCandidate -Root $scratch
             if ($wired.Exit -ne 1 -or $wired.Output -notmatch 'duplicate owner' -or $wired.Output -notmatch 'team wiki checks failed') { throw "docs-sync-check did not surface the owner finding (exit $($wired.Exit)): $($wired.Output)" }
             Write-Host "[ok] ${case} -- a valid or absent owner passes; an empty, duplicate or injected one fails with its own message"
-        } catch {
-            $failed++
-            [Console]::Error.WriteLine("[FAIL] ${case} -- $($_.Exception.Message)")
-        } finally {
-            if (Test-Path -LiteralPath $scratch) { Remove-Item -LiteralPath $scratch -Recurse -Force }
-        }
-        continue
-    }
-    if ($case -eq 'mandatory checking scripts and outcome propagation') {
-        # A missing required checker is an incomplete examination, not a clean result or a content finding.
-        try {
-            $utf8NoBom = [Text.UTF8Encoding]::new($false)
-            $scripts = New-HealthFixture -Root $scratch
-            $mandatory = @('template-checks.ps1', 'wiki-check.ps1', 'hazard-check.ps1')
-            $warehouse = Join-Path $scripts 'warehouse-map-check.ps1'
-
-            $complete = Invoke-DocsSyncCandidate -Root $scratch
-            if ($complete.Exit -ne 0) { throw "the complete fixture exited $($complete.Exit): $($complete.Output)" }
-            $problems = @()
-            foreach ($name in $mandatory) {
-                $path = Join-Path $scripts $name
-                $bytes = [IO.File]::ReadAllBytes($path)
-                try {
-                    [IO.File]::Delete($path)
-                    $result = Invoke-DocsSyncCandidate -Root $scratch
-                    if ($result.Exit -ne 2 -or $result.Output -notmatch 'CANT-VERIFY:' -or
-                        $result.Output -notmatch [regex]::Escape($name) -or
-                        $result.Output.Contains('All AI Tech Lead framework checks passed.')) {
-                        $problems += "missing $name exited $($result.Exit), expected 2 with CANT-VERIFY and no pass: $($result.Output)"
-                    }
-                } finally {
-                    [IO.File]::WriteAllBytes($path, $bytes)
-                }
-            }
-
-            $wiki = Join-Path $scripts 'wiki-check.ps1'
-            [IO.File]::WriteAllText($wiki, "Write-Output 'CANT-VERIFY: fixture wiki input unreadable'; exit 2`n", $utf8NoBom)
-            $wikiUnreadable = Invoke-DocsSyncCandidate -Root $scratch
-            if ($wikiUnreadable.Exit -ne 2 -or $wikiUnreadable.Output -notmatch 'CANT-VERIFY:') {
-                $problems += "wiki exit 2 propagated as $($wikiUnreadable.Exit), expected 2: $($wikiUnreadable.Output)"
-            }
-            [IO.File]::WriteAllText($wiki, "exit 0`n", $utf8NoBom)
-
-            $hazard = Join-Path $scripts 'hazard-check.ps1'
-            [IO.File]::WriteAllText($hazard, "Write-Output 'FAIL: fixture hazard'; exit 1`n", $utf8NoBom)
-            $hazardFinding = Invoke-DocsSyncCandidate -Root $scratch
-            if ($hazardFinding.Exit -ne 1 -or $hazardFinding.Output -notmatch 'hazard map checks failed') {
-                $problems += "a demonstrated hazard finding exited $($hazardFinding.Exit), expected 1: $($hazardFinding.Output)"
-            }
-            [IO.File]::WriteAllText($hazard, "exit 0`n", $utf8NoBom)
-
-            $template = Join-Path $scripts 'template-checks.ps1'
-            [IO.File]::WriteAllText($template, "Write-Output 'FAIL: fixture template finding'; exit 3`n", $utf8NoBom)
-            $templateFinding = Invoke-DocsSyncCandidate -Root $scratch
-            if ($templateFinding.Exit -ne 1 -or $templateFinding.Output -notmatch 'deterministic framework checks failed') {
-                $problems += "template exit 3 propagated as $($templateFinding.Exit), expected content-failure exit 1: $($templateFinding.Output)"
-            }
-            foreach ($code in @(2, 7)) {
-                [IO.File]::WriteAllText($template, "exit $code`n", $utf8NoBom)
-                $templateUnreadable = Invoke-DocsSyncCandidate -Root $scratch
-                if ($templateUnreadable.Exit -ne 2 -or $templateUnreadable.Output -notmatch 'CANT-VERIFY:') {
-                    $problems += "template exit $code propagated as $($templateUnreadable.Exit), expected CANT-VERIFY exit 2: $($templateUnreadable.Output)"
-                }
-            }
-            [IO.File]::WriteAllText($template, "exit 0`n", $utf8NoBom)
-
-            [IO.File]::WriteAllText($warehouse, "Write-Output 'fixture warehouse input unreadable'; exit 2`n", $utf8NoBom)
-            $warehouseAdvisory = Invoke-DocsSyncCandidate -Root $scratch
-            if ($warehouseAdvisory.Exit -ne 0 -or $warehouseAdvisory.Output -notmatch 'warehouse map could not be verified') {
-                $problems += "the warehouse advisory stopped being advisory: exit $($warehouseAdvisory.Exit): $($warehouseAdvisory.Output)"
-            }
-
-            if ($problems.Count -gt 0) { throw ($problems -join "`n") }
-            Write-Host "[ok] ${case} -- every required checker is mandatory, exit 2 stays distinct from findings, and warehouse stays advisory"
-        } catch {
-            $failed++
-            [Console]::Error.WriteLine("[FAIL] ${case} -- $($_.Exception.Message)")
-        } finally {
-            if (Test-Path -LiteralPath $scratch) { Remove-Item -LiteralPath $scratch -Recurse -Force }
-        }
-        continue
-    }
-    if ($case -eq 'real wiki read failure is CANT-VERIFY') {
-        # A share violation reaches wiki-check's uncaught entry ReadAllText: child exit 1 is a host
-        # failure here, not a demonstrated content finding (which always emits a FAIL line).
-        $lock = $null
-        try {
-            $scripts = New-HealthFixture -Root $scratch -RealCheckers @('wiki-check.ps1')
-            $wikiDir = Join-Path $scratch 'docs/wiki'
-            New-Item -ItemType Directory -Force -Path $wikiDir | Out-Null
-            $utf8NoBom = [Text.UTF8Encoding]::new($false)
-            $dash = [string][char]0x2014
-            [IO.File]::WriteAllText((Join-Path $wikiDir 'INDEX.md'), "- [context] [locked](./locked.md) $dash Locked fixture`n", $utf8NoBom)
-            $entry = Join-Path $wikiDir 'locked.md'
-            $text = @('---', 'name: locked', 'description: Locked fixture', 'type: context', 'scope: fixture', 'status: unverified', 'last-verified: never', '---', 'Locked fixture') -join "`n"
-            [IO.File]::WriteAllText($entry, $text + "`n", $utf8NoBom)
-            $lock = [IO.File]::Open($entry, [IO.FileMode]::Open, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
-            $result = Invoke-DocsSyncCandidate -Root $scratch
-            if ($result.Exit -ne 2 -or $result.Output -notmatch 'CANT-VERIFY:' -or $result.Output -match 'FAIL: team wiki checks failed') {
-                throw "a real wiki read failure exited $($result.Exit), expected CANT-VERIFY exit 2 without a content-failure line: $($result.Output)"
-            }
-            Write-Host "[ok] ${case} -- an uncaught entry read error is not misreported as a content finding"
-        } catch {
-            $failed++
-            [Console]::Error.WriteLine("[FAIL] ${case} -- $($_.Exception.Message)")
-        } finally {
-            if ($null -ne $lock) { $lock.Dispose() }
-            if (Test-Path -LiteralPath $scratch) { Remove-Item -LiteralPath $scratch -Recurse -Force }
-        }
-        continue
-    }
-    if ($case -eq 'missing checker preserves demonstrated finding precedence') {
-        try {
-            $scripts = New-HealthFixture -Root $scratch
-            Remove-Item -LiteralPath (Join-Path $scripts 'hazard-check.ps1') -Force
-            [IO.File]::WriteAllText((Join-Path $scratch 'AGENTS.md'), "# Fixture`nBOOTSTRAP_PENDING`n", [Text.UTF8Encoding]::new($false))
-            $result = Invoke-DocsSyncCandidate -Root $scratch
-            if ($result.Exit -ne 1 -or $result.Output -notmatch 'BOOTSTRAP_PENDING' -or
-                $result.Output -notmatch 'CANT-VERIFY:' -or $result.Output -notmatch 'hazard-check.ps1') {
-                throw "a demonstrated finding beside a missing checker exited $($result.Exit), expected exit 1 with both results: $($result.Output)"
-            }
-            Write-Host "[ok] ${case} -- the demonstrated finding keeps exit 1 and the missing checker stays visible as CANT-VERIFY"
-        } catch {
-            $failed++
-            [Console]::Error.WriteLine("[FAIL] ${case} -- $($_.Exception.Message)")
-        } finally {
-            if (Test-Path -LiteralPath $scratch) { Remove-Item -LiteralPath $scratch -Recurse -Force }
-        }
-        continue
-    }
-    if ($case -eq 'available checker finding survives another missing checker') {
-        try {
-            $scripts = New-HealthFixture -Root $scratch
-            $utf8NoBom = [Text.UTF8Encoding]::new($false)
-            [IO.File]::WriteAllText((Join-Path $scripts 'wiki-check.ps1'), "Write-Output 'FAIL: fixture wiki finding'; exit 1`n", $utf8NoBom)
-            Remove-Item -LiteralPath (Join-Path $scripts 'hazard-check.ps1') -Force
-            $result = Invoke-DocsSyncCandidate -Root $scratch
-            if ($result.Exit -ne 1 -or $result.Output -notmatch 'FAIL: fixture wiki finding' -or
-                $result.Output -notmatch 'team wiki checks failed' -or $result.Output -notmatch 'CANT-VERIFY:' -or
-                $result.Output -notmatch 'hazard-check.ps1') {
-                throw "an available wiki finding beside missing hazard-check exited $($result.Exit), expected exit 1 with both results: $($result.Output)"
-            }
-            Write-Host "[ok] ${case} -- an available child finding keeps exit 1 while the missing checker stays CANT-VERIFY"
         } catch {
             $failed++
             [Console]::Error.WriteLine("[FAIL] ${case} -- $($_.Exception.Message)")

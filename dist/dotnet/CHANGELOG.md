@@ -4,20 +4,6 @@
 > **your** repo, and what (if anything) you need to do.
 > Architecture decisions you record live in `docs/architecture-decisions.md`.
 
-## 1.0.5 — Unreleased
-
-**What you must do**
-
-- If `scripts/docs-sync-check.ps1` reports `CANT-VERIFY` because a required checker is missing, restore the framework scripts (reinstall if needed) and rerun it. Exit 2 means the examination was incomplete, not that your repository passed.
-- When an agent prepares an architecture decision or team-wiki entry before your plan go-ahead, review the prepared text and give the applicable approval before it writes the file.
-
-**What your developers will see**
-
-- The health check now requires the template, wiki and hazard checkers to exist and run. Missing or unreadable required inputs produce `CANT-VERIFY` and exit 2; demonstrated findings produce exit 1. Available checkers still run when another is missing. The warehouse map check remains advisory.
-- `/security-gate` now has a verdict for every case. Any medium finding without both explicit acceptance from the developer or authorised owner and an accepted-risk rationale requests changes; an auditor or agent rationale is only a recommendation. Accepted risk never overrides a critical or high finding, and an auditor error, timeout, non-return or unusable output ends as `CANNOT EXAMINE` without writing `SECURITY_FINDINGS.md`. Copilot invokes the auditor sequentially when subagents are unavailable.
-- A skill invoked before planning can inspect and prepare, but writes no file until the applicable approval; every write step in a skill waits for that approval. ADR and team-wiki preparation stays in chat until then.
-- `/rebootstrap` Phase 3d records a claim only when current evidence supports the whole statement. A rewritten convention the code does not follow yet is reported as `UNCLAIMED`; an unlisted claim keeps its previous evidence.
-
 ## 1.0.4 — 2026-12-18
 
 **What you must do**

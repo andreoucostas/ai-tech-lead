@@ -248,14 +248,12 @@ If this command is ever run with no developer present to answer, take the "skip 
 
 ### 3d: Re-record the rebootstrap baseline
 
-After 3a–3c, record the baseline again as `/bootstrap` 3f does. List a claim only when current
-evidence supports the whole statement. For a line the Conventions re-check rewrote or added, list
-no claim: the code does not follow it yet, so Record prints it as `UNCLAIMED`; name that statement
-in the report. List every other claim this run added or changed, and every rechecked claim the
-recheck confirmed, with its current evidence. Leave out a claim the recheck found wrong whose
-change was not applied: an unlisted claim keeps its previous evidence, so the next run reports it
-again. Name each such claim in the report. If the completion gate's repairs change `AGENTS.md`,
-the hazard table or a file `framework-ownership.json` does not list, record again.
+After 3a–3c, record the baseline again as `/bootstrap` 3f does. List every claim this run added or
+changed, and every rechecked claim the recheck confirmed, with its current evidence. Leave out a
+claim the recheck found wrong whose change was not applied: an unlisted claim keeps its previous
+evidence, so the next run reports it again. Name each such claim in the report. If the completion
+gate's repairs change `AGENTS.md`, the hazard table or a file `framework-ownership.json` does not
+list, record again.
 
 ---
 

@@ -43,7 +43,7 @@ When given any task, follow this execution model:
 
 ### 1. Classify the intent — and run that workflow without being asked
 Natural-language requests trigger a workflow: classify silently, announce it in one line, and apply its rails. Ask if two fit; answer pure questions directly. Compound requests retain non-negotiables.
-When a task matches a skill in `AGENTS.md > Common Tasks`, invoke that skill with your skill tool before planning or editing for read-only inspection and preparation only. Until the applicable approval under section 2 or that workflow's own explicit approval rule, write no file, including documentation or repository knowledge; every write step in a skill waits for that approval.
+When a task matches a skill in `AGENTS.md > Common Tasks`, invoke that skill with your skill tool before planning or editing.
 
 <!-- @stack:workflow-bullets -->
 - **Debt cleanup** — *tech debt / cleanup debt*: confirm relevant `TECH_DEBT.md` items still exist and respect dismissed proposals unless materially changed evidence is named → apply Verification command discovery; without a harness, use the strongest evidenced check rather than adding one → recommend fix-now vs defer → update the file after fixes → report outcomes, validation, and diff.

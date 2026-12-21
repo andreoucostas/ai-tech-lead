@@ -10,7 +10,6 @@ $checklist = [IO.File]::ReadAllText((Join-Path $root 'docs\upgrade-checklist.md'
 # The commands wrap prose across lines; assert on the flattened text so a re-wrap cannot redden a case.
 $flat = $command -replace '\s+', ' '
 $flatAgent = $copilotAgent -replace '\s+', ' '
-$flatSkill = $copilotSkill -replace '\s+', ' '
 
 function Find-UnsafeHistoricalSentinel([string]$Markdown) {
     return $Markdown -match 'SENTINEL[_-](FAKE[_-])?(ACCOUNT|HOST|HOME|SECRET|TRANSCRIPT|DERIVATIVE)'
@@ -148,55 +147,6 @@ It 'every reviewer wrapper declares the same read, search, execute tool list and
     if (Test-Path $slide) {
         Assert (-not ([IO.File]::ReadAllText($slide) -match 'structured read-only pass')) 'framework-technical slide still calls /review a read-only pass'
     }
-}
-
-It 'verdict thresholds are exhaustive and accepted risk cannot override critical or high' {
-    Assert ($flat.Contains('### Verdict: APPROVE | REQUEST CHANGES | BLOCK | CANNOT EXAMINE')) 'CANNOT EXAMINE is missing from the verdict output'
-    foreach ($required in @(
-        'apply in this order; accepted risk never overrides `critical` or `high`',
-        'any `medium` finding without explicit acceptance from the developer or authorised owner',
-        'whether or not it shares the change''s blast radius',
-        'only when no finding is `critical`, `high`, or unaccepted `medium`',
-        'every remaining finding is `low` or a `medium` with explicit acceptance from the developer or authorised owner and an accepted-risk rationale'
-    )) { Assert ($flat.Contains($required)) "exhaustive verdict rule missing: $required" }
-}
-
-It 'auditor failure is terminal CANNOT EXAMINE on the command and Copilot skill' {
-    foreach ($required in @(
-        'Auditor error, timeout, non-return, or missing, malformed, or unusable output is `CANNOT EXAMINE`, not an approval; stop.',
-        'If the verdict is `CANNOT EXAMINE`, do not modify `SECURITY_FINDINGS.md`.',
-        '`legacy schema`, `CANNOT EXAMINE`'
-    )) { Assert ($flat.Contains($required)) "terminal auditor-failure rule missing: $required" }
-    foreach ($required in @(
-        'invoke it sequentially if subagents are unavailable',
-        'error, timeout, non-return, or unusable output is `CANNOT EXAMINE`',
-        'APPROVE / REQUEST CHANGES / BLOCK / CANNOT EXAMINE'
-    )) { Assert ($flatSkill.Contains($required)) "Copilot skill terminal-failure rule missing: $required" }
-    Assert ($flatSkill -notmatch 'run its applicable checklist directly') 'Copilot skill still substitutes a direct checklist for the required auditor'
-}
-
-It 'accepted risk requires the developer or authorised owner, not an auditor or agent rationale' {
-    foreach ($required in @(
-        'from the developer or authorised owner',
-        'An auditor- or agent-authored rationale is a recommendation, not acceptance',
-        'the Action column names the authorised owner and the explicit acceptance'
-    )) { Assert ($flat.Contains($required)) "owner-acceptance rule missing: $required" }
-}
-
-It 'rationale without owner acceptance is unaccepted and requests changes' {
-    $request = [regex]::Match($command, '(?m)^- `REQUEST CHANGES`: (.+)$')
-    $approve = [regex]::Match($command, '(?m)^- `APPROVE`: (.+)$')
-    Assert ($request.Success -and $approve.Success) 'REQUEST CHANGES or APPROVE threshold line is missing'
-    Assert ($request.Groups[1].Value.Contains('any `medium` finding without explicit acceptance from the developer or authorised owner')) "REQUEST CHANGES still keys on rationale instead of acceptance: $($request.Groups[1].Value)"
-    Assert ($approve.Groups[1].Value.Contains('with explicit acceptance from the developer or authorised owner and an accepted-risk rationale')) "APPROVE does not require both acceptance and rationale: $($approve.Groups[1].Value)"
-    Assert ($flat.Contains('without the developer or authorised owner''s explicit acceptance, the finding is unaccepted')) 'rationale without acceptance is not defined as unaccepted'
-}
-
-It 'acceptance without rationale also requests changes' {
-    $request = [regex]::Match($command, '(?m)^- `REQUEST CHANGES`: (.+)$')
-    Assert ($request.Success) 'REQUEST CHANGES threshold line is missing'
-    Assert ($request.Groups[1].Value.Contains('or without an accepted-risk rationale')) "REQUEST CHANGES does not cover acceptance without rationale: $($request.Groups[1].Value)"
-    Assert ($flat.Contains('Acceptance without an accepted-risk rationale also leaves the finding unaccepted for this gate.')) 'acceptance without rationale is not defined as unaccepted'
 }
 
 exit (Write-TestSummary 'SecurityReviewContract.Tests')

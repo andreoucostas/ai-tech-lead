@@ -163,13 +163,13 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 20806,
-          "tok": 5202
+          "chars": 20550,
+          "tok": 5138
         },
         {
           "path": "AGENTS.md",
-          "chars": 7472,
-          "tok": 1868
+          "chars": 7199,
+          "tok": 1800
         }
       ],
       "static.copilot": [
@@ -180,13 +180,13 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 20806,
-          "tok": 5202
+          "chars": 20550,
+          "tok": 5138
         },
         {
           "path": "AGENTS.md",
-          "chars": 7472,
-          "tok": 1868
+          "chars": 7199,
+          "tok": 1800
         }
       ],
       "instructed": [
@@ -237,8 +237,8 @@
         },
         {
           "path": "docs/reference.md",
-          "chars": 17696,
-          "tok": 4424
+          "chars": 17598,
+          "tok": 4400
         },
         {
           "path": "docs/upgrade-checklist.md",
@@ -388,8 +388,8 @@
         },
         {
           "path": ".claude/commands/rebootstrap.md#body",
-          "chars": 27994,
-          "tok": 6998
+          "chars": 27745,
+          "tok": 6936
         },
         {
           "path": ".claude/commands/refactor.md#body",
@@ -403,8 +403,8 @@
         },
         {
           "path": ".claude/commands/security-gate.md#body",
-          "chars": 11819,
-          "tok": 2955
+          "chars": 10761,
+          "tok": 2690
         },
         {
           "path": ".claude/commands/test.md#body",
@@ -423,8 +423,8 @@
         },
         {
           "path": ".claude/skills/create-adr/SKILL.md#body",
-          "chars": 2132,
-          "tok": 533
+          "chars": 1929,
+          "tok": 482
         },
         {
           "path": ".claude/skills/dependency-audit/SKILL.md#body",
@@ -453,8 +453,8 @@
         },
         {
           "path": ".claude/skills/remember-for-team/SKILL.md#body",
-          "chars": 3080,
-          "tok": 770
+          "chars": 2892,
+          "tok": 723
         }
       ]
     },
@@ -597,13 +597,13 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 19942,
-          "tok": 4986
+          "chars": 19686,
+          "tok": 4922
         },
         {
           "path": "AGENTS.md",
-          "chars": 8226,
-          "tok": 2056
+          "chars": 7953,
+          "tok": 1988
         }
       ],
       "static.copilot": [
@@ -614,13 +614,13 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 19942,
-          "tok": 4986
+          "chars": 19686,
+          "tok": 4922
         },
         {
           "path": "AGENTS.md",
-          "chars": 8226,
-          "tok": 2056
+          "chars": 7953,
+          "tok": 1988
         }
       ],
       "instructed": [
@@ -671,8 +671,8 @@
         },
         {
           "path": "docs/reference.md",
-          "chars": 17590,
-          "tok": 4398
+          "chars": 17492,
+          "tok": 4373
         },
         {
           "path": "docs/upgrade-checklist.md",
@@ -822,8 +822,8 @@
         },
         {
           "path": ".claude/commands/rebootstrap.md#body",
-          "chars": 26347,
-          "tok": 6587
+          "chars": 26098,
+          "tok": 6524
         },
         {
           "path": ".claude/commands/refactor.md#body",
@@ -837,8 +837,8 @@
         },
         {
           "path": ".claude/commands/security-gate.md#body",
-          "chars": 11923,
-          "tok": 2981
+          "chars": 10865,
+          "tok": 2716
         },
         {
           "path": ".claude/commands/test.md#body",
@@ -852,8 +852,8 @@
         },
         {
           "path": ".claude/skills/create-adr/SKILL.md#body",
-          "chars": 2132,
-          "tok": 533
+          "chars": 1929,
+          "tok": 482
         },
         {
           "path": ".claude/skills/dependency-audit/SKILL.md#body",
@@ -872,8 +872,8 @@
         },
         {
           "path": ".claude/skills/remember-for-team/SKILL.md#body",
-          "chars": 3080,
-          "tok": 770
+          "chars": 2892,
+          "tok": 723
         }
       ]
     },
@@ -1031,13 +1031,13 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 21547,
-          "tok": 5387
+          "chars": 21291,
+          "tok": 5323
         },
         {
           "path": "AGENTS.md",
-          "chars": 9518,
-          "tok": 2380
+          "chars": 9245,
+          "tok": 2311
         }
       ],
       "static.copilot": [
@@ -1048,13 +1048,13 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 21547,
-          "tok": 5387
+          "chars": 21291,
+          "tok": 5323
         },
         {
           "path": "AGENTS.md",
-          "chars": 9518,
-          "tok": 2380
+          "chars": 9245,
+          "tok": 2311
         }
       ],
       "instructed": [
@@ -1105,8 +1105,8 @@
         },
         {
           "path": "docs/reference.md",
-          "chars": 17715,
-          "tok": 4429
+          "chars": 17617,
+          "tok": 4404
         },
         {
           "path": "docs/upgrade-checklist.md",
@@ -1256,8 +1256,8 @@
         },
         {
           "path": ".claude/commands/rebootstrap.md#body",
-          "chars": 30550,
-          "tok": 7638
+          "chars": 30301,
+          "tok": 7575
         },
         {
           "path": ".claude/commands/refactor.md#body",
@@ -1271,8 +1271,8 @@
         },
         {
           "path": ".claude/commands/security-gate.md#body",
-          "chars": 12995,
-          "tok": 3249
+          "chars": 11937,
+          "tok": 2984
         },
         {
           "path": ".claude/commands/test.md#body",
@@ -1291,8 +1291,8 @@
         },
         {
           "path": ".claude/skills/create-adr/SKILL.md#body",
-          "chars": 2132,
-          "tok": 533
+          "chars": 1929,
+          "tok": 482
         },
         {
           "path": ".claude/skills/dependency-audit/SKILL.md#body",
@@ -1321,38 +1321,38 @@
         },
         {
           "path": ".claude/skills/remember-for-team/SKILL.md#body",
-          "chars": 3080,
-          "tok": 770
+          "chars": 2892,
+          "tok": 723
         }
       ]
     }
   },
   "derived": {
     "dotnet": {
-      "static.claude.chars": 38515,
-      "static.claude.tok": 9629,
-      "static.copilot.chars": 28355,
-      "static.copilot.tok": 7089,
+      "static.claude.chars": 37986,
+      "static.claude.tok": 9496,
+      "static.copilot.chars": 27826,
+      "static.copilot.tok": 6956,
       "prompt.max.chars": 4177,
       "prompt.max.tok": 1044
     },
     "angular": {
-      "static.claude.chars": 36651,
-      "static.claude.tok": 9163,
-      "static.copilot.chars": 28245,
-      "static.copilot.tok": 7061,
+      "static.claude.chars": 36122,
+      "static.claude.tok": 9030,
+      "static.copilot.chars": 27716,
+      "static.copilot.tok": 6929,
       "prompt.max.chars": 3980,
       "prompt.max.tok": 995
     },
     "monorepo": {
-      "static.claude.chars": 41690,
-      "static.claude.tok": 10422,
-      "static.copilot.chars": 31142,
-      "static.copilot.tok": 7786,
+      "static.claude.chars": 41161,
+      "static.claude.tok": 10290,
+      "static.copilot.chars": 30613,
+      "static.copilot.tok": 7653,
       "prompt.max.chars": 4592,
       "prompt.max.tok": 1148
     },
-    "monorepo-claude-ratio-permille": 1082
+    "monorepo-claude-ratio-permille": 1084
   },
   "_notes": [
     "Claude frontmatter is a stable over-approximation of harness injection.",

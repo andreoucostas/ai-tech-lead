@@ -755,71 +755,6 @@ function Assert-RepositoryKnowledgeCaptureContracts {
     }
 }
 
-function Assert-PrePlanSkillWritesWaitForApproval {
-    param([object[]]$DistEntries)
-    foreach ($dist in $DistEntries) {
-        $carriers = @(
-            @{ Path = 'AGENTS.md'; Required = @(
-                'before planning or editing for read-only inspection and preparation only',
-                'Agentic Workflow section 2',
-                'write no file, including documentation or repository knowledge',
-                'every write step in a skill waits for that approval',
-                'own explicit approval rule'
-            ) }
-            @{ Path = '.github/instructions/framework-rules.instructions.md'; Required = @(
-                'before planning or editing for read-only inspection and preparation only',
-                'applicable approval under section 2',
-                'write no file, including documentation or repository knowledge',
-                'every write step in a skill waits for that approval',
-                'own explicit approval rule'
-            ) }
-            @{ Path = '.claude/skills/create-adr/SKILL.md'; Required = @(
-                'prepare the ADR in chat only',
-                'do not append or edit the ADR, its index, or Conventions until the applicable approval'
-            ) }
-            @{ Path = '.claude/skills/remember-for-team/SKILL.md'; Required = @(
-                'prepare the entry in chat only',
-                'do not create or edit the wiki entry or its index until that approval'
-            ) }
-            @{ Path = 'docs/getting-started.md'; Required = @('Nothing has changed yet.') }
-        )
-        foreach ($carrier in $carriers) {
-            $normalized = [regex]::Replace((Read-DistCarrier $dist $carrier.Path), '\s+', ' ')
-            foreach ($required in $carrier.Required) {
-                if ($normalized.IndexOf($required, [StringComparison]::Ordinal) -lt 0) {
-                    throw "$($dist.Name)/$($carrier.Path) omits the pre-plan write boundary '$required'"
-                }
-            }
-        }
-    }
-}
-
-function Assert-RebootstrapClaimEvidenceException {
-    param([object[]]$DistEntries)
-    foreach ($dist in $DistEntries) {
-        $relative = '.claude/commands/rebootstrap.md'
-        $text = Read-DistCarrier $dist $relative
-        $section = [regex]::Match($text, '(?ms)^### 3d:.*?(?=^---|\z)')
-        if (-not $section.Success) { throw "$($dist.Name)/$relative has no 3d recording section" }
-        $normalized = [regex]::Replace($section.Value, '\s+', ' ')
-        foreach ($required in @(
-            'List a claim only when current evidence supports the whole statement.',
-            'For a line the Conventions re-check rewrote or added, list no claim: the code does not follow it yet, so Record prints it as `UNCLAIMED`; name that statement in the report.',
-            'List every other claim this run added or changed, and every rechecked claim the recheck confirmed, with its current evidence.',
-            # B-607: evidence carry-forward is pinned; the unexecuted next-run-report attack is separate.
-            'an unlisted claim keeps its previous evidence'
-        )) {
-            if ($normalized.IndexOf($required, [StringComparison]::Ordinal) -lt 0) {
-                throw "$($dist.Name)/$relative 3d omits the claim-evidence rule '$required'"
-            }
-        }
-        $whole = [regex]::Replace($text, '\s+', ' ')
-        if ($whole.IndexOf('In 3d, list no claim for a line this re-check rewrote or added', [StringComparison]::Ordinal) -lt 0) {
-            throw "$($dist.Name)/$relative dropped the original Conventions re-check exception instead of repeating it in 3d"
-        }
-    }
-}
-
 function New-Fixture {
     $root = Join-Path ([IO.Path]::GetTempPath()) ('doc-claims-' + [guid]::NewGuid().ToString('N'))
     [IO.Directory]::CreateDirectory($root) | Out-Null
@@ -987,14 +922,6 @@ PASS requires exit code 0 and the final line ``All AI Tech Lead framework checks
     catch { $caught = $_.Exception.Message }
     Assert ($caught -like "*omits supported host invocation*$($completionHosts[0].Command)*") `
         "removing the PowerShell 7 invocation was not rejected precisely: $caught"
-}
-
-It 'pre-plan skills inspect and prepare without persistent writes before approval' {
-    Assert-PrePlanSkillWritesWaitForApproval -DistEntries $distEntries
-}
-
-It 'rebootstrap 3d records only evidence-backed claims and preserves carry-forward' {
-    Assert-RebootstrapClaimEvidenceException -DistEntries $distEntries
 }
 
 exit (Write-TestSummary 'DocClaims.Tests')

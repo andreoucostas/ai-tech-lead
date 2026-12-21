@@ -13,8 +13,6 @@ Full ADRs live in **`docs/architecture-decisions.md`** (append-only, loaded on d
 
 **Why split:** `AGENTS.md` loads on nearly every agent turn and anchors the prompt-cache prefix. Pasting full ADRs into it would grow the always-loaded base *and* bust the cache on every write. Keeping the detail in a separate file keeps AGENTS.md small and the cache warm. (When `/adopt` ingests external ADR files, it can land them here too.)
 
-When this skill is invoked before the applicable approval, confirm the decision and prepare the ADR in chat only; do not append or edit the ADR, its index, or Conventions until the applicable approval.
-
 1. Confirm the decision is **significant**: it constrains future work, is costly to reverse, or resolves a recurring debate. If it's a routine choice, don't write an ADR — note it in the PR and move on (Leanness: no ceremony).
 
 2. Append the full ADR to `docs/architecture-decisions.md` (create the file with an `# Architecture Decisions` heading if it doesn't exist). Use the next free `ADR-NNN`:

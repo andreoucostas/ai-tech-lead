@@ -32,9 +32,7 @@ Give `security-auditor` the exact `-ScopePath <bundle>` and manifest SHA-256. It
 bytes for change claims; policy/convention/dependency context remains read-only. Use `Task` when
 available; otherwise invoke the auditor sequentially.
 If the bundle or a declared byte cannot be examined, return `CANNOT EXAMINE`, not an approval. Wait
-for the structured findings table — do not redo the OWASP-style scan yourself. Auditor error,
-timeout, non-return, or missing, malformed, or unusable output is `CANNOT EXAMINE`, not an
-approval; stop.
+for the structured findings table — do not redo the OWASP-style scan yourself.
 
 ### Step 2 — Cross-check against FRAMEWORK-CONTEXT.md
 Read `FRAMEWORK-CONTEXT.md`. If it documents tenancy resolution, dashboard auth contracts, or shared-library token handling:
@@ -80,7 +78,7 @@ fragments, secret-derived fingerprints, or unapproved references/URLs.
 ```
 ## Security review: [scope]
 
-### Verdict: APPROVE | REQUEST CHANGES | BLOCK | CANNOT EXAMINE
+### Verdict: APPROVE | REQUEST CHANGES | BLOCK
 
 ### Findings (<count>)
 | # | Severity | File:line | Risk | Action |
@@ -105,13 +103,10 @@ fragments, secret-derived fingerprints, or unapproved references/URLs.
 Recorded: <SF-12, SF-13 in SECURITY_FINDINGS.md | none (<reason>)>
 ```
 
-**Verdict thresholds** (apply in this order; accepted risk never overrides `critical` or `high`):
-- `CANNOT EXAMINE`: required evidence or auditor output could not be examined; stop, never approve.
+**Verdict thresholds**:
 - `BLOCK`: any `critical` finding (auth bypass, token leak, secret committed)
-- `REQUEST CHANGES`: any `high` finding (XSS, sensitive data exposure), or any `medium` finding without explicit acceptance from the developer or authorised owner or without an accepted-risk rationale, whether or not it shares the change's blast radius
-- `APPROVE`: only when no finding is `critical`, `high`, or unaccepted `medium`, and every remaining finding is `low` or a `medium` with explicit acceptance from the developer or authorised owner and an accepted-risk rationale
-
-An auditor- or agent-authored rationale is a recommendation, not acceptance; without the developer or authorised owner's explicit acceptance, the finding is unaccepted. Acceptance without an accepted-risk rationale also leaves the finding unaccepted for this gate. For an accepted medium finding, the Action column names the authorised owner and the explicit acceptance, with its accepted-risk rationale.
+- `REQUEST CHANGES`: any `high` finding (XSS, sensitive data exposure), or `medium` findings that bundle into the same blast radius as the change
+- `APPROVE`: only when all findings are `low` or have explicit accepted-risk rationale
 
 Be direct. Do not praise code for not being insecure — that is the baseline.
 
@@ -156,12 +151,11 @@ an open row (same safe affected area, same category), update neither row and not
 in a repository-safe response.
 
 If the verdict is `APPROVE` (no critical or high findings), note this in the output but do not modify `SECURITY_FINDINGS.md`.
-If the verdict is `CANNOT EXAMINE`, do not modify `SECURITY_FINDINGS.md`.
 
 Every verdict, including one that wrote nothing, ends with one last line, written after the append:
 `Recorded: SF-12, SF-13 in SECURITY_FINDINGS.md` naming every row you wrote, or
 `Recorded: none (<reason>)` where `<reason>` is exactly one of `APPROVE`, `severity below high`,
-`credential finding`, `duplicate of SF-<n>`, `legacy schema`, `CANNOT EXAMINE`. When some critical or high findings got
+`credential finding`, `duplicate of SF-<n>`, `legacy schema`. When some critical or high findings got
 a row and others did not, add one `; not recorded (<reason>)` per finding without one, for example
 `Recorded: SF-12 in SECURITY_FINDINGS.md; not recorded (duplicate of SF-4)`.
 
