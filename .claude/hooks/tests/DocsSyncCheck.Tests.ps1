@@ -3,7 +3,7 @@
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $psExe = (Get-Process -Id $PID).Path
-$cases = @('PowerShell docs sync', 'AGENTS.md byte budget', 'bracketed repository path', 'wiki owner field', 'emptied GitHub skills tree', 'linked GitHub skills tree', 'linked empty GitHub skills tree', 'mandatory checking scripts and outcome propagation', 'real wiki read failure is CANT-VERIFY', 'missing checker preserves demonstrated finding precedence', 'available checker finding survives another missing checker')
+$cases = @('PowerShell docs sync', 'AGENTS.md byte budget', 'bracketed repository path', 'wiki owner field', 'emptied GitHub skills tree', 'linked GitHub skills tree', 'linked empty GitHub skills tree', 'mandatory checking scripts and outcome propagation', 'real wiki read failure is CANT-VERIFY', 'missing checker preserves demonstrated finding precedence', 'available checker finding survives another missing checker', 'checker disappearance is CANT-VERIFY', 'child outcome classification matches in template and consumer modes', 'native error promotion does not stop independent checkers', 'warehouse advisory cannot change a same-session pass', 'missing first checker preserves a later finding')
 $failed = 0
 
 function Invoke-DocsSyncCandidate {
@@ -337,6 +337,162 @@ foreach ($case in $cases) {
                 throw "an available wiki finding beside missing hazard-check exited $($result.Exit), expected exit 1 with both results: $($result.Output)"
             }
             Write-Host "[ok] ${case} -- an available child finding keeps exit 1 while the missing checker stays CANT-VERIFY"
+        } catch {
+            $failed++
+            [Console]::Error.WriteLine("[FAIL] ${case} -- $($_.Exception.Message)")
+        } finally {
+            if (Test-Path -LiteralPath $scratch) { Remove-Item -LiteralPath $scratch -Recurse -Force }
+        }
+        continue
+    }
+    if ($case -eq 'checker disappearance is CANT-VERIFY') {
+        try {
+            $scripts = New-HealthFixture -Root $scratch
+            $utf8NoBom = [Text.UTF8Encoding]::new($false)
+            [IO.File]::WriteAllText((Join-Path $scripts 'hazard-check.ps1'), "Write-Output 'HAZARD_RAN'; exit 0`n", $utf8NoBom)
+            [IO.File]::WriteAllText((Join-Path $scripts 'template-checks.ps1'), "Remove-Item -LiteralPath (Join-Path `$PSScriptRoot 'hazard-check.ps1') -Force; exit 0`n", $utf8NoBom)
+            $result = Invoke-DocsSyncCandidate -Root $scratch
+            if ($result.Exit -ne 2 -or $result.Output -notmatch 'CANT-VERIFY:' -or
+                $result.Output -notmatch 'hazard-check.ps1' -or $result.Output.Contains('All AI Tech Lead framework checks passed.') -or
+                $result.Output.Contains('HAZARD_RAN')) {
+                throw "a checker removed by an earlier child exited $($result.Exit), expected CANT-VERIFY exit 2 without a pass or hazard run: $($result.Output)"
+            }
+            Write-Host "[ok] ${case} -- a checker removed after an earlier child ran is incomplete, never a pass"
+        } catch {
+            $failed++
+            [Console]::Error.WriteLine("[FAIL] ${case} -- $($_.Exception.Message)")
+        } finally {
+            if (Test-Path -LiteralPath $scratch) { Remove-Item -LiteralPath $scratch -Recurse -Force }
+        }
+        continue
+    }
+    if ($case -eq 'child outcome classification matches in template and consumer modes') {
+        try {
+            $utf8NoBom = [Text.UTF8Encoding]::new($false)
+            $problems = @()
+            $scenarios = @(
+                @{ Name = 'FAIL with exit 0'; Body = "Write-Output 'FAIL: fixture finding'; exit 0`n"; Expected = 1 },
+                @{ Name = 'exit 3 without FAIL'; Body = "exit 3`n"; Expected = 2 }
+            )
+            foreach ($mode in @('consumer', 'template')) {
+                $root = Join-Path $scratch $mode
+                $scripts = New-HealthFixture -Root $root
+                if ($mode -eq 'template') {
+                    [IO.File]::WriteAllText((Join-Path $root '.template-repo'), '', $utf8NoBom)
+                }
+                $template = Join-Path $scripts 'template-checks.ps1'
+                foreach ($scenario in $scenarios) {
+                    [IO.File]::WriteAllText($template, $scenario.Body, $utf8NoBom)
+                    $result = Invoke-DocsSyncCandidate -Root $root
+                    $wrongFinding = $scenario.Expected -eq 1 -and $result.Output -notmatch '(?m)^FAIL:'
+                    $missingIncomplete = $scenario.Expected -eq 2 -and $result.Output -notmatch 'CANT-VERIFY:'
+                    if ($result.Exit -ne $scenario.Expected -or $wrongFinding -or $missingIncomplete) {
+                        $problems += "$mode $($scenario.Name) exited $($result.Exit), expected $($scenario.Expected): $($result.Output)"
+                    }
+                }
+            }
+            if ($problems.Count -gt 0) { throw ($problems -join "`n") }
+            Write-Host "[ok] ${case} -- FAIL wins over exit status and a nonzero exit without FAIL is incomplete in both modes"
+        } catch {
+            $failed++
+            [Console]::Error.WriteLine("[FAIL] ${case} -- $($_.Exception.Message)")
+        } finally {
+            if (Test-Path -LiteralPath $scratch) { Remove-Item -LiteralPath $scratch -Recurse -Force }
+        }
+        continue
+    }
+    if ($case -eq 'native error promotion does not stop independent checkers') {
+        try {
+            $scripts = New-HealthFixture -Root $scratch
+            $utf8NoBom = [Text.UTF8Encoding]::new($false)
+            [IO.File]::WriteAllText((Join-Path $scripts 'template-checks.ps1'), "exit 2`n", $utf8NoBom)
+            [IO.File]::WriteAllText((Join-Path $scripts 'wiki-check.ps1'), "Write-Output 'WIKI_RAN'; exit 0`n", $utf8NoBom)
+            [IO.File]::WriteAllText((Join-Path $scripts 'hazard-check.ps1'), "Write-Output 'HAZARD_RAN'; exit 0`n", $utf8NoBom)
+            $normal = Invoke-DocsSyncCandidate -Root $scratch
+            if ($normal.Exit -ne 2 -or $normal.Output -notmatch 'WIKI_RAN' -or $normal.Output -notmatch 'HAZARD_RAN') {
+                throw "the fresh-process control did not run both later checkers (exit $($normal.Exit)): $($normal.Output)"
+            }
+            $runner = @('param([string]$ScriptPath)', '$PSNativeCommandUseErrorActionPreference = $true', '& $ScriptPath', 'exit $LASTEXITCODE') -join "`n"
+            $runnerPath = Join-Path $scratch 'run-native.ps1'
+            [IO.File]::WriteAllText($runnerPath, $runner + "`n", $utf8NoBom)
+            $output = & $psExe -NoProfile -File $runnerPath -ScriptPath (Join-Path $scripts 'docs-sync-check.ps1') 2>&1 | Out-String
+            $status = [int]$LASTEXITCODE
+            if ($status -ne 2 -or $output -notmatch 'CANT-VERIFY:' -or $output -notmatch 'WIKI_RAN' -or $output -notmatch 'HAZARD_RAN') {
+                throw "native error promotion stopped independent checking (exit $status): $output"
+            }
+            [IO.File]::WriteAllText((Join-Path $scripts 'template-checks.ps1'), "Write-Output 'FAIL: native finding'; exit 3`n", $utf8NoBom)
+            $findingOutput = & $psExe -NoProfile -File $runnerPath -ScriptPath (Join-Path $scripts 'docs-sync-check.ps1') 2>&1 | Out-String
+            $findingStatus = [int]$LASTEXITCODE
+            if ($findingStatus -ne 1 -or $findingOutput -notmatch '(?m)^FAIL: native finding' -or
+                $findingOutput -notmatch 'WIKI_RAN' -or $findingOutput -notmatch 'HAZARD_RAN') {
+                throw "native error promotion hid a demonstrated finding or stopped later checks (exit $findingStatus): $findingOutput"
+            }
+            Write-Host "[ok] ${case} -- inherited native error promotion cannot suppress later checks or a demonstrated finding"
+        } catch {
+            $failed++
+            [Console]::Error.WriteLine("[FAIL] ${case} -- $($_.Exception.Message)")
+        } finally {
+            if (Test-Path -LiteralPath $scratch) { Remove-Item -LiteralPath $scratch -Recurse -Force }
+        }
+        continue
+    }
+    if ($case -eq 'warehouse advisory cannot change a same-session pass') {
+        try {
+            $scripts = New-HealthFixture -Root $scratch
+            $utf8NoBom = [Text.UTF8Encoding]::new($false)
+            $runner = @('param([string]$ScriptPath)', '$PSNativeCommandUseErrorActionPreference = $false', '& $ScriptPath', 'exit $LASTEXITCODE') -join "`n"
+            $runnerPath = Join-Path $scratch 'run-warehouse.ps1'
+            [IO.File]::WriteAllText($runnerPath, $runner + "`n", $utf8NoBom)
+            $warehouse = Join-Path $scripts 'warehouse-map-check.ps1'
+            $problems = @()
+            foreach ($code in @(1, 2)) {
+                [IO.File]::WriteAllText($warehouse, "Write-Output 'WAREHOUSE_ADVISORY'; exit $code`n", $utf8NoBom)
+                $output = & $psExe -NoProfile -File $runnerPath -ScriptPath (Join-Path $scripts 'docs-sync-check.ps1') 2>&1 | Out-String
+                $status = [int]$LASTEXITCODE
+                if ($status -ne 0 -or $output -notmatch 'advisory - not a failure' -or
+                    $output -notmatch 'All AI Tech Lead framework checks passed.') {
+                    $problems += "warehouse exit $code leaked into the same-session result (exit $status): $output"
+                }
+            }
+            $faultRoot = Join-Path $scratch 'launch-fault'
+            $faultScripts = New-HealthFixture -Root $faultRoot
+            $wrapper = Join-Path $faultScripts 'docs-sync-check.ps1'
+            $wrapperText = [IO.File]::ReadAllText($wrapper)
+            $faultText = $wrapperText.Replace(
+                '& $psExe -NoProfile -ExecutionPolicy Bypass -File $wmc (Split-Path -Parent $here)',
+                '& (Join-Path $here ''missing-pwsh.exe'') -NoProfile -ExecutionPolicy Bypass -File $wmc (Split-Path -Parent $here)')
+            if ($faultText -ceq $wrapperText) { throw 'the warehouse launch fault did not apply' }
+            [IO.File]::WriteAllText($wrapper, $faultText, [Text.UTF8Encoding]::new($true))
+            $faultOutput = & $psExe -NoProfile -File $runnerPath -ScriptPath $wrapper 2>&1 | Out-String
+            $faultStatus = [int]$LASTEXITCODE
+            if ($faultStatus -ne 0 -or $faultOutput -notmatch 'warehouse map could not be verified' -or
+                $faultOutput -notmatch 'All AI Tech Lead framework checks passed.') {
+                $problems += "warehouse launch failure escaped advisory handling (exit $faultStatus): $faultOutput"
+            }
+            if ($problems.Count -gt 0) { throw ($problems -join "`n") }
+            Write-Host "[ok] ${case} -- advisory warehouse exits and launch failure cannot leak through a same-session pass"
+        } catch {
+            $failed++
+            [Console]::Error.WriteLine("[FAIL] ${case} -- $($_.Exception.Message)")
+        } finally {
+            if (Test-Path -LiteralPath $scratch) { Remove-Item -LiteralPath $scratch -Recurse -Force }
+        }
+        continue
+    }
+    if ($case -eq 'missing first checker preserves a later finding') {
+        try {
+            $scripts = New-HealthFixture -Root $scratch
+            $utf8NoBom = [Text.UTF8Encoding]::new($false)
+            Remove-Item -LiteralPath (Join-Path $scripts 'template-checks.ps1') -Force
+            [IO.File]::WriteAllText((Join-Path $scripts 'wiki-check.ps1'), "Write-Output 'FAIL: later wiki finding'; exit 1`n", $utf8NoBom)
+            [IO.File]::WriteAllText((Join-Path $scripts 'hazard-check.ps1'), "Write-Output 'HAZARD_RAN'; exit 0`n", $utf8NoBom)
+            $result = Invoke-DocsSyncCandidate -Root $scratch
+            if ($result.Exit -ne 1 -or $result.Output -notmatch 'FAIL: later wiki finding' -or
+                $result.Output -notmatch 'CANT-VERIFY:' -or $result.Output -notmatch 'template-checks.ps1' -or
+                $result.Output -notmatch 'HAZARD_RAN') {
+                throw "a missing first checker hid a later finding or stopped later checks (exit $($result.Exit)): $($result.Output)"
+            }
+            Write-Host "[ok] ${case} -- a missing first checker cannot hide a later finding or stop subsequent available checks"
         } catch {
             $failed++
             [Console]::Error.WriteLine("[FAIL] ${case} -- $($_.Exception.Message)")

@@ -161,6 +161,31 @@ It 'verdict thresholds are exhaustive and accepted risk cannot override critical
     )) { Assert ($flat.Contains($required)) "exhaustive verdict rule missing: $required" }
 }
 
+It 'critical and high verdict thresholds have line-local mutation controls' {
+    $block = [regex]::Match($command, '(?m)^- `BLOCK`: (.+)$')
+    $request = [regex]::Match($command, '(?m)^- `REQUEST CHANGES`: (.+)$')
+    Assert ($block.Success -and $block.Groups[1].Value.Contains('any `critical` finding')) 'BLOCK no longer operatively blocks any critical finding'
+    Assert ($request.Success -and $request.Groups[1].Value.Contains('any `high` finding')) 'REQUEST CHANGES no longer operatively covers any high finding'
+    $ordered = @('- `CANNOT EXAMINE`:', '- `BLOCK`:', '- `REQUEST CHANGES`:', '- `APPROVE`:') |
+        ForEach-Object { $command.IndexOf($_, [StringComparison]::Ordinal) }
+    Assert ($ordered[0] -ge 0 -and $ordered[0] -lt $ordered[1] -and $ordered[1] -lt $ordered[2] -and $ordered[2] -lt $ordered[3]) "verdict thresholds are missing or out of order: $ordered"
+
+    $hasOperativeCriticalAndHigh = {
+        param([string]$Text)
+        $blockLine = [regex]::Match($Text, '(?m)^- `BLOCK`: (.+)$')
+        $requestLine = [regex]::Match($Text, '(?m)^- `REQUEST CHANGES`: (.+)$')
+        return ($blockLine.Success -and $blockLine.Groups[1].Value.Contains('any `critical` finding') -and
+            $requestLine.Success -and $requestLine.Groups[1].Value.Contains('any `high` finding'))
+    }
+    Assert (& $hasOperativeCriticalAndHigh $command) 'the line-local threshold detector rejected the intact policy'
+    $withoutCritical = [regex]::Replace($command, '(?m)^- `BLOCK`: .+$', '- `BLOCK`: no finding is blocked by this gate')
+    $withoutHigh = [regex]::Replace($command, '(?m)^(- `REQUEST CHANGES`: )any `high` finding(?: \([^)]*\))?, or ', '$1')
+    Assert ($withoutCritical -cne $command) 'the critical-removal control did not mutate the command'
+    Assert ($withoutHigh -cne $command) 'the high-removal control did not mutate the command'
+    Assert (-not (& $hasOperativeCriticalAndHigh $withoutCritical)) 'removing the operative critical rule was not rejected'
+    Assert (-not (& $hasOperativeCriticalAndHigh $withoutHigh)) 'removing the operative high rule was not rejected'
+}
+
 It 'auditor failure is terminal CANNOT EXAMINE on the command and Copilot skill' {
     foreach ($required in @(
         'Auditor error, timeout, non-return, or missing, malformed, or unusable output is `CANNOT EXAMINE`, not an approval; stop.',
