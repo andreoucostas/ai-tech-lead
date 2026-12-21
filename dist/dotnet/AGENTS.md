@@ -59,7 +59,7 @@ A one-line index of significant decisions (including accidental ones that became
 
 ## Common Tasks
 
-When a task matches a skill below, invoke that skill with your skill tool before planning or editing.
+When a task matches a skill below, invoke that skill with your skill tool before planning or editing for read-only inspection and preparation only. Until the applicable approval under Agentic Workflow section 2 or that workflow's own explicit approval rule, write no file, including documentation or repository knowledge; every write step in a skill waits for that approval.
 
 Skills are a delivery-profile superset, not evidence that they apply. Use only when repository
 evidence satisfies the gate:

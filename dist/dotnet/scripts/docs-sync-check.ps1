@@ -1,6 +1,6 @@
 ﻿# AI Tech Lead framework-state guardrail for native Windows PowerShell hosts.
-# Exit 0 = pass, 1 = fail. Use from Bamboo/Jenkins on Windows agents, or locally. See README
-# "Running on Bitbucket Data Center" for wiring options.
+# Exit 0 = pass, 1 = demonstrated finding(s), 2 = required input could not be examined. Use from
+# Bamboo/Jenkins on Windows agents, or locally. See README "Running on Bitbucket Data Center".
 $ErrorActionPreference = 'Stop'
 
 # Anchor to the repo this script lives in (scripts/..), not the caller's cwd — running from
@@ -10,7 +10,10 @@ Set-Location -LiteralPath (Split-Path -Parent (Split-Path -Parent $MyInvocation.
 # In the framework template repo the consumer-state checks (bootstrap markers, adoption pending)
 # don't apply — but the deterministic framework checks DO. Skipping everything here is how
 # version-stamp and mirror drift shipped unnoticed; run template-checks instead of going silent.
-$here  = Split-Path -Parent $MyInvocation.MyCommand.Path
+$here = Split-Path -Parent $MyInvocation.MyCommand.Path
+$tc = Join-Path $here 'template-checks.ps1'
+$wc = Join-Path $here 'wiki-check.ps1'
+$hc = Join-Path $here 'hazard-check.ps1'
 try { $psExe = [Diagnostics.Process]::GetCurrentProcess().MainModule.FileName } catch { $psExe = $null }
 if ([string]::IsNullOrWhiteSpace($psExe) -or -not (Test-Path -LiteralPath $psExe -PathType Leaf)) {
     Write-Output 'CANT-VERIFY: docs-sync-check could not resolve the current PowerShell executable; child checks were not run.'
@@ -19,15 +22,23 @@ if ([string]::IsNullOrWhiteSpace($psExe) -or -not (Test-Path -LiteralPath $psExe
 if (Test-Path ".template-repo") {
     Write-Output "Framework template repo (.template-repo present) — consumer-state checks don't apply;"
     Write-Output "running the deterministic framework checks (scripts/template-checks.ps1) instead."
-    & $psExe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here 'template-checks.ps1')
+    if (-not (Test-Path -LiteralPath $tc -PathType Leaf)) {
+        Write-Output 'CANT-VERIFY: framework install incomplete: scripts/template-checks.ps1 is missing; the deterministic framework checks were not run.'
+        exit 2
+    }
+    & $psExe -NoProfile -ExecutionPolicy Bypass -File $tc
     $templateStatus = $LASTEXITCODE
     if ($templateStatus -eq 0) { exit 0 }
-    exit 1
+    if ($templateStatus -eq 3) { exit 1 }
+    Write-Output "CANT-VERIFY: deterministic framework checks could not be examined (child exit $templateStatus; see above)."
+    exit 2
 }
 
 $failed = $false
+$cantVerify = $false
 function Fail($m) { Write-Output "FAIL: $m"; $script:failed = $true }
 function OK($m)   { Write-Output "OK:   $m" }
+function UnableToVerify($m) { Write-Output "CANT-VERIFY: $m"; $script:cantVerify = $true }
 
 # 0. Install completeness. The enforcement matrix is load-bearing: AGENTS.md points to it for
 # the honest host guarantees. ci-integration.md is advisory and may be intentionally removed.
@@ -107,26 +118,35 @@ if (Test-Path 'README.md') {
     if ($missingDoc.Count -gt 0) { Write-Output ("NOTE: README.md does not mention: " + ($missingDoc -join ' ') + " — update the What's-in-the-box / subagents tables (they may have drifted). (advisory — not a failure)") }
 }
 
-# 6b. Deterministic framework checks (version-stamp sync, .claude/rules/framework.md -> AGENTS.md instruction layout,
-#     PowerShell hook/BOM checks) -- the same gate the template repo's CI runs after install.
-# Child process: template-checks.ps1 ends with `exit`, which would terminate this script if dot-run.
-$tc = Join-Path $here 'template-checks.ps1'
-if (Test-Path $tc) {
-    & $psExe -NoProfile -ExecutionPolicy Bypass -File $tc
-    if ($LASTEXITCODE -ne 0) { Fail "deterministic framework checks failed (see above)." }
+# 6b. Required deterministic framework, team-wiki and hazard-map checks. A child process is
+# required because the check scripts end with `exit`. A FAIL line is a demonstrated finding;
+# a nonzero exit without one is an abnormal/incomplete examination, even when the host uses the
+# same exit code for both (wiki-check and hazard-check content findings use 1).
+function Invoke-RequiredCheck {
+    param([string]$Path, [string[]]$ChildArguments = @(), [string]$Label)
+    $output = & $psExe -NoProfile -ExecutionPolicy Bypass -File $Path @ChildArguments 2>&1
+    $status = $LASTEXITCODE
+    $text = $output | Out-String
+    if ($text) { Write-Output $text }
+    if ($text -match '(?m)^FAIL:') { Fail "$Label failed (see above)."; return }
+    if ($status -eq 0) { return }
+    UnableToVerify "$Label could not be examined (child exit $status without a FAIL finding; see above)."
 }
-$wc = Join-Path $here 'wiki-check.ps1'
-if (Test-Path $wc) {
-    # Pass the repo root explicitly — wiki-check must never read it from stdin here (an interactive
-    # docs-sync-check run would otherwise block waiting for a stdin line).
-    & $psExe -NoProfile -ExecutionPolicy Bypass -File $wc (Split-Path -Parent $here)
-    if ($LASTEXITCODE -ne 0) { Fail "team wiki checks failed (see above)." }
+$requiredScripts = @(
+    @{ Path = $tc; Name = 'template-checks.ps1' },
+    @{ Path = $wc; Name = 'wiki-check.ps1' },
+    @{ Path = $hc; Name = 'hazard-check.ps1' }
+)
+$missingScripts = @($requiredScripts | Where-Object { -not (Test-Path -LiteralPath $_.Path -PathType Leaf) } | ForEach-Object { "scripts/$($_.Name)" })
+if ($missingScripts.Count -gt 0) {
+    UnableToVerify "framework install incomplete; required checking script(s) missing: $($missingScripts -join ', '). Missing child checks were not run; available required child checks still run."
 }
-$hc = Join-Path $here 'hazard-check.ps1'
-if (Test-Path $hc) {
-    & $psExe -NoProfile -ExecutionPolicy Bypass -File $hc (Split-Path -Parent $here)
-    if ($LASTEXITCODE -ne 0) { Fail "hazard map checks failed (see above)." }
-}
+if (Test-Path -LiteralPath $tc -PathType Leaf) { Invoke-RequiredCheck -Path $tc -Label 'deterministic framework checks' }
+# Pass the repo root explicitly — the wiki and hazard checks must never read it from stdin here
+# (an interactive docs-sync-check run would otherwise block waiting for a stdin line).
+$repoRoot = Split-Path -Parent $here
+if (Test-Path -LiteralPath $wc -PathType Leaf) { Invoke-RequiredCheck -Path $wc -ChildArguments @($repoRoot) -Label 'team wiki checks' }
+if (Test-Path -LiteralPath $hc -PathType Leaf) { Invoke-RequiredCheck -Path $hc -ChildArguments @($repoRoot) -Label 'hazard map checks' }
 $wmc = Join-Path $here 'warehouse-map-check.ps1'
 if (Test-Path $wmc) {
     & $psExe -NoProfile -ExecutionPolicy Bypass -File $wmc (Split-Path -Parent $here)
@@ -138,7 +158,13 @@ if (Test-Path $wmc) {
 if ($failed) {
     Write-Output ""
     Write-Output "One or more AI Tech Lead framework checks failed (see above)."
+    if ($cantVerify) { Write-Output "CANT-VERIFY: one or more other required checks could not be examined (see above)." }
     exit 1
+}
+if ($cantVerify) {
+    Write-Output ""
+    Write-Output "One or more required AI Tech Lead framework checks could not be examined (see above)."
+    exit 2
 }
 
 Write-Output ""

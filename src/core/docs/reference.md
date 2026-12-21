@@ -88,7 +88,7 @@ Windows PowerShell 5.1 is not supported.
 | Script | Use |
 |---|---|
 | `framework-doctor.ps1` | Once per developer machine: which controls are live here. Exit 1: a check is `MISSING`; exit 2: none is missing but one the script itself could not examine printed `[CANT-VERIFY]`; exit 0: neither. The agent-host canaries it always lists are not counted. |
-| `docs-sync-check.ps1` | The CI guard: `AGENTS.md` populated and within its size budget, `.claude/rules/framework.md` delivering it to Claude Code, project skills in `.claude/skills/`, the install complete. Exit 0 pass, 1 fail. See [ci-integration.md](ci-integration.md). |
+| `docs-sync-check.ps1` | The CI guard: `AGENTS.md` populated and within its size budget, `.claude/rules/framework.md` delivering it to Claude Code, project skills in `.claude/skills/`, the install complete. Exit 0 pass, 1 demonstrated finding(s), 2 required input could not be examined (including a missing required checker). See [ci-integration.md](ci-integration.md). |
 | `template-checks.ps1` | Framework-state checks, including the version stamp against the `AGENTS.md` header. |
 | `metrics.ps1` | A descriptive snapshot of the codebase, as JSON. Not a before-and-after measure. |
 | `review-scope.ps1`, `test-weakening-scan.ps1` | Used by `/review` to fix the bytes under review and report removed assertions. |
