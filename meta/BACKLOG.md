@@ -41,6 +41,7 @@ Full pre-reset text: `git show 36babcaf:meta/BACKLOG.md`.
 | 28 | B-601 | Field report #22 and the published guidance read 2026-12-06: a review policy file a team's own pull-request reviewer reads, so every change gets the same passes at no cost per change to the session; guarded (a new team-owned file in the ownership policy); placed last pending the maintainer's ranking |
 | 29 | B-602 | Maintainer's idea (in chat 2026-12-06), from field report #22's case of a service that needs its data stores to run: set-up works out how the service runs locally, proves it once and publishes it as a checked-in script and a project skill every developer's agent can use; B-599's run check then uses it; placed last pending the maintainer's ranking |
 | 30 | B-605 | Maintainer's ask (in chat 2026-12-17): at each Angular major, re-check the Angular defaults against Angular's own guidance; standing |
+| 31 | B-607 | Fresh-session static attack (2026-12-20): an omitted wrong claim can be carried into RESULT stop; ordinary incremental rebootstrap can trigger it, runtime reproduction and design pending |
 
 ## Open entries
 
@@ -227,3 +228,9 @@ Next: when Copilot credits return, live sessions (WSD-147) on MAI 2 and Sonnet i
 **Status:** Standing (maintainer, in chat 2026-12-17: "we need to have a note to sort of upgrade these things with each angular release"). Last checked 2026-12-17 against the angular.dev docs at v22.3.4, which set the effect, form, zoneless, resource, guard and style rules in the angular and monorepo `docs/defaults.md`.
 At each new major: read angular.dev's AI best-practices file (`/assets/context/best-practices.md`), the style guide, the signals, effect, forms, zoneless, resource and routing guides, and the releases page; move the two supported majors in the defaults' header, every version-gated rule (Signal Forms, `@Service()`, `resource`, the OnPush and zoneless defaults) and `/bootstrap`'s version notes; add only new-code rules that keep "mirror what the repository already does".
 Next: Angular v23, date not checked. Then the entry stays open for the major after it.
+
+### B-607 · A wrong claim omitted during rebootstrap can be carried into a later RESULT stop
+**Filed against:** v1.0.4 (2026-12-20)
+**Priority:** P2 (the filing session's; the maintainer set none) · **Effort:** M · **Invariants:** #7 if it ships
+**Status:** Fresh-session static attack, not executed: when a non-debt recheck finds claim C wrong but its evidence hashes are unchanged, 3d says to omit C; Record carries it forward and refreshes area hashes, and the next Impact can return RESULT stop before printing CLAIM C. Ordinary incremental `/rebootstrap` supplies the trigger; reproduce this exact state before changing the baseline design.
+Next: decide how an explicitly wrong but hash-unchanged claim remains pending across Record/Impact; do not treat the existing "next run reports it again" sentence as verified behavior.

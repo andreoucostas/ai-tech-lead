@@ -75,6 +75,9 @@ function SetWarehouseStub($Root, [int]$Status, [string]$Stream, [string]$Sentine
 function DocsFixture {
     $root = Temp docs
     CopyScript docs-sync-check $root
+    foreach ($name in 'template-checks', 'wiki-check', 'hazard-check') {
+        PutBom (Join-Path $root "scripts/$name.ps1") "exit 0`n"
+    }
     Put (Join-Path $root 'docs/enforcement-surfaces.md') "fixture`n"
     Put (Join-Path $root CLAUDE.md) "@AGENTS.md`n@.github/instructions/framework-rules.instructions.md`n"
     Put (Join-Path $root AGENTS.md) "# ready`n"
