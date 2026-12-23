@@ -3,7 +3,7 @@
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $psExe = (Get-Process -Id $PID).Path
-$cases = @('PowerShell docs sync', 'AGENTS.md byte budget', 'bracketed repository path', 'wiki owner field', 'emptied GitHub skills tree', 'linked GitHub skills tree', 'linked empty GitHub skills tree', 'mandatory checking scripts and outcome propagation', 'real wiki read failure is CANT-VERIFY', 'missing checker preserves demonstrated finding precedence', 'available checker finding survives another missing checker', 'checker disappearance is CANT-VERIFY', 'child outcome classification matches in template and consumer modes', 'native error promotion does not stop independent checkers', 'warehouse advisory cannot change a same-session pass', 'missing first checker preserves a later finding')
+$cases = @('PowerShell docs sync', 'AGENTS.md byte budget', 'bracketed repository path', 'wiki owner field', 'emptied GitHub skills tree', 'linked GitHub skills tree', 'linked empty GitHub skills tree', 'mandatory checking scripts and outcome propagation', 'real wiki read failure is CANT-VERIFY', 'missing checker preserves demonstrated finding precedence', 'available checker finding survives another missing checker', 'checker disappearance is CANT-VERIFY', 'child outcome classification matches in template and consumer modes', 'native error promotion does not stop independent checkers', 'warehouse advisory cannot change a same-session pass', 'missing first checker preserves a later finding', 'top-level unreadable required and advisory inputs')
 $failed = 0
 
 function Invoke-DocsSyncCandidate {
@@ -497,6 +497,90 @@ foreach ($case in $cases) {
             $failed++
             [Console]::Error.WriteLine("[FAIL] ${case} -- $($_.Exception.Message)")
         } finally {
+            if (Test-Path -LiteralPath $scratch) { Remove-Item -LiteralPath $scratch -Recurse -Force }
+        }
+        continue
+    }
+    if ($case -eq 'top-level unreadable required and advisory inputs') {
+        $lock = $null
+        try {
+            $scripts = New-HealthFixture -Root $scratch
+            $utf8NoBom = [Text.UTF8Encoding]::new($false)
+            [IO.File]::WriteAllText((Join-Path $scratch 'README.md'), "# Fixture`n", $utf8NoBom)
+            $skillDir = Join-Path $scratch '.claude/skills/my-skill'
+            New-Item -ItemType Directory -Force -Path $skillDir | Out-Null
+            [IO.File]::WriteAllText((Join-Path $skillDir 'SKILL.md'), "# Skill`n", $utf8NoBom)
+            [IO.File]::WriteAllText((Join-Path $scripts 'hazard-check.ps1'), "Write-Output 'HAZARD_RAN'; exit 0`n", $utf8NoBom)
+            $problems = @()
+
+            # Subcase A: locked AGENTS.md on an otherwise clean tree
+            $agentsPath = Join-Path $scratch 'AGENTS.md'
+            $lock = [IO.File]::Open($agentsPath, [IO.FileMode]::Open, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+            try {
+                $res = Invoke-DocsSyncCandidate -Root $scratch
+            } finally {
+                $lock.Dispose()
+                $lock = $null
+            }
+            if ($res.Exit -ne 2 -or $res.Output -notmatch 'CANT-VERIFY: AGENTS\.md could not be read' -or
+                $res.Output -match 'OK:\s+AGENTS\.md' -or $res.Output -match 'FAIL: AGENTS\.md' -or
+                $res.Output -notmatch 'HAZARD_RAN' -or $res.Output.Contains('All AI Tech Lead framework checks passed.')) {
+                $problems += "locked AGENTS.md exited $($res.Exit), expected exit 2 with CANT-VERIFY, no OK/FAIL for AGENTS.md, HAZARD_RAN, and no pass: $($res.Output)"
+            }
+
+            # Subcase B: locked FRAMEWORK-CONTEXT.md on an otherwise clean tree
+            $fwCtxPath = Join-Path $scratch 'FRAMEWORK-CONTEXT.md'
+            $lock = [IO.File]::Open($fwCtxPath, [IO.FileMode]::Open, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+            try {
+                $res = Invoke-DocsSyncCandidate -Root $scratch
+            } finally {
+                $lock.Dispose()
+                $lock = $null
+            }
+            if ($res.Exit -ne 2 -or $res.Output -notmatch 'CANT-VERIFY: FRAMEWORK-CONTEXT\.md could not be read' -or
+                $res.Output -notmatch 'HAZARD_RAN') {
+                $problems += "locked FRAMEWORK-CONTEXT.md exited $($res.Exit), expected exit 2 with CANT-VERIFY and HAZARD_RAN: $($res.Output)"
+            }
+
+            # Subcase C: locked AGENTS.md beside a demonstrated finding
+            $techDebtPath = Join-Path $scratch 'TECH_DEBT.md'
+            $techDebtBytes = [IO.File]::ReadAllBytes($techDebtPath)
+            Remove-Item -LiteralPath $techDebtPath -Force
+            $lock = [IO.File]::Open($agentsPath, [IO.FileMode]::Open, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+            try {
+                $res = Invoke-DocsSyncCandidate -Root $scratch
+            } finally {
+                $lock.Dispose()
+                $lock = $null
+                [IO.File]::WriteAllBytes($techDebtPath, $techDebtBytes)
+            }
+            if ($res.Exit -ne 1 -or $res.Output -notmatch 'FAIL: TECH_DEBT\.md is missing' -or
+                $res.Output -notmatch 'CANT-VERIFY: AGENTS\.md could not be read' -or
+                $res.Output -notmatch 'CANT-VERIFY: one or more other required checks could not be examined') {
+                $problems += "locked AGENTS.md beside missing TECH_DEBT.md exited $($res.Exit), expected exit 1 with both FAIL and CANT-VERIFY: $($res.Output)"
+            }
+
+            # Subcase D: locked advisory README.md on a clean tree
+            $readmePath = Join-Path $scratch 'README.md'
+            $lock = [IO.File]::Open($readmePath, [IO.FileMode]::Open, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+            try {
+                $res = Invoke-DocsSyncCandidate -Root $scratch
+            } finally {
+                $lock.Dispose()
+                $lock = $null
+            }
+            if ($res.Exit -ne 0 -or $res.Output -notmatch 'NOTE: README\.md could not be read' -or
+                -not $res.Output.Contains('All AI Tech Lead framework checks passed.')) {
+                $problems += "locked README.md exited $($res.Exit), expected exit 0 with advisory NOTE and pass: $($res.Output)"
+            }
+
+            if ($problems.Count -gt 0) { throw ($problems -join "`n") }
+            Write-Host "[ok] ${case} -- locked required files report CANT-VERIFY without stopping later checks, findings keep exit 1, and locked README stays advisory"
+        } catch {
+            $failed++
+            [Console]::Error.WriteLine("[FAIL] ${case} -- $($_.Exception.Message)")
+        } finally {
+            if ($null -ne $lock) { $lock.Dispose() }
             if (Test-Path -LiteralPath $scratch) { Remove-Item -LiteralPath $scratch -Recurse -Force }
         }
         continue

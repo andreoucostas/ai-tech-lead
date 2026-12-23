@@ -32,7 +32,7 @@ Give `security-auditor` the exact `-ScopePath <bundle>` and manifest SHA-256. It
 bytes for change claims; policy/convention/dependency context remains read-only. Use `Task` when
 available; otherwise invoke the auditor sequentially.
 If the bundle or a declared byte cannot be examined, return `CANNOT EXAMINE`, not an approval. Wait
-for the structured findings table — do not redo the OWASP-style scan yourself. Auditor error,
+for the structured findings table (or `No files in scope.` when no profile files apply) — do not redo the OWASP-style scan yourself. Auditor error,
 timeout, non-return, or missing, malformed, or unusable output is `CANNOT EXAMINE`, not an
 approval; stop.
 
