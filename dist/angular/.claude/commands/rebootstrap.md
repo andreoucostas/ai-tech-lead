@@ -60,7 +60,8 @@ its last line:
   directly in it. `EDITED` lines are `AGENTS.md` lines added or changed since the baseline; check
   each against the code. `RENAMED` lines are files that moved unchanged: claims follow them, and 3c
   re-points the hazard rows that name them. `CLAIM` lines are claims whose text was edited, whose
-  evidence changed or vanished, or whose text names a path a move changed; `RECHECK` lines are
+  evidence changed or vanished, whose text names a path a move changed, or whose previous recheck
+  marked them `recheck-found-wrong`; `RECHECK` lines are
   "all X" and "no X" claims, each rechecked with one cheap search.
 - Exit 3 (no usable baseline), exit 2 (cannot examine), no PowerShell host, or `full` requested:
   run every re-selected profile in full and report why.
@@ -252,9 +253,11 @@ After 3a–3c, record the baseline again as `/bootstrap` 3f does. List a claim o
 evidence supports the whole statement. For a line the Conventions re-check rewrote or added, list
 no claim: the code does not follow it yet, so Record prints it as `UNCLAIMED`; name that statement
 in the report. List every other claim this run added or changed, and every rechecked claim the
-recheck confirmed, with its current evidence. Leave out a claim the recheck found wrong whose
-change was not applied: an unlisted claim keeps its previous evidence, so the next run reports it
-again. Name each such claim in the report. If the completion gate's repairs change `AGENTS.md`,
+recheck confirmed, with its current evidence. For a claim the recheck found wrong whose change was
+not applied, leave it out of `claims` and pass its 12-char claim ID (from `CLAIM` or `RECHECK`) in
+the claims JSON `"wrong": ["<id>", ...]` array so the baseline marks it `recheck-found-wrong` and
+the next `Impact` reports it instead of stopping at `RESULT stop` (an unlisted claim keeps its
+previous evidence). Name each such claim in the report. If the completion gate's repairs change `AGENTS.md`,
 the hazard table or a file `framework-ownership.json` does not list, record again.
 
 ---
@@ -292,7 +295,7 @@ After all accepted changes are applied, output:
 - **Hazard areas re-confirmed**: rows verified, re-pointed, retired, or left unanswered this run (or "none")
 - **Credential follow-up**: when 3c added a row that records a credential committed to the repository (a password, key, token, or a connection string holding one), unless its Status is `[REVIEWED: not a hazard — …]`, ask: "`FRAMEWORK-CONTEXT.md > Known Hazard Areas` records a credential committed to this repository. Has it been revoked or rotated, and has whoever handles security incidents for your team been told? It stays readable in Git history until it is rotated, and this run recorded no security follow-up: a credential incident is handled by people, never written to `SECURITY_FINDINGS.md` automatically." One question covers every such row; it repeats no path, line or part of the value.
 - **Areas not re-analysed**: explicit list with reason (e.g., "unchanged since the baseline of <date>")
-- **Rebootstrap baseline**: each `PROFILE` line and the 3d `RECORDED` line, verbatim, or why none was recorded; each 3d `EMPTY` path with its `TECH_DEBT.md` item; each claim 3d left out because its change was not applied
+- **Rebootstrap baseline**: each `PROFILE` line and the 3d `RECORDED` line, verbatim, or why none was recorded; each 3d `EMPTY` path with its `TECH_DEBT.md` item; each claim 3d recorded in `"wrong"` (or left out) because its change was not applied
 - **Repository knowledge drafts and refresh**: new wiki drafts and project skills (each skill with the plain-language line and the keep-or-remove sentence `/bootstrap`'s report and pull-request entry give), skipped duplicates/owner-routed items, changed evidence/dependency sources (including quiet callers), semantic refresh results, preserved verification dates, and unresolved/deleted/unavailable sources
 - **Declined recipes recorded**: list any `## Declined recipe:` blocks appended to `LEARNINGS.md` this run by the resurrection guard (or "none")
 - **Deterministic completion gate**: command run and PASS, failure, or CANT-VERIFY result.

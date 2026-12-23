@@ -742,4 +742,37 @@ It 'a copied UNCLAIMED statement keeps its em dash on a legacy code page console
         } finally { Remove-Item -LiteralPath $file, $out -Force -ErrorAction SilentlyContinue }
     } finally { Drop $r }
 }
+It 'record marks a wrong unapplied claim so impact reports recheck-found-wrong instead of RESULT stop' {
+    $r = Fixture
+    try {
+        Recorded $r
+        $state = [IO.File]::ReadAllText((Join-Path $r $stateRel))
+        $ctlId = [regex]::Match($state, "(?m)^claim`t([0-9a-f]{12})`tdotnet`tA4`tuniversal`t$([regex]::Escape($claimCtl))$").Groups[1].Value
+        $noSqlId = [regex]::Match($state, "(?m)^claim`t([0-9a-f]{12})`tdotnet`tA2`tabsence`t$([regex]::Escape($claimNoSql))$").Groups[1].Value
+        Assert ($ctlId.Length -eq 12 -and $noSqlId.Length -eq 12) "missing baseline claim ids: ctl='$ctlId' nosql='$noSqlId'"
+        $wrongFile = Join-Path ([IO.Path]::GetTempPath()) ('claims-wrong-' + [guid]::NewGuid() + '.json')
+        try {
+            Put $wrongFile (ConvertTo-Json -Depth 6 -InputObject ([ordered]@{ profiles = @('dotnet'); claims = @(); wrong = @($ctlId, $noSqlId) }))
+            $res = RunArg $baselinePs @('-Mode', 'Record', '-Root', $r, '-ClaimsPath', $wrongFile)
+            ExitIs $res 0; Has $res 'RECORDED claims=4 carried=4 unclaimed=0 profiles=dotnet'
+        } finally { Remove-Item -LiteralPath $wrongFile -Force -ErrorAction SilentlyContinue }
+        $after1 = Impact $r
+        ExitIs $after1 0; Has $after1 'CHANGED-AREAS 0'
+        Assert ($after1.Out -notmatch '(?m)^RESULT stop$') "Impact stopped despite wrong unapplied claims: $($after1.Out)"
+        Assert ($after1.Out -match "(?m)^CLAIM recheck-found-wrong $ctlId dotnet/A4: ") "missing recheck-found-wrong for universal claim: $($after1.Out)"
+        Assert ($after1.Out -match "(?m)^CLAIM recheck-found-wrong $noSqlId dotnet/A2: ") "missing recheck-found-wrong for absence claim: $($after1.Out)"
+        # Intermediate Record leaving both unlisted preserves recheck-found-wrong on the next Impact.
+        $mid = Record $r @()
+        ExitIs $mid 0; Has $mid 'RECORDED claims=4 carried=4 unclaimed=0 profiles=dotnet'
+        $after2 = Impact $r
+        ExitIs $after2 0; Has $after2 'CHANGED-AREAS 0'
+        Assert ($after2.Out -match "(?m)^CLAIM recheck-found-wrong $ctlId dotnet/A4: ") "intermediate Record cleared universal wrong mark: $($after2.Out)"
+        Assert ($after2.Out -match "(?m)^CLAIM recheck-found-wrong $noSqlId dotnet/A2: ") "intermediate Record cleared absence wrong mark: $($after2.Out)"
+        # Re-confirming both claims clears recheck-found-wrong and reaches RESULT stop.
+        $fixed = Record $r @((Claim 'A4' 'universal' $claimCtl @('src/Orders/Api/Controllers/*.cs')), (Claim 'A2' 'absence' $claimNoSql @('**/Migrations/*.sql')))
+        ExitIs $fixed 0
+        $after3 = Impact $r
+        ExitIs $after3 0; Has $after3 'CHANGED-AREAS 0'; Has $after3 'RESULT stop'
+    } finally { Drop $r }
+}
 exit (Write-TestSummary 'BootstrapBaseline.Tests')

@@ -291,7 +291,7 @@ function Get-Moves($Snapshot, $State) {
     }
     $pairs = New-Object 'System.Collections.Generic.List[object]'
     foreach ($path in $State.Hazards.Keys) { $pairs.Add(@($path, $State.Hazards[$path])) }
-    foreach ($claim in $State.Claims) { foreach ($row in $claim.Evidence) { if ($row.Blob -ne '-') { $pairs.Add(@($row.Path, $row.Blob)) } } }
+    foreach ($claim in $State.Claims) { foreach ($row in $claim.Evidence) { if ($row.Blob -ne '-' -and $row.Blob -ne 'wrong') { $pairs.Add(@($row.Path, $row.Blob)) } } }
     $was = New-PathMap; $recorded = New-PathMap
     foreach ($pair in $pairs) {
         $recorded[$pair[0]] = $true
@@ -322,6 +322,7 @@ function Get-Followed($Snapshot, $Moves, $Claim) {
     # still matches. A claim whose text names what a move changed is Named: rechecked, never re-pointed.
     $followed = New-PathMap; $named = $false
     foreach ($row in $Claim.Evidence) {
+        if ($row.Blob -eq '-' -or $row.Blob -eq 'wrong') { continue }
         $key = "$($row.Path)`t$($row.Blob)"
         if (-not $Moves.ContainsKey($key)) { continue }
         $to = $Moves[$key]
@@ -498,14 +499,52 @@ function Invoke-Record {
         $rows.AddRange($evidenceRows)
         $texts.Add($text)
     }
+    $previous = Read-State
+    $wrongResolved = New-Object 'System.Collections.Generic.List[object]'
+    $wrongSeen = @{}
+    $wrongInput = @($claimsInput.wrong | Where-Object { $null -ne $_ -and "$_" -ne '' })
+    if ($wrongInput.Count -gt 0 -and -not $previous) {
+        $problems.Add('INVALID: wrong claims cannot be recorded when no previous baseline exists.')
+    } elseif ($wrongInput.Count -gt 0) {
+        foreach ($entry in $wrongInput) {
+            if ($entry -isnot [string]) { $problems.Add('INVALID: each wrong entry must be a 12-char claim id or exact statement text.'); continue }
+            $keyText = Get-Normalized $entry
+            $byId = @($previous.Claims | Where-Object { $_.Id -ceq $keyText -and $selected -ccontains $_.Profile })
+            $matches = if ($byId.Count -gt 0) { $byId } else { @($previous.Claims | Where-Object { $_.Text -ceq $keyText -and $selected -ccontains $_.Profile }) }
+            if ($matches.Count -eq 0) { $problems.Add("INVALID: wrong claim '$(Get-Excerpt $keyText)' matches no recorded claim in selected profiles."); continue }
+            if ($matches.Count -gt 1) { $problems.Add("INVALID: wrong claim '$(Get-Excerpt $keyText)' matches multiple profiles; pass its 12-char claim id."); continue }
+            $old = $matches[0]
+            if (-not $agents.StatementSet.Contains($old.Text)) { $problems.Add("INVALID: wrong claim '$($old.Id)' is no longer stated verbatim in AGENTS.md."); continue }
+            if ($ids.ContainsKey($old.Id) -or $wrongSeen.ContainsKey($old.Id)) { $problems.Add("INVALID: wrong claim '$($old.Id)' is already listed in claims or duplicated in wrong."); continue }
+            $wrongSeen[$old.Id] = $true
+            $wrongResolved.Add($old)
+        }
+    }
     if ($problems.Count -gt 0) {
         foreach ($problem in $problems) { Say $problem }
         Stop-With 1 "$($problems.Count) claim problem(s); nothing was recorded."
     }
+    # Carry forward claims explicitly marked wrong (unapplied recheck findings) using a schema-2 wide
+    # evidence row with sentinel blob 'wrong' so the next Impact reports recheck-found-wrong instead
+    # of RESULT stop, while older schema-2 readers report changed-evidence without failing closed.
+    $carried = 0
+    foreach ($old in $wrongResolved) {
+        $ids[$old.Id] = $true
+        $rows.Add($old.Line)
+        $seenPatterns = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
+        $emittedWrong = $false
+        foreach ($row in $old.Evidence) {
+            if (-not $seenPatterns.Add($row.Pattern)) { continue }
+            $wrongPath = if ($row.Path) { $row.Path } else { '-' }
+            $rows.Add("evidence`t$($old.Id)`t$($row.Pattern)`t$wrongPath`twrong")
+            $emittedWrong = $true
+        }
+        if (-not $emittedWrong) { $rows.Add("evidence`t$($old.Id)`t-`t-`twrong") }
+        $texts.Add($old.Text)
+        $carried++
+    }
     # Carry forward an unlisted claim that AGENTS.md still states: its old evidence hashes keep it
     # affected until a run rechecks and lists it, so carrying it forward never marks it verified.
-    $carried = 0
-    $previous = Read-State
     if ($previous) {
         $moves = Get-Moves $snapshot $previous
         foreach ($old in $previous.Claims) {
@@ -616,6 +655,7 @@ function Invoke-Impact {
     foreach ($claim in $state.Claims) {
         $reason = $null
         if (-not $agents.StatementSet.Contains($claim.Text)) { $reason = 'edited-or-removed' }
+        elseif (@($claim.Evidence | Where-Object { $_.Blob -ceq 'wrong' }).Count -gt 0) { $reason = 'recheck-found-wrong' }
         else {
             $follow = Get-Followed $snapshot $moves $claim
             foreach ($pattern in @($claim.Evidence | ForEach-Object { $_.Pattern } | Select-Object -Unique)) {
