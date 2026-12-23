@@ -122,7 +122,7 @@ Mocking: `NSubstitute` · `Moq` · `FakeItEasy`. Assertions: `FluentAssertions` 
 
 ### Test shape
 Choose the level by what the test actually exercises — *push each test to the lowest level that still runs real behavior; test at the boundary, not the mock.* A heuristic, not a fixed ratio; `/bootstrap` replaces it with the shape your codebase warrants.
-- Domain / application logic (rules, calculations, branching, validation) → unit-dense.
+- Domain / application logic (rules, calculations, branching, validation) → focused unit tests on branching rules and calculations only (no tests on DTOs, auto-properties, constructors, enums, or 1:1 mapping).
 - Cross-cutting paths (routing, model binding, data access, auth, serialization) → use the
   repository's established integration boundary (for example `WebApplicationFactory`, or a
   test-owned database for data access, where already evidenced); exercise the real pipeline, don't

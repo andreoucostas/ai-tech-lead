@@ -44,6 +44,6 @@ _No items yet. Run `/bootstrap` to populate this register._
 
 ## Trojan Horse Opportunities
 
-_Group debt items by feature area so developers can bundle cleanup into feature work._
+_Group debt items by feature area so `/design` and `/debt` can retire area debt in a dedicated pre-work or stacked PR rather than mixing unrelated cleanup into feature diffs._
 
 <!-- Populated by /bootstrap -->

@@ -34,7 +34,9 @@ For each target:
 - **Integration tests**: where repository evidence shows an ASP.NET API, use its established integration-test approach (for example `WebApplicationFactory`) to test the full request/response cycle. Otherwise use the repository's documented integration boundary; do not invent one.
 - **SQL/warehouse tests**: where the repository already has dbt tests, tSQLt, data-quality assertions, migration verification, or another SQL test harness, mirror it and assert observable schema/data behavior. If none exists, report the automated test command as **not available**; do not create a .NET test project as a substitute.
 - Write the smallest risk-relevant set: the principal behavior plus only consequential error, edge,
-  or boundary cases. Do not create one case for every category or public member.
+  or boundary cases. Do not create one case for every category or public member. Skip plain data
+  carriers (DTOs, records, auto-properties, constructors, enums), 1:1 field mappings, duplicate
+  same-branch inputs, and unit tests over pass-throughs already covered by an integration test.
 - Do not test framework behavior (e.g., don't test that DI works; a test that the application's host starts tests the application)
 - Mock only true external boundaries; every test needs a real oracle — a return, state change, or thrown exception, never just "the mock was called" or `Assert.True(true)` (Test leanness #14–15)
 

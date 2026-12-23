@@ -1,12 +1,12 @@
 ---
 name: feature
-description: "Full feature workflow: plan gate, ordered subtasks with build+test after each, Boy Scout on touched files, self-review against AGENTS.md Conventions. Invoke for new multi-layer functionality when the inline feature rails are not enough."
+description: "Full feature workflow: plan gate, ordered subtasks with build+test after each, self-review against AGENTS.md Conventions, and deferred Boy Scout candidates for a stacked PR."
 argument-hint: "[feature description]"
 ---
 
 Read `AGENTS.md` and `.claude/commands/feature.md` in this repository, then execute the feature workflow defined there for the request below.
 
-`.claude/commands/feature.md` is the single source of truth for this workflow. Follow it exactly: design check → repository-appropriate ordered subtasks for the technologies actually present → derive and run only evidence-supported **build**, **test**, **format**, **lint**, **migration/deploy**, and **data-validation** commands between each (report unsupported categories as **not available**) → Boy Scout on touched files → self-review against `AGENTS.md` conventions → present.
+`.claude/commands/feature.md` is the single source of truth for this workflow. Follow it exactly: design check → repository-appropriate ordered subtasks for the technologies actually present → derive and run only evidence-supported **build**, **test**, **format**, **lint**, **migration/deploy**, and **data-validation** commands between each (report unsupported categories as **not available**) → defer Boy Scout candidates for a stacked follow-up PR → self-review against `AGENTS.md` conventions → present.
 
 ## Request
 

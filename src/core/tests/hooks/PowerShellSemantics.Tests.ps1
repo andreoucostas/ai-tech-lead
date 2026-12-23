@@ -69,6 +69,27 @@ It 'boy-scout repeats no unchanged finding set in a repository folder named with
     } finally { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
+It 'boy-scout-check defers cleanup candidates out of functional PRs without imperative inline delete' {
+    $dir = Join-Path ([IO.Path]::GetTempPath()) ('boydefer-' + [guid]::NewGuid().ToString('N'))
+    $repo = Join-Path $dir 'repo'
+    try {
+        $hook = Copy-HookInto $boyScout $repo
+        git -C $repo init --quiet
+        foreach ($file in 'Commented.cs', 'commented.ts') {
+            [IO.File]::WriteAllText((Join-Path $repo $file), "// var legacyFlag = true;`n// if (legacyFlag) { var c = 0; }`nclass Probe {}`n")
+        }
+        Push-Location -LiteralPath $dir
+        try {
+            $scan = Invoke-BoyScoutHook $hook '{}' 'scan'
+        } finally { Pop-Location }
+        Assert ($scan.Exit -eq 0) "scan exited $($scan.Exit): $($scan.Err)"
+        $json = $scan.Out | ConvertFrom-Json
+        Assert ($json.additionalContext -match 'deferred candidate') "finding did not label itself deferred candidate: $($json.additionalContext)"
+        Assert ($json.additionalContext -match 'stacked cleanup branch') "footer did not route to stacked cleanup branch: $($json.additionalContext)"
+        Assert ($json.additionalContext -notmatch '-- delete;') "finding still carries imperative '-- delete;' command: $($json.additionalContext)"
+    } finally { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
 # On Claude Code a Stop hook's additionalContext, decision or exit 2 makes the agent take another turn, and under
 # `claude -p` its reply to the note replaced its own last message (a /review report) as the run's result. The
 # candidates go to the developer as systemMessage, the one field here that adds no turn.

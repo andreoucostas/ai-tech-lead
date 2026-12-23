@@ -41,9 +41,9 @@ For each added or modified file, evaluate:
 - **.NET:** New `try/catch` that catches `Exception` and either re-throws unchanged or logs and swallows. Flag as `medium`. New null guard on a parameter that comes from another internal method. Flag as `low` (boundary checks at HTTP entry are fine; internal-to-internal is noise). New `if (x is null) throw new ArgumentNullException(nameof(x));` on private methods. Flag as `low`.
 - **Angular:** New `catchError` that emits `EMPTY` or rethrows unchanged. Flag as `medium`. New `if (!x) return;` guards on a method whose parameter type is non-nullable. Flag as `low`. New `as Foo` type assertions on values whose type is already inferable. Flag as `low`.
 
-**6. Trivial tests**
+**6. Trivial tests** (newly added tests in the diff only — leave pre-existing suite tests untouched per Verification Rule #5)
 
-- **.NET:** New tests asserting only that a property returns the value the constructor set, or that a method invokes a mocked dependency exactly once with no other behavior. Flag as `medium`. Test method names matching the implementation method name 1:1 (e.g., `Constructor_SetsId`). Flag as `low`.
+- **.NET:** New tests asserting only that a property returns the value the constructor set, DTO/record/enum shape, 1:1 field mappings with no logic, duplicate input permutations traversing the same branch, pass-through unit tests already covered by an integration test in the same diff, or that a method invokes a mocked dependency exactly once with no other behavior. Flag as `medium`. Test method names matching the implementation method name 1:1 (e.g., `Constructor_SetsId`). Flag as `low`.
 - **Angular:** New tests asserting only that an `@Input`, `input()` or `model()` value is held in a property, or that a method invokes a mocked HttpClient exactly once with no behavior. Flag as `medium`. New tests that mirror Angular framework behavior (e.g., that `Router.navigate` was called when the test itself stubs `Router`). Flag as `medium`.
 
 **7. Re-export / barrel drift**

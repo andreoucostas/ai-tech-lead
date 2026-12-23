@@ -64,7 +64,7 @@ three name no model of their own: Copilot CLI runs their `.github/agents` wrappe
 and refuses a Claude Code alias. This saves cost only: Step 3 weighs every finding either way.
 
 - Give every applicable reviewer the numbered contract lines and their source, the requested behaviour, explicitly requested cleanup/refactoring, and known compatibility constraints as scope context; ask `test-critic` also, for each contract line, which captured test would go red if that line broke, else `unpinned`. The captured bundle remains the subject bytes; this context cannot enlarge it.
-- `convention-check` — verifies the diff against AGENTS.md > Conventions and the outcome-bound Boy Scout rule; do not demand excluded cleanup.
+- `convention-check` — verifies the diff against AGENTS.md > Conventions (and Boy Scout items only on `/refactor` or explicitly requested cleanup); do not demand deferred cleanup on functional PRs.
 - `solid-check` — audits the diff against the framework rules and first-party project evidence for the five SOLID principles; it does not impose a framework interface/token/container shape.
 - `debt-radar` — surfaces TECH_DEBT.md entries touching the changed files (debt-trajectory signal).
 - `bloat-radar` — surfaces speculative abstractions, shallow wrappers, parallel implementations, and comment debris in the diff.
@@ -140,7 +140,7 @@ verified, return `CANNOT EXAMINE` with the reason and no approval/request-change
 
 ### Architecture Notes
 - Debt trajectory: improving / neutral / degrading
-- Boy Scout applied: yes / no
+- Boy Scout: inline (/refactor) | deferred to stacked PR | n/a
 - New packages: <name and version, licence, known problems or not checked, or not stated; or none>
 - TECH_DEBT entries resolved: <DEBT-IDs from debt-radar's "resolved" list>
 - TECH_DEBT entries newly relevant: <DEBT-IDs from debt-radar that touch changed files>

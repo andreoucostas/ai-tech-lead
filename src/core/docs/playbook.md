@@ -17,17 +17,17 @@ This framework is the counterweight.
 
 ---
 
-## The Core Idea: Trojan Horse
+## The Core Idea: Clean Base PRs, Stacked Cleanup, Strategic Debt Cuts
 
-Every feature ticket, every bug fix, every PR is an opportunity to leave the codebase better than you found it. Most teams know this as the "Boy Scout Rule" but treat it as optional. This framework makes it automatic.
+Every feature ticket, every bug fix, and every PR should stay easy to review. Instead of mixing opportunistic cleanup into functional diffs, this framework separates **core behaviour** from **cleanup**:
 
-When you run `/feature add export button`, the command doesn't just implement the feature — it also:
-- Applies Boy Scout improvements to every file it touches
-- Checks for nearby tech debt that can be bundled into the same change
+When you run `/feature add export button`, the command keeps the base PR focused on the feature and:
+- Surfaces matching `TECH_DEBT.md` entries as a separate pre-work or follow-up PR option (bundling only if you ask)
+- Defers unrelated Boy Scout candidates to wrap-up so you can run them on a stacked cleanup PR after the base branch is committed (or inline during `/refactor`)
 - Self-reviews against conventions before presenting
 - Flags any documentation drift
 
-After three months of this, every actively-developed area is cleaner, better-tested, and consistent — without a single dedicated tech debt sprint.
+For multi-feature work, `/design` looks across the whole feature set, weighs a dedicated upfront `Slice 0` debt-cutting PR against working around existing debt, and writes one spec file per PR slice.
 
 ---
 
@@ -62,7 +62,7 @@ Developer types: "add export button to dashboard"
                     │
                     ▼
          /feature methodology (Tier 2)
-         Plan → Subtask → Build → Test → Boy Scout → Self-review
+         Plan → Subtask → Build → Test → Defer Boy Scout → Self-review
                     │
                     ▼ (after each file write)
          Hooks (settings.json)
@@ -76,8 +76,7 @@ Developer types: "add export button to dashboard"
 <!-- @stack:playbook-verification-rules -->
 - **Leanness:** the counterweight to Boy Scout cleanups; no abstraction over data or for speculation.
 <!-- @stack:playbook-solid-bugfix -->
-- **Trojan Horse:** nearby debt rides along with feature and fix work, so quality compounds without
-  debt sprints.
+- **Scoped PRs & strategic debt cuts:** functional PRs stay free of unrelated Boy Scout edits (deferred to a stacked PR or `/refactor`), while multi-feature `/design` plans a dedicated `Slice 0` PR to retire shared debt before feature slices land.
 <!-- @stack:playbook-financial-invariants -->
 
 ## What is guaranteed, and what is only instructed
@@ -180,9 +179,9 @@ If a developer consistently can't explain their own code, that's a performance s
 
 ---
 
-## When to Skip the Boy Scout Rule
+## Boy Scout Timing
 
-The Boy Scout Rule is mandatory during normal development. Skip it during:
+Apply Boy Scout improvements inline during `/refactor`, or on a stacked follow-up PR created after a feature, fix, or debt PR is committed on its feature branch. Skip cleanup entirely during:
 - **Hotfixes**: production is down, fix the issue, get out
 - **Time-sensitive incidents**: the priority is resolution, not cleanup
 - **Proof-of-concept branches**: throwaway code doesn't need polishing
@@ -227,6 +226,6 @@ For tools built on the Anthropic SDK, place the explicit `cache_control` breakpo
 
 - **Tech debt register length**: should trend down over time
 <!-- @stack:playbook-metrics-pass-rate -->
-- **Boy Scout compliance**: are touched files improving?
+- **Boy Scout follow-up**: are deferred cleanup candidates addressed via `/refactor` or stacked cleanup PRs rather than polluting feature diffs?
 - **Intent and Done-when lines in PR descriptions**: does each non-trivial PR say what it is for, and carry its approved `Done when:` lines, each with what showed it (a test, a command, a manual check) or `not shown`? A plain-words request follows the method as fully as a command.
 - **LEARNINGS.md entries**: is the team recording what works?

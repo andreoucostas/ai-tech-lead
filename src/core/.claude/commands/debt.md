@@ -15,9 +15,10 @@ If TECH_DEBT.md is empty or contains only the template placeholder, run a fresh 
 ## Execution
 
 ### Step 1 — Assess
+- If a `specs/<slug>.md` slice exists for this debt cut, treat its Scope, Current behaviour to keep, and Tasks checklist as the contract and check off `- [ ]` → `- [x]` as each lands.
 - Read TECH_DEBT.md, including `## Dismissed proposals`, and find all active items in the specified area. Dismissed rows are decision memory, not active debt.
 - Read the affected files to confirm the debt still exists (it may have been fixed already)
-- For each active item, recommend: **fix now** (bundleable into current work), **defer** (needs dedicated effort), or **Dismiss as not debt** (a false-positive claim). The last choice requires developer confirmation plus the evidence reviewed and a reason; never equate defer/decline-for-now with dismissal.
+- For each active item, recommend: **fix now** (in this dedicated debt PR), **defer** (needs dedicated effort), or **Dismiss as not debt** (a false-positive claim). The last choice requires developer confirmation plus the evidence reviewed and a reason; never equate defer/decline-for-now with dismissal.
 - Present the assessment before proceeding
 
 ### Step 2 — Fix
@@ -34,8 +35,8 @@ For each item marked "fix now":
 - Update the "Trojan Horse Opportunities" section if feature area groupings changed
 - If you discovered new debt during the fix, add it to the register in its format
 
-### Step 4 — Boy Scout
-Apply Boy Scout Rule (AGENTS.md > Boy Scout Rule) to every file touched during the fix.
+### Step 4 — Boy Scout (defer unrelated cleanup)
+Keep edits scoped to the approved debt items. Do not apply unrelated Boy Scout edits on this branch; list up to 5 concrete candidates (`file:line` — one-line improvement) spotted in touched files in Step 6 for an optional stacked cleanup PR after this branch is committed.
 
 ### Step 5 — Wrap up
 @.claude/workflow.md
@@ -45,3 +46,4 @@ Apply Boy Scout Rule (AGENTS.md > Boy Scout Rule) to every file touched during t
 - What was fixed and what was deferred (with reason)
 - Test results or strongest validation, including any category that is **not available**
 - Updated TECH_DEBT.md diff
+- Deferred Boy Scout candidates (if any): list for an optional stacked cleanup PR after this branch is committed

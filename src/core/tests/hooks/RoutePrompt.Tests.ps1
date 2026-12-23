@@ -478,4 +478,19 @@ It 'route-prompt.ps1 both surfaces -> design routes a design question and leaves
         }
     }
 }
+
+It 'design prompt mentioning tech debt routes to design while debt cleanup in design area routes to debt' {
+    foreach ($surface in 'Claude', 'Copilot') {
+        foreach ($designCase in @(
+                'Design multi-feature checkout and cut out tech debt',
+                'Write a design doc for features A and B retiring technical debt',
+                'How should we design tech debt cleanup?',
+                'What''s the trade-off between fixing tech debt now vs later?')) {
+            $ctx = Get-RouteContext $surface $designCase
+            Assert ($ctx -match 'Routed intent: `design`') "$surface '$designCase' did not route as design: $ctx"
+        }
+        $debtCtx = Get-RouteContext $surface 'Clean up tech debt in the design layer'
+        Assert ($debtCtx -match 'Routed intent: `debt`') "$surface debt cleanup routed wrongly: $debtCtx"
+    }
+}
 exit (Write-TestSummary 'RoutePrompt.Tests (surface shapes)')

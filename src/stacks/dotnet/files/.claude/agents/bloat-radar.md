@@ -39,8 +39,8 @@ For each added or modified file, evaluate:
 - New null guard on a parameter that comes from another internal method. Flag as `low` (boundary checks at HTTP entry are fine; internal-to-internal is noise).
 - New `if (x is null) throw new ArgumentNullException(nameof(x));` on private methods. Flag as `low`.
 
-**6. Trivial tests**
-- New tests asserting only that a property returns the value the constructor set, or that a method invokes a mocked dependency exactly once with no other behavior. Flag as `medium`.
+**6. Trivial tests** (newly added tests in the diff only — leave pre-existing suite tests untouched per Verification Rule #5)
+- New tests asserting only that a property returns the value the constructor set, DTO/record/enum shape, 1:1 field mappings with no logic, duplicate input permutations traversing the same branch, pass-through unit tests already covered by an integration test in the same diff, or that a method invokes a mocked dependency exactly once with no other behavior. Flag as `medium`.
 - Test method names matching the implementation method name 1:1 (e.g., `Constructor_SetsId`). Flag as `low`.
 
 **7. Re-export drift**

@@ -14,7 +14,7 @@
 - What would break if implemented differently?
 
 ## Boy Scout
-- [ ] Touched files were boy-scouted
+- [ ] Diff stays scoped to Intent and Done when (Boy Scout candidates deferred to a stacked PR, or applied inline in `/refactor`)
 - [ ] No new tech debt introduced (or DEBT-NNN added to TECH_DEBT.md)
 - [ ] Resolved DEBT items removed from TECH_DEBT.md
 

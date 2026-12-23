@@ -45,7 +45,9 @@ For each target, following the stack under test:
 
 For every target:
 - Write the smallest risk-relevant set: the principal behavior plus only consequential error, edge,
-  or boundary cases. Do not create one case for every category or public member.
+  or boundary cases. Do not create one case for every category or public member. Skip plain data
+  carriers (DTOs, records, auto-properties, constructors, enums), 1:1 field mappings, duplicate
+  same-branch inputs, and unit tests over pass-throughs already covered by an integration test.
 - Do not test framework behavior (e.g., don't test that DI works; a test that the application's host starts tests the application)
 - Mock only true external boundaries; every test/spec needs a real oracle — a return, rendered output, an emitted value, or state change, never just "the mock/spy was called" or `Assert.True(true)` / `expect(true).toBe(true)` (Test leanness #14–15)
 

@@ -79,9 +79,9 @@ evidence satisfies the gate:
 
 ## Boy Scout Rule
 
-**Bug-fix scope.** See the framework-owned workflow scope.
+**Functional-PR scope.** Keep feature, fix, and debt PRs free of unrelated cleanup; see the framework-owned workflow scope.
 
-### Always apply (low-effort, low-risk — subject to Bug-fix scope above):
+### Low-effort candidates (for a stacked cleanup PR or `/refactor` — subject to Functional-PR scope above):
 
 **Add:**
 1. Replace manual `ngOnDestroy` subscription cleanup with `takeUntilDestroyed()`

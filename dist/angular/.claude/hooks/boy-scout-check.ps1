@@ -95,7 +95,7 @@ foreach ($f in $files) {
         $_ -notmatch '^\s*//'
     }).Count
     if ($anyHits -gt 0) {
-        $findings.Add("${f}: $anyHits explicit ``any`` usage(s) -- replace with proper types or unknown+narrowing")
+        $findings.Add("${f}: $anyHits explicit ``any`` annotation(s) -- deferred candidate (do not edit in a functional PR): replace with proper types or unknown+narrowing in /refactor or a stacked cleanup branch")
     }
 
     # 4. Commented-out code blocks -- runs of 2+ contiguous code-like // lines
@@ -111,7 +111,7 @@ foreach ($f in $files) {
         } else { $run = 0 }
     }
     if ($maxRun -ge 2) {
-        $findings.Add("${f}: commented-out code block ($maxRun+ contiguous lines) -- delete; version control preserves history (AGENTS.md > Boy Scout > Subtract)")
+        $findings.Add("${f}: commented-out code block ($maxRun+ contiguous lines) -- deferred candidate (do not edit in a functional PR): delete in /refactor or a stacked cleanup branch")
     }
 }
 
@@ -134,7 +134,7 @@ Set-Content -LiteralPath $hashFile -Value $currentHash -Encoding ASCII
 $outLines = @("## Boy Scout candidates ($checked file(s) scanned)", '')
 foreach ($finding in $findings) { $outLines += "- $finding" }
 $outLines += ''
-$outLines += "_These are advisory candidates. For a bug fix, act only when requested behaviour, caller/extension compatibility, or meaningful verification requires it; do not add a TODO for unrelated deferred cleanup._"
+$outLines += "_These are advisory candidates. In feature, bug-fix, or targeted debt work, keep the base PR scoped to the requested change (act inline only when requested behaviour, caller/extension compatibility, or meaningful verification requires it, or during /refactor); report worthwhile candidates at wrap-up for a stacked cleanup branch after the base commit, and do not add a TODO for unrelated deferred cleanup._"
 $text = $outLines -join "`n"
 
 if ($resolvedMode -eq 'scan') {

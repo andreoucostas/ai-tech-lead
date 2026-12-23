@@ -11,6 +11,7 @@ $ARGUMENTS
 ## Execution
 
 ### Step 1 — Verify starting state
+If a `specs/<slug>.md` slice exists for this refactor, treat its Scope, Current behaviour to keep, and Tasks checklist as the contract and check off `- [ ]` → `- [x]` as each lands.
 Derive the applicable baseline **build**, **test**, **format**, **lint**, **migration/deploy**, and **data-validation** commands from `AGENTS.md`, committed CI, scripts, manifests, and configuration. Run only supported commands before changing anything; an Angular profile establishes only profile applicability, so use any command, target, runner, browser, project, configuration, or flags only when that exact full form is explicitly recorded in the evidence. Record every unavailable category as **not available**. Add baseline tests first only when the repository has an applicable harness (see Step 2).
 
 ### Step 2 — Baseline / characterization tests (if needed)

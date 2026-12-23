@@ -64,7 +64,7 @@ three name no model of their own: Copilot CLI runs their `.github/agents` wrappe
 and refuses a Claude Code alias. This saves cost only: Step 3 weighs every finding either way.
 
 - Give every applicable reviewer the numbered contract lines and their source, the requested behaviour, explicitly requested cleanup/refactoring, and known compatibility constraints as scope context; ask `test-critic` also, for each contract line, which captured test would go red if that line broke, else `unpinned`. The captured bundle remains the subject bytes; this context cannot enlarge it.
-- `convention-check` — verifies the diff against AGENTS.md > Conventions and the outcome-bound Boy Scout rule; do not demand excluded cleanup.
+- `convention-check` — verifies the diff against AGENTS.md > Conventions (and Boy Scout items only on `/refactor` or explicitly requested cleanup); do not demand deferred cleanup on functional PRs.
 - `solid-check` — audits the diff against the framework rules and first-party project evidence for the five SOLID principles; it does not impose a framework interface/token/container shape.
 - `debt-radar` — surfaces TECH_DEBT.md entries touching the changed files (debt-trajectory signal).
 - `bloat-radar` — surfaces speculative abstractions, shallow wrappers, parallel implementations, and comment debris in the diff.
@@ -96,7 +96,7 @@ The auditors handle pattern-level checks. You handle:
 - **Correctness**: does the code do what it claims to do?
 - **Failure modes**: edge cases, error paths, race conditions, boundary conditions not covered.
 - **Security**: XSS, data exposure, auth bypass, injection — auditors do not check these.
-- **Test quality**: build on `test-critic`'s findings — confirm the new specs would fail if the code broke, and that error/edge paths are covered. Treat any "would pass against broken code" spec as a high-severity issue.
+- **Test quality**: build on `test-critic`'s findings — confirm the new specs would fail if the code broke, and that consequential domain/boundary error paths are covered (excluding impossible internal states and internal null guards per Leanness #5). Treat any "would pass against broken code" spec as a high-severity issue.
 - **Architecture trajectory**: does this move toward or away from the target architecture in AGENTS.md > Architecture Decisions?
 - **Bug-fix scope and compatibility**: for a fix, every edit must serve requested behaviour, caller/extension compatibility, or meaningful verification. Do not demand unrelated cleanup because a file was touched. When public/protected signatures or virtual/override behaviour changed, identify an unrequested incompatibility; explicitly requested additions/breaks remain valid.
 - **New packages**: name every package the change adds to a manifest (`*.csproj`, `Directory.Packages.props`, `package.json`), with what the plan, this conversation, the commit or the pull request says of its licence and known problems. Nothing said is a `should-fix`; `not checked` is a `note`. Do not fill the gap from memory.
@@ -141,7 +141,7 @@ verified, return `CANNOT EXAMINE` with the reason and no approval/request-change
 
 ### Architecture Notes
 - Debt trajectory: improving / neutral / degrading
-- Boy Scout applied: yes / no
+- Boy Scout: inline (/refactor) | deferred to stacked PR | n/a
 - New packages: <name and version, licence, known problems or not checked, or not stated; or none>
 - TECH_DEBT entries resolved: <DEBT-IDs from debt-radar's "resolved" list>
 - TECH_DEBT entries newly relevant: <DEBT-IDs from debt-radar that touch changed files>

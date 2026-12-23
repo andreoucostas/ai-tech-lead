@@ -1,6 +1,6 @@
 # Specs — spec-driven development
 
-This directory holds **persistent feature specs**, written by `/design` or by the agent from the `Done when:` lines of an approved plan; `/feature` implements against one; `/review` verifies the change against it. The spec is the contract for one feature. `AGENTS.md` (with the framework rules it points to) is the **constitution** every spec must comply with (Conventions, Leanness, Architecture Decisions).
+This directory holds **persistent specs**, written by `/design` or by the agent from the `Done when:` lines of an approved plan; `/feature`, `/debt`, or `/refactor` implements against one slice; `/review` verifies the change against it. Each spec file is the contract for **one PR slice**. `AGENTS.md` (with the framework rules it points to) is the **constitution** every spec must comply with (Conventions, Leanness, Architecture Decisions).
 
 Why persist it: an in-chat design is lost when the session ends. A spec on disk survives across sessions, tools (Claude Code *and* Copilot read it), and reviewers — closing the "the agent subtly missed the intent" gap that pure prompt-driven work suffers.
 
@@ -21,11 +21,12 @@ Most non-trivial changes need no spec: the `Done when:` lines that open the agen
 
 ## Template
 
-One file per feature: `specs/<short-kebab-slug>.md`.
+One file per PR slice: `specs/<short-kebab-slug>.md` (for multi-feature designs, sequence as `specs/<initiative>-0-debt-cut.md`, `specs/<initiative>-1-<feature-a>.md`, etc.).
 
 ```markdown
-## Spec: <feature name>
+## Spec: <feature or slice name>
 - **Status**: Draft | Approved | Implemented | Shipped
+- **Slice**: <k of N (depends on <prev-slug or none>) — omit for single-PR work>
 - **Created**: YYYY-MM-DD
 - **Owner**: <name>
 
@@ -59,8 +60,11 @@ request → controller → application service → domain → persistence (adjus
 ### Test strategy
 What tests, at what level (unit / integration via WebApplicationFactory), and the key cases.
 
+### Tech debt & strategic groundwork
+Matched active `TECH_DEBT.md` items / `Known Hazard Areas`, tactical vs. strategic `Slice 0` trade-off, and what is deliberately deferred (or "none").
+
 ### Tasks
-Ordered, checkable implementation steps the agent works through (the *how*; distinct from acceptance criteria, the *what*). Keep them small and verifiable; `/feature` checks each off in this file as it lands, so progress survives across sessions.
+Ordered, checkable implementation steps the agent works through (the *how*; distinct from acceptance criteria, the *what*). Keep them small and verifiable; `/feature`, `/debt`, or `/refactor` checks each off in this file as it lands, so progress survives across sessions.
 - [ ] ...
 - [ ] ...
 

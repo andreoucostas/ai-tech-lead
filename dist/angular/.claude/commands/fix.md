@@ -1,5 +1,5 @@
 ---
-description: "Bug-fix workflow: diagnose and reproduce first, use a red regression test when an evidenced harness exists, apply the minimal fix, and Boy Scout the blast radius only. Invoke for bugs, crashes, failing tests, and regressions."
+description: "Bug-fix workflow: diagnose and reproduce first, use a red regression test when an evidenced harness exists, apply the minimal fix, and defer unrelated Boy Scout candidates to a stacked PR."
 argument-hint: "[bug description or failing test]"
 ---
 
@@ -29,8 +29,8 @@ Before touching production code, derive the repository's applicable test harness
 ### Step 4 — Verify
 Derive exact regression and related-suite commands plus applicable **build**, **test**, **format**, **lint**, **migration/deploy**, and **data-validation** commands from `AGENTS.md`, committed CI, scripts, manifests, and configuration. Run only commands supported by that evidence for the changed area; an Angular profile establishes only profile applicability, so use any command, target, runner, browser, project, configuration, or flags only when that exact full form is explicitly recorded in the evidence. The regression spec must pass and nothing else should break. Record each unavailable category as **not available**.
 
-### Step 5 — Boy Scout (outcome-bound)
-Apply only the Boy Scout work permitted by Step 3. Do not boy-scout unrelated files in a bug fix.
+### Step 5 — Boy Scout (defer unrelated cleanup)
+Keep the fix diff strictly outcome-bound per Step 3. Do not apply unrelated Boy Scout edits on the fix branch; list up to 5 concrete candidates (`file:line` — one-line improvement) spotted in touched files in Step 7 for an optional stacked cleanup PR after the base fix is committed on a non-default branch.
 
 ### Step 6 — Wrap up
 @.claude/workflow.md
@@ -41,3 +41,4 @@ Apply only the Boy Scout work permitted by Step 3. Do not boy-scout unrelated fi
 - Fix: what you changed
 - Regression test or strongest validation: what reproduced the bug and what verifies the fix (or why tests are **not available**)
 - Blast radius: what else was affected
+- Deferred Boy Scout candidates (if any): list for an optional stacked cleanup PR after the base fix is committed

@@ -30,6 +30,8 @@ If the change replaces or migrates something that works today, list the behaviou
 - Which new files will need to be created?
 - What existing patterns from AGENTS.md should be reused?
 - What data flows through the system for this feature?
+- Check `FRAMEWORK-CONTEXT.md > Known Hazard Areas` and active `TECH_DEBT.md` entries (honouring `## Dismissed proposals`) whenever the touched areas overlap or the request spans multiple features or architectural work.
+- For multi-feature work (or an initiative touching shared code), map the **cross-feature footprint**: shared files/boundaries hit by two or more features, plus active debt or structural bottlenecks that building feature-by-feature would duplicate or work around.
 
 ### Step 3 — Consider approaches
 Identify at least two approaches. For each:
@@ -38,6 +40,11 @@ Identify at least two approaches. For each:
 - Which AGENTS.md conventions it follows or conflicts with
 - Effort estimate (S/M/L)
 
+For multi-feature or debt-impacted designs, explicitly weigh:
+- **Tactical approach (`Option A`):** deliver the features directly on the current structure, noting any duplicated workarounds or debt carried forward.
+- **Strategic debt-cutting approach (`Option B`):** land an upfront enabling `Slice 0` debt/refactor PR that retires specific evidenced `TECH_DEBT.md` items or shared structural friction across the planned features before feature slices build on it, stating upfront effort vs. debt and complexity cut.
+Keep a strict Leanness ceiling: strategic groundwork must retire *evidenced* debt or friction hit by the requested features — never speculative abstractions for unrequested future work.
+
 ### Step 4 — Recommend
 State your recommended approach and why. Be specific:
 - Component structure (smart/dumb split)
@@ -45,6 +52,7 @@ State your recommended approach and why. Be specific:
 - Service layer changes
 - Routing changes
 - Test strategy
+- Ordered PR slices when work spans multiple PRs (for example: Slice 0 strategic debt cut via `/debt` or `/refactor`, Slice 1 Feature A via `/feature`, Slice 2 Feature B via `/feature`)
 
 ### Step 5 — Surface questions
 List anything you're unsure about or that the developer needs to decide before implementation. Don't make assumptions on domain-specific decisions.
@@ -74,6 +82,12 @@ List anything you're unsure about or that the developer needs to decide before i
 ### Test Strategy
 [what tests are needed and at what level]
 
+### Tech Debt & Strategic Groundwork
+[matched active TECH_DEBT.md items / Known Hazard Areas, tactical vs. strategic Slice 0 trade-off, and what is deliberately deferred — or "none"]
+
+### PR Slices
+[for single-PR work: one slice; for multi-feature work: ordered PR slices (Slice 0..N), each mapped to its workflow (`/debt`, `/refactor`, or `/feature`) and its own `specs/<initiative>-<k>-<slug>.md` file]
+
 ### Tasks
 Ordered, checkable implementation steps `/feature` will work through:
 - [ ] ...
@@ -89,8 +103,8 @@ Ordered, checkable implementation steps `/feature` will work through:
 
 ## Persist the spec (non-trivial features)
 
-For anything beyond a trivial change, write the design above to `specs/<short-kebab-slug>.md` using the template in [`specs/README.md`](../../specs/README.md), with **Status: Draft**, **including the Tasks checklist** (the ordered implementation steps). This persists the contract *and the implementation progress* across sessions and tools so `/feature` implements against it — checking off each Task as it lands — and `/review` verifies against it. For a trivial change, skip the file — say so and proceed.
+For anything beyond a trivial change, write the design above to `specs/<short-kebab-slug>.md` using the template in [`specs/README.md`](../../specs/README.md), with **Status: Draft**, **including the Tasks checklist** (the ordered implementation steps). When a multi-feature design sequences multiple PRs, persist **one spec file per PR slice** (`specs/<initiative>-0-debt-cut.md`, `specs/<initiative>-1-<feature-a>.md`, etc., each carrying `- **Slice**: k of N (depends on <prev-slug or none>)`) so each PR has one self-contained contract for `/debt`, `/refactor`, `/feature`, and `/review`. This persists the contract *and the implementation progress* across sessions and tools so each workflow implements against its own slice — checking off each Task as it lands — and `/review` verifies against it without false blockers from future slices. For a trivial change, skip the file — say so and proceed.
 
 `AGENTS.md` and the framework rules are the **constitution**: the spec must comply with their Conventions, Leanness, and Architecture Decisions. Flag any place the requirement pushes against a convention so the developer decides *before* code is written.
 
-When the developer is ready to implement, they run `/feature` — it picks up `specs/<slug>.md` and implements against it.
+When the developer is ready to implement, they run `/debt` or `/refactor` for any `Slice 0` debt-cut/enabling-refactor spec and `/feature` for each feature slice spec.

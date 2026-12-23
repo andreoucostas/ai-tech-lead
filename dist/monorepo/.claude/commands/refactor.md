@@ -11,6 +11,7 @@ $ARGUMENTS
 ## Execution
 
 ### Step 1 — Verify starting state
+If a `specs/<slug>.md` slice exists for this refactor, treat its Scope, Current behaviour to keep, and Tasks checklist as the contract and check off `- [ ]` → `- [x]` as each lands.
 Derive the exact **build**, **test**, **format**, **lint**, **migration/deploy**, and **data-validation** commands for the target from AGENTS.md, committed CI, scripts, manifests, and configuration. Run only applicable commands and establish a green baseline before changing anything; record every unsupported category as **not available**. Add baseline tests first only when the repository has an applicable harness (see Step 2).
 
 ### Step 2 — Baseline / characterization tests (if needed)

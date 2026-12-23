@@ -1,6 +1,6 @@
 ---
 name: fix
-description: "Bug-fix workflow: diagnose and reproduce first, use a red regression test when an evidenced harness exists, apply the minimal fix, and Boy Scout the blast radius only. Invoke for bugs, crashes, failing tests, and regressions."
+description: "Bug-fix workflow: diagnose and reproduce first, use a red regression test when an evidenced harness exists, apply the minimal fix, and defer unrelated Boy Scout candidates to a stacked PR."
 argument-hint: "[bug description or failing test]"
 ---
 

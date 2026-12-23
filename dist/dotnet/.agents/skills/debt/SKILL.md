@@ -6,7 +6,7 @@ argument-hint: "[area or DEBT-ID]"
 
 Read `AGENTS.md`, `TECH_DEBT.md`, and `.claude/commands/debt.md`, then execute the debt workflow defined there for the area below.
 
-`.claude/commands/debt.md` is the single source of truth. Follow it exactly: assess items in the area → for each, recommend "fix now", "defer" or "Dismiss as not debt" → fix selected items (run the applicable repository-evidenced verification after each) → update the register → Boy Scout → report.
+`.claude/commands/debt.md` is the single source of truth. Follow it exactly: assess items in the area → for each, recommend "fix now", "defer" or "Dismiss as not debt" → fix selected items (run the applicable repository-evidenced verification after each) → update the register → defer unrelated Boy Scout candidates to a stacked PR → report.
 
 If no area is given, summarise `TECH_DEBT.md` grouped by area and ask which to tackle.
 

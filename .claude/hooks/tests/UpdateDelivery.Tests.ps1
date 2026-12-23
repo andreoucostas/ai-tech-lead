@@ -438,8 +438,8 @@ function Get-B561Lines { param([string]$Output, [string]$Pattern) return , @($Ou
         $expectedBody = $expectedBody.Replace($b561OldItem, "10. $b561NewItemText")
         # The other old Boy Scout lines, and retired skills' Common Tasks lines, an exact copy of which an update rewrites or drops (UpdateDelivery3).
         foreach ($swap in @(
-            @('When touching any file, leave it cleaner than you found it. The rule is symmetric: improvements *add* missing pieces and *remove* dead weight. Deletion is a contribution.', '**Bug-fix scope.** See the framework-owned workflow scope.'),
-            @('### Always apply (low-effort, low-risk — do these on every touched file):', '### Always apply (low-effort, low-risk — subject to Bug-fix scope above):'),
+            @('When touching any file, leave it cleaner than you found it. The rule is symmetric: improvements *add* missing pieces and *remove* dead weight. Deletion is a contribution.', '**Functional-PR scope.** Keep feature, fix, and debt PRs free of unrelated cleanup; see the framework-owned workflow scope.'),
+            @('### Always apply (low-effort, low-risk — do these on every touched file):', '### Low-effort candidates (for a stacked cleanup PR or `/refactor` — subject to Functional-PR scope above):'),
             @('1. Missing `CancellationToken` propagation', '1. `CancellationToken` only when outcome/compatibility requires it'),
             @('2. Replace string-interpolated log messages with structured logging', '2. Structured logging only when outcome/verification requires it'),
             @('8. Split fat methods (>30 lines) into focused private methods', '8. Split mixed-responsibility methods; never use a line-count threshold'),

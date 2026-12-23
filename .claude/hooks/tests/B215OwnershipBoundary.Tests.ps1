@@ -351,7 +351,7 @@ It 'B-561 the ledger lists the superseded rule sections and Boy Scout items, and
 It 'old Boy Scout and retired skill lines: the ledger lists texts releases shipped, each with a successor today ships' {
     $source = ([IO.File]::ReadAllText((Join-Path $repoRoot 'src/core/framework-retirements.json')) | ConvertFrom-Json)
     $data = $source.'superseded-instruction-text'
-    Assert (@($data.'boy-scout-items').Count -eq 13 -and @($data.'boy-scout-lines').Count -eq 5 -and @($data.'retired-skill-lines').Count -eq 7) "expected 13 items, 5 lines and 7 skill lines, got $(@($data.'boy-scout-items').Count), $(@($data.'boy-scout-lines').Count) and $(@($data.'retired-skill-lines').Count)"
+    Assert (@($data.'boy-scout-items').Count -eq 13 -and @($data.'boy-scout-lines').Count -eq 7 -and @($data.'retired-skill-lines').Count -eq 7) "expected 13 items, 7 lines and 7 skill lines, got $(@($data.'boy-scout-items').Count), $(@($data.'boy-scout-lines').Count) and $(@($data.'retired-skill-lines').Count)"
     Assert (@($data.'boy-scout-lines' | Where-Object { $null -eq $_.replacement }).Count -eq 2) 'expected two whole lines mapped to removal'
     $digest = { param([string]$Text) $sha = [Security.Cryptography.SHA256]::Create(); try { ([BitConverter]::ToString($sha.ComputeHash([Text.UTF8Encoding]::new($false).GetBytes($Text)))).Replace('-', '').ToLowerInvariant() } finally { $sha.Dispose() } }
     $sectionLines = {
@@ -397,7 +397,7 @@ It 'old Boy Scout and retired skill lines: the ledger lists texts releases shipp
     Assert ($function.Count -eq 1) 'the shipped installer has no Read-SupersededInstructionText'
     . ([scriptblock]::Create($function[0].Extent.Text))
     $read = Read-SupersededInstructionText -Path (Join-Path $repoRoot 'dist/dotnet/framework-retirements.json')
-    Assert ($read.BoyScoutItems.Count -eq 13 -and $read.BoyScoutLines.Count -eq 5 -and $read.RetiredSkillLines.Count -eq 7) 'the shipped reader did not read the three new lists'
+    Assert ($read.BoyScoutItems.Count -eq 13 -and $read.BoyScoutLines.Count -eq 7 -and $read.RetiredSkillLines.Count -eq 7) 'the shipped reader did not read the three new lists'
     Assert (@($read.BoyScoutLines.Values | Where-Object { $null -eq $_ }).Count -eq 2) 'the shipped reader did not keep the two removals as removals (an empty successor would leave an empty line)'
     $scratch = Join-Path ([IO.Path]::GetTempPath()) ('superseded-ledger-' + [guid]::NewGuid().ToString('N') + '.json')
     try {
@@ -584,7 +584,7 @@ It 'old seed files: the ledger lists every released text of the eight seeded tea
     }
     & $check $listed
     $total = 0; foreach ($set in $listed.Values) { $total += $set.Count }
-    Assert ($listed['docs/ARCHITECTURE.md'].Count -eq 57 -and $total -eq 97) "expected 57 docs/ARCHITECTURE.md texts and 97 in all, got $($listed['docs/ARCHITECTURE.md'].Count) and $total"
+    Assert ($listed['docs/ARCHITECTURE.md'].Count -eq 57 -and $total -eq 100) "expected 57 docs/ARCHITECTURE.md texts and 100 in all, got $($listed['docs/ARCHITECTURE.md'].Count) and $total"
     # Hostile calibration: drop one observed digest from a copy; the same check must go red.
     $first = $observations | Where-Object Path -ceq 'docs/ARCHITECTURE.md' | Select-Object -First 1
     $bad = @{}; foreach ($key in $listed.Keys) { $bad[$key] = New-Object 'System.Collections.Generic.HashSet[string]' ($listed[$key], [StringComparer]::Ordinal) }
@@ -809,7 +809,7 @@ It 'old seed lines: the ledger lists every old text of each listed slot releases
     $copied = @($source | Where-Object { $_.PSObject.Properties.Name -ccontains 'copied-from' })
     & $check $seedOnly
     & $checkCopied $copied
-    Assert ($seedOnly.Count -eq 34 -and $copied.Count -eq 41) "expected 34 old seed lines and 41 copied rules, got $($seedOnly.Count) and $($copied.Count)"
+    Assert ($seedOnly.Count -eq 34 -and $copied.Count -eq 42) "expected 34 old seed lines and 42 copied rules, got $($seedOnly.Count) and $($copied.Count)"
     # Hostile calibration: drop one entry of each kind; the same checks must go red.
     $caught = $false
     try { & $check @($seedOnly | Select-Object -Skip 1) } catch { $caught = $_.Exception.Message -match 'missing old seed line' }
@@ -818,7 +818,7 @@ It 'old seed lines: the ledger lists every old text of each listed slot releases
     try { & $checkCopied @($copied | Select-Object -Skip 1) } catch { $caught = $_.Exception.Message -match 'missing copied rule' }
     Assert $caught 'dropping a listed copied rule did not make the completeness check go red'
     $read = Read-SupersededSeedLines -Path (Join-Path $repoRoot 'dist/dotnet/framework-retirements.json') -Allowed @('AGENTS.md', 'SECURITY_FINDINGS.md', 'FRAMEWORK-CONTEXT.md', 'docs/architecture-decisions.md', 'docs/wiki/INDEX.md')
-    Assert ($read.Count -eq 5 -and $read['AGENTS.md'].Count -eq 68 -and @($read['AGENTS.md'] | Where-Object Copied).Count -eq 41) "the shipped reader returned $($read.Count) files and $($read['AGENTS.md'].Count) AGENTS.md lines, expected 5 and 68, 41 of them copied"
+    Assert ($read.Count -eq 5 -and $read['AGENTS.md'].Count -eq 69 -and @($read['AGENTS.md'] | Where-Object Copied).Count -eq 42) "the shipped reader returned $($read.Count) files and $($read['AGENTS.md'].Count) AGENTS.md lines, expected 5 and 69, 42 of them copied"
     $scratch = Join-Path ([IO.Path]::GetTempPath()) ('seed-lines-' + [guid]::NewGuid().ToString('N') + '.json')
     try {
         $good = [IO.File]::ReadAllText((Join-Path $repoRoot 'dist/dotnet/framework-retirements.json'))

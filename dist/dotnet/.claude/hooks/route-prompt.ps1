@@ -31,14 +31,14 @@ $railsFix = @'
 2. When the repository evidences an applicable test harness, write a failing regression test BEFORE touching production code; otherwise reproduce with the strongest evidenced validation and report tests as not available — never introduce a foreign harness solely for this fix.
 3. Scope edits to requested behavior, existing caller/extension compatibility, or meaningful verification; requested cleanup/refactoring is allowed. A touched file authorizes no other cleanup/TODO. Check changed public/protected and virtual/override contracts for unrequested breaks.
 4. Derive exact regression and suite commands plus applicable build, test, format, lint, migration/deploy, and data-validation commands from repository evidence; run only safely executable applicable commands under the execution boundary above and report each unsupported category as not available.
-5. Apply only Boy Scout work allowed by step 3.
+5. Keep unrelated Boy Scout edits out of the fix diff; list worthwhile touched-file cleanup candidates at wrap-up for a stacked follow-up branch after the base commit.
 6. Report root cause, fix, regression-test coverage, blast radius.
 '@
 
 $railsFeature = @'
-1. Design check first — list affected layers, files to create/modify, failure modes, and the smallest useful tests when an applicable harness exists; never add a harness incidentally.
+1. Design check first — list affected layers, files to create/modify, failure modes, and the smallest high-value tests pinning Done when criteria or real branching/boundary risks when an applicable harness exists (no tests for data carriers, 1:1 mapping, or pass-throughs covered by an integration test); never add a harness incidentally.
 2. Decompose into ordered subtasks; derive exact build, test, format, lint, migration/deploy, and data-validation commands from repository evidence, then run only safely executable applicable commands under the execution boundary above after each before continuing (report unsupported categories as not available).
-3. Apply Boy Scout to every file you touch.
+3. Keep the base diff strictly scoped to requested behavior, compatibility, and verification — make no unrelated Boy Scout or unapproved tech-debt edits; list deferred Boy Scout candidates at wrap-up for a stacked follow-up branch after the base commit.
 4. Self-review against AGENTS.md > Conventions; flag new patterns or resolved tech debt.
 5. Present what was implemented and tested.
 
@@ -65,7 +65,7 @@ Leanness constraints (the framework rules (`.github/instructions/framework-rules
 
 $railsTest = @'
 1. Match existing test structure, naming convention, framework, and mocking approach.
-2. Choose the smallest risk-relevant set: the principal behavior plus only consequential error, edge, or boundary cases; do not build a case matrix for its own sake.
+2. Choose the smallest risk-relevant set: the principal behavior plus only consequential error, edge, or boundary cases; skip data carriers (DTOs/properties/constructors/enums), 1:1 mapping, duplicate same-branch inputs, and pass-throughs already covered by an integration test.
 3. Do not test framework behavior — test public behavior only.
 4. See each new behavioral test fail correctly before trusting it.
 5. Derive exact applicable build, test, format, lint, migration/deploy, and data-validation commands from repository evidence; run only safely executable applicable commands under the execution boundary above and report every unsupported category as not available.
@@ -75,9 +75,9 @@ $railsTest = @'
 $railsDesign = @'
 **DO NOT WRITE ANY CODE.** Produce a design document only.
 1. Understand the requirement — goal, users, acceptance criteria, scope boundary; on a material gap, ask the tech-lead questions (plan gate) and wait before step 2.
-2. Analyse impact — layers affected, files changing, patterns to reuse.
-3. Consider at least two approaches with pros/cons and effort estimates.
-4. Recommend, with specifics — component structure, state, services, tests.
+2. Analyse impact — layers affected, files changing, patterns to reuse, Known Hazard Areas, and active TECH_DEBT.md items (honouring Dismissed proposals) in touched areas.
+3. Consider at least two approaches with pros/cons and effort estimates; for multi-feature or debt-heavy areas, weigh tactical delivery on the current shape against a strategic debt-cutting slice first (retiring evidenced TECH_DEBT.md items or shared structural friction across the planned features, never speculative abstractions).
+4. Recommend, with specifics — structure, services, test strategy, and ordered PR slices (persisting one specs/<slug>.md file per PR slice when work spans multiple PRs).
 5. Surface open questions for the developer to answer before /feature.
 '@
 
@@ -87,7 +87,7 @@ $railsDebt = @'
 3. Derive applicable tests and other validation from repository evidence; when no test harness exists, report tests as not available and use the strongest evidenced validation — never introduce a foreign harness solely for debt cleanup.
 4. Recommend fix-now vs defer per item, with reason.
 5. After fixes: update TECH_DEBT.md — remove resolved items, preserve dismissals, and do not re-propose one without naming materially changed evidence.
-6. Apply Boy Scout to every file touched.
+6. Keep edits scoped to the approved debt items; list unrelated Boy Scout candidates on touched files at wrap-up for a stacked follow-up branch after the base commit.
 7. Report what was fixed/deferred plus the validation results and updated TECH_DEBT diff.
 '@
 
@@ -165,11 +165,11 @@ $designOpen = $lc -match ($requestOpen + '(spike|design|redesign|architect|propo
 $designDoc = $lc -match ($requestOpen + '(?:write|create|draft|prepare|produce)\s+(?:up\s+)?(?:(?:a|an|the|some)\s+)?(?:\w+\s+){0,2}(design\s+(?:doc|docs|document|proposal|note|spec|options|for)|proposal|adr|trade.?offs?)\b')
 $designAsk = $lc -match "(how should (i|we)|what'?s the best way|how would you|trade.?offs?|\bapproach (for|to)\b|should (i|we) (use|adopt|choose|pick)\b|pros and cons|\b(to|and|then|us|we|you|i|let'?s|please) design (a|an|the)\b)"
 
-# Priority order: review > debt > design > test > fix > refactor > feature
+# Priority order: review > design > debt > test > fix > refactor > feature
 $intent = ''
 if     ($lc -match '(review this|review the|review my (changes|pr|code)|quality gate)')                                                   { $intent = 'review' }
-elseif ($lc -match '(tech debt|technical debt|cleanup debt|debt (in|register))')                                                          { $intent = 'debt' }
 elseif ($designOpen -or $designDoc -or ($designAsk -and -not $hasImperative))                                                              { $intent = 'design' }
+elseif ($lc -match '(tech debt|technical debt|cleanup debt|debt (in|register))')                                                          { $intent = 'debt' }
 elseif ($lc -match '(write tests?|add tests?|test coverage|increase coverage|generate tests?)')                                            { $intent = 'test' }
 elseif ($lc -match '(\bfix\b|\bbug\b|\bbroken\b|\bcrash|\bfails?\b|\bfailing\b|\bthrows?\b|\bthrowing\b|\bregression\b|not working)')      { $intent = 'fix' }
 elseif ($lc -match '(\brefactor\b|cleanup|clean up|\bextract\b|\brename\b|simplify|reorganis[ez]|restructure|\btidy\b)')                  { $intent = 'refactor' }

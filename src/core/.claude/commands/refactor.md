@@ -11,6 +11,7 @@ $ARGUMENTS
 ## Execution
 
 ### Step 1 — Verify starting state
+If a `specs/<slug>.md` slice exists for this refactor, treat its Scope, Current behaviour to keep, and Tasks checklist as the contract and check off `- [ ]` → `- [x]` as each lands.
 <!-- @stack:verify-pre -->
 
 ### Step 2 — Baseline / characterization tests (if needed)
