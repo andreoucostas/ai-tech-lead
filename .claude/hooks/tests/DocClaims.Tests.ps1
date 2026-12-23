@@ -512,12 +512,13 @@ function Assert-ReviewerModelContracts {
     param([object[]]$DistEntries)
     $rule = @(
         '**Reviewer model.**',
-        'pass Haiku as the model of each `convention-check`, `debt-radar` and `bloat-radar` call',
+        'pass Haiku as the model of the `code-hygiene` call',
         '`haiku` in Claude Code, and in Copilot CLI the newest `claude-haiku-*` id its `task` tool lists.',
-        'On any other session model pass none'
+        'On a non-Claude session model, when the dispatch tool explicitly lists a lighter/faster model in the same active family',
+        'pass none, so `code-hygiene` runs on the session''s own'
     )
     foreach ($dist in $DistEntries) {
-        foreach ($agent in 'convention-check', 'debt-radar', 'bloat-radar') {
+        foreach ($agent in @('code-hygiene')) {
             $path = Join-Path $dist.Root ".claude/agents/$agent.md"
             if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "reviewer is missing in $($dist.Name): .claude/agents/$agent.md" }
             if ((Read-Utf8Text $path) -notmatch '(?m)\A---\r?\n(?:(?!---).*\r?\n)*?model: inherit\r?\n') {

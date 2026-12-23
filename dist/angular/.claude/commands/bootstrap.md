@@ -37,9 +37,11 @@ Task(subagent_type="bootstrap-pass", description="Bootstrap pass A1", prompt="Ru
 
 **Worker model.** When this session runs a Claude model other than Sonnet (Opus or Haiku, say), pass Sonnet as each
 worker call's model: `sonnet` in Claude Code, and in Copilot CLI the newest `claude-sonnet-*` id its `task` tool lists.
-On any other session model pass none, so the worker runs on the session's own. `bootstrap-pass` names no model of its
-own: Copilot CLI refuses a Claude Code alias there and the worker never starts. This saves cost only: Phase 2a rechecks
-the evidence behind every high-stakes finding either way.
+On a non-Claude session model, when the dispatch tool explicitly lists a lighter/faster workhorse model in the same
+active family (such as a `*flash*` or `*mini*` tier of that family), pass that id. Otherwise pass none, so the worker
+runs on the session's own. `bootstrap-pass` names no model of its own: Copilot CLI refuses a Claude Code alias there
+and the worker never starts. This saves cost only: Phase 2a rechecks the evidence behind every high-stakes finding
+either way.
 
 When native delegation is available, send all seven worker calls in one message and wait for all to return. Phase 2 needs every worker's findings, so where the dispatch tool offers `run_in_background`, pass `false` on every worker call: calls in one message still run together and return before Phase 2. In the sequential fallback, complete each finite pass before the next.
 

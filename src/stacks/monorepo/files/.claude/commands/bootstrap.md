@@ -38,7 +38,9 @@ Task(subagent_type="bootstrap-pass", description="Bootstrap warehouse-SQL pass W
 
 **Worker model.** When this session runs a Claude model other than Sonnet (Opus or Haiku, say), pass Sonnet as each
 worker call's model: `sonnet` in Claude Code, and in Copilot CLI the newest `claude-sonnet-*` id its `task` tool lists.
-On any other session model pass none, so the worker runs on the session's own. `bootstrap-pass` names no model of its
+On a non-Claude session model, when the dispatch tool explicitly lists a lighter/faster workhorse model in the same
+active family (such as a `*flash*` or `*mini*` tier of that family), pass that id. Otherwise pass none, so the worker
+runs on the session's own. `bootstrap-pass` names no model of its
 own: Copilot CLI refuses a Claude Code alias there and the worker never starts. This saves cost only: Phase 2a rechecks
 the evidence behind every high-stakes finding either way.
 

@@ -12,34 +12,19 @@
     "dotnet": {
       "static.claude": [
         {
-          "path": ".claude/agents/bloat-radar.md#frontmatter",
-          "chars": 444,
-          "tok": 111
-        },
-        {
           "path": ".claude/agents/bootstrap-pass.md#frontmatter",
           "chars": 277,
           "tok": 69
         },
         {
-          "path": ".claude/agents/convention-check.md#frontmatter",
-          "chars": 303,
-          "tok": 76
-        },
-        {
-          "path": ".claude/agents/debt-radar.md#frontmatter",
-          "chars": 297,
-          "tok": 74
+          "path": ".claude/agents/code-hygiene.md#frontmatter",
+          "chars": 292,
+          "tok": 73
         },
         {
           "path": ".claude/agents/security-auditor.md#frontmatter",
           "chars": 264,
           "tok": 66
-        },
-        {
-          "path": ".claude/agents/solid-check.md#frontmatter",
-          "chars": 349,
-          "tok": 87
         },
         {
           "path": ".claude/agents/test-critic.md#frontmatter",
@@ -138,7 +123,7 @@
         },
         {
           "path": ".claude/skills/enforce-architecture/SKILL.md#frontmatter",
-          "chars": 479,
+          "chars": 480,
           "tok": 120
         },
         {
@@ -222,8 +207,8 @@
         },
         {
           "path": "docs/enforcement-surfaces.md",
-          "chars": 55209,
-          "tok": 13802
+          "chars": 55211,
+          "tok": 13803
         },
         {
           "path": "docs/getting-started.md",
@@ -232,13 +217,13 @@
         },
         {
           "path": "docs/playbook.md",
-          "chars": 16366,
-          "tok": 4092
+          "chars": 16443,
+          "tok": 4111
         },
         {
           "path": "docs/reference.md",
-          "chars": 17696,
-          "tok": 4424
+          "chars": 17499,
+          "tok": 4375
         },
         {
           "path": "docs/upgrade-checklist.md",
@@ -312,39 +297,24 @@
       ],
       "ondemand-info": [
         {
-          "path": ".claude/agents/bloat-radar.md#body",
-          "chars": 5195,
-          "tok": 1299
-        },
-        {
           "path": ".claude/agents/bootstrap-pass.md#body",
           "chars": 7960,
           "tok": 1990
         },
         {
-          "path": ".claude/agents/convention-check.md#body",
-          "chars": 3543,
-          "tok": 886
-        },
-        {
-          "path": ".claude/agents/debt-radar.md#body",
-          "chars": 2640,
-          "tok": 660
+          "path": ".claude/agents/code-hygiene.md#body",
+          "chars": 8664,
+          "tok": 2166
         },
         {
           "path": ".claude/agents/security-auditor.md#body",
-          "chars": 7638,
-          "tok": 1910
-        },
-        {
-          "path": ".claude/agents/solid-check.md#body",
-          "chars": 3850,
-          "tok": 962
+          "chars": 7634,
+          "tok": 1908
         },
         {
           "path": ".claude/agents/test-critic.md#body",
-          "chars": 5671,
-          "tok": 1418
+          "chars": 5652,
+          "tok": 1413
         },
         {
           "path": ".claude/commands/address-comments.md#body",
@@ -358,8 +328,8 @@
         },
         {
           "path": ".claude/commands/bootstrap.md#body",
-          "chars": 66025,
-          "tok": 16506
+          "chars": 66207,
+          "tok": 16552
         },
         {
           "path": ".claude/commands/debt.md#body",
@@ -398,8 +368,8 @@
         },
         {
           "path": ".claude/commands/review.md#body",
-          "chars": 12844,
-          "tok": 3211
+          "chars": 12978,
+          "tok": 3244
         },
         {
           "path": ".claude/commands/security-gate.md#body",
@@ -433,7 +403,7 @@
         },
         {
           "path": ".claude/skills/enforce-architecture/SKILL.md#body",
-          "chars": 1984,
+          "chars": 1985,
           "tok": 496
         },
         {
@@ -461,34 +431,19 @@
     "angular": {
       "static.claude": [
         {
-          "path": ".claude/agents/bloat-radar.md#frontmatter",
-          "chars": 453,
-          "tok": 113
-        },
-        {
           "path": ".claude/agents/bootstrap-pass.md#frontmatter",
           "chars": 244,
           "tok": 61
         },
         {
-          "path": ".claude/agents/convention-check.md#frontmatter",
-          "chars": 303,
-          "tok": 76
-        },
-        {
-          "path": ".claude/agents/debt-radar.md#frontmatter",
-          "chars": 297,
-          "tok": 74
+          "path": ".claude/agents/code-hygiene.md#frontmatter",
+          "chars": 300,
+          "tok": 75
         },
         {
           "path": ".claude/agents/security-auditor.md#frontmatter",
           "chars": 260,
           "tok": 65
-        },
-        {
-          "path": ".claude/agents/solid-check.md#frontmatter",
-          "chars": 360,
-          "tok": 90
         },
         {
           "path": ".claude/agents/test-critic.md#frontmatter",
@@ -582,7 +537,7 @@
         },
         {
           "path": ".claude/skills/enforce-architecture/SKILL.md#frontmatter",
-          "chars": 492,
+          "chars": 493,
           "tok": 123
         },
         {
@@ -656,8 +611,8 @@
         },
         {
           "path": "docs/enforcement-surfaces.md",
-          "chars": 55209,
-          "tok": 13802
+          "chars": 55211,
+          "tok": 13803
         },
         {
           "path": "docs/getting-started.md",
@@ -666,13 +621,13 @@
         },
         {
           "path": "docs/playbook.md",
-          "chars": 16408,
-          "tok": 4102
+          "chars": 16485,
+          "tok": 4121
         },
         {
           "path": "docs/reference.md",
-          "chars": 17590,
-          "tok": 4398
+          "chars": 17393,
+          "tok": 4348
         },
         {
           "path": "docs/upgrade-checklist.md",
@@ -746,39 +701,24 @@
       ],
       "ondemand-info": [
         {
-          "path": ".claude/agents/bloat-radar.md#body",
-          "chars": 5340,
-          "tok": 1335
-        },
-        {
           "path": ".claude/agents/bootstrap-pass.md#body",
           "chars": 6838,
           "tok": 1710
         },
         {
-          "path": ".claude/agents/convention-check.md#body",
-          "chars": 3517,
-          "tok": 879
-        },
-        {
-          "path": ".claude/agents/debt-radar.md#body",
-          "chars": 2640,
-          "tok": 660
+          "path": ".claude/agents/code-hygiene.md#body",
+          "chars": 8563,
+          "tok": 2141
         },
         {
           "path": ".claude/agents/security-auditor.md#body",
-          "chars": 6782,
-          "tok": 1696
-        },
-        {
-          "path": ".claude/agents/solid-check.md#body",
-          "chars": 3664,
-          "tok": 916
+          "chars": 6778,
+          "tok": 1694
         },
         {
           "path": ".claude/agents/test-critic.md#body",
-          "chars": 5790,
-          "tok": 1448
+          "chars": 5771,
+          "tok": 1443
         },
         {
           "path": ".claude/commands/address-comments.md#body",
@@ -792,8 +732,8 @@
         },
         {
           "path": ".claude/commands/bootstrap.md#body",
-          "chars": 56561,
-          "tok": 14140
+          "chars": 56743,
+          "tok": 14186
         },
         {
           "path": ".claude/commands/debt.md#body",
@@ -832,8 +772,8 @@
         },
         {
           "path": ".claude/commands/review.md#body",
-          "chars": 12848,
-          "tok": 3212
+          "chars": 12982,
+          "tok": 3246
         },
         {
           "path": ".claude/commands/security-gate.md#body",
@@ -862,7 +802,7 @@
         },
         {
           "path": ".claude/skills/enforce-architecture/SKILL.md#body",
-          "chars": 1852,
+          "chars": 1853,
           "tok": 463
         },
         {
@@ -880,34 +820,19 @@
     "monorepo": {
       "static.claude": [
         {
-          "path": ".claude/agents/bloat-radar.md#frontmatter",
-          "chars": 469,
-          "tok": 117
-        },
-        {
           "path": ".claude/agents/bootstrap-pass.md#frontmatter",
           "chars": 294,
           "tok": 74
         },
         {
-          "path": ".claude/agents/convention-check.md#frontmatter",
-          "chars": 303,
-          "tok": 76
-        },
-        {
-          "path": ".claude/agents/debt-radar.md#frontmatter",
-          "chars": 297,
-          "tok": 74
+          "path": ".claude/agents/code-hygiene.md#frontmatter",
+          "chars": 309,
+          "tok": 77
         },
         {
           "path": ".claude/agents/security-auditor.md#frontmatter",
           "chars": 287,
           "tok": 72
-        },
-        {
-          "path": ".claude/agents/solid-check.md#frontmatter",
-          "chars": 398,
-          "tok": 100
         },
         {
           "path": ".claude/agents/test-critic.md#frontmatter",
@@ -1006,7 +931,7 @@
         },
         {
           "path": ".claude/skills/enforce-architecture/SKILL.md#frontmatter",
-          "chars": 631,
+          "chars": 632,
           "tok": 158
         },
         {
@@ -1090,8 +1015,8 @@
         },
         {
           "path": "docs/enforcement-surfaces.md",
-          "chars": 55209,
-          "tok": 13802
+          "chars": 55211,
+          "tok": 13803
         },
         {
           "path": "docs/getting-started.md",
@@ -1100,13 +1025,13 @@
         },
         {
           "path": "docs/playbook.md",
-          "chars": 17328,
-          "tok": 4332
+          "chars": 17405,
+          "tok": 4351
         },
         {
           "path": "docs/reference.md",
-          "chars": 17715,
-          "tok": 4429
+          "chars": 17518,
+          "tok": 4380
         },
         {
           "path": "docs/upgrade-checklist.md",
@@ -1180,39 +1105,24 @@
       ],
       "ondemand-info": [
         {
-          "path": ".claude/agents/bloat-radar.md#body",
-          "chars": 7974,
-          "tok": 1994
-        },
-        {
           "path": ".claude/agents/bootstrap-pass.md#body",
           "chars": 8346,
           "tok": 2086
         },
         {
-          "path": ".claude/agents/convention-check.md#body",
-          "chars": 3601,
-          "tok": 900
-        },
-        {
-          "path": ".claude/agents/debt-radar.md#body",
-          "chars": 2661,
-          "tok": 665
+          "path": ".claude/agents/code-hygiene.md#body",
+          "chars": 9399,
+          "tok": 2350
         },
         {
           "path": ".claude/agents/security-auditor.md#body",
-          "chars": 11679,
-          "tok": 2920
-        },
-        {
-          "path": ".claude/agents/solid-check.md#body",
-          "chars": 4116,
-          "tok": 1029
+          "chars": 11675,
+          "tok": 2919
         },
         {
           "path": ".claude/agents/test-critic.md#body",
-          "chars": 7496,
-          "tok": 1874
+          "chars": 7477,
+          "tok": 1869
         },
         {
           "path": ".claude/commands/address-comments.md#body",
@@ -1226,8 +1136,8 @@
         },
         {
           "path": ".claude/commands/bootstrap.md#body",
-          "chars": 76810,
-          "tok": 19202
+          "chars": 76992,
+          "tok": 19248
         },
         {
           "path": ".claude/commands/debt.md#body",
@@ -1266,8 +1176,8 @@
         },
         {
           "path": ".claude/commands/review.md#body",
-          "chars": 12913,
-          "tok": 3228
+          "chars": 13047,
+          "tok": 3262
         },
         {
           "path": ".claude/commands/security-gate.md#body",
@@ -1301,7 +1211,7 @@
         },
         {
           "path": ".claude/skills/enforce-architecture/SKILL.md#body",
-          "chars": 3152,
+          "chars": 3153,
           "tok": 788
         },
         {
@@ -1329,24 +1239,24 @@
   },
   "derived": {
     "dotnet": {
-      "static.claude.chars": 38476,
-      "static.claude.tok": 9619,
+      "static.claude.chars": 37376,
+      "static.claude.tok": 9344,
       "static.copilot.chars": 28416,
       "static.copilot.tok": 7104,
       "prompt.max.chars": 4297,
       "prompt.max.tok": 1074
     },
     "angular": {
-      "static.claude.chars": 36649,
-      "static.claude.tok": 9162,
+      "static.claude.chars": 35537,
+      "static.claude.tok": 8884,
       "static.copilot.chars": 28343,
       "static.copilot.tok": 7086,
       "prompt.max.chars": 4100,
       "prompt.max.tok": 1025
     },
     "monorepo": {
-      "static.claude.chars": 41576,
-      "static.claude.tok": 10394,
+      "static.claude.chars": 40419,
+      "static.claude.tok": 10105,
       "static.copilot.chars": 31128,
       "static.copilot.tok": 7782,
       "prompt.max.chars": 4712,

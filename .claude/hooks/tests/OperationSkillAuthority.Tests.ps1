@@ -75,7 +75,7 @@ It 'raw Unity fixture has only its evidenced composition root and lifetime' {
 
 It 'active authority carriers do not restore a framework-selected service seam' {
     $perStack = @(
-        'files/.claude/agents/bloat-radar.md',
+        'snippets/.claude/agents/code-hygiene.md/bloat-checklist',
         'files/docs/defaults.md',
         'files/docs/REVIEW-GUIDE.md',
         'files/docs/ARCHITECTURE.md',
@@ -84,11 +84,9 @@ It 'active authority carriers do not restore a framework-selected service seam' 
         'snippets/.github/instructions/framework-rules.instructions.md/lean-1-2',
         'snippets/.github/instructions/framework-rules.instructions.md/solid-1-5',
         'snippets/.github/instructions/framework-rules.instructions.md/workflow-bullets',
-        'snippets/.claude/agents/solid-check.md/principles',
-        'snippets/.claude/agents/solid-check.md/counterweight',
-        'snippets/.claude/agents/solid-check.md/scope',
+        'snippets/.claude/agents/code-hygiene.md/solid-principles',
         'snippets/.claude/hooks/route-prompt.ps1/leanness-feature',
-        'snippets/.github/agents/solid-check.agent.md/dip-note',
+        'snippets/.github/agents/code-hygiene.agent.md/dip-note',
         'snippets/AGENTS.md/bs-primary-subtract',
         'files/.claude/skills/enforce-architecture/SKILL.md'
     )

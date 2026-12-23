@@ -57,17 +57,17 @@ so where the dispatch tool offers `run_in_background`, pass `false` on every rev
 one message still run together and return before Step 2.
 
 **Reviewer model.** When this session runs a Claude model other than Haiku (Opus or Sonnet, say),
-pass Haiku as the model of each `convention-check`, `debt-radar` and `bloat-radar` call: `haiku` in
-Claude Code, and in Copilot CLI the newest `claude-haiku-*` id its `task` tool lists. On any other
-session model pass none, so they run on the session's own; pass none to the other reviewers. The
-three name no model of their own: Copilot CLI runs their `.github/agents` wrappers, which carry none,
-and refuses a Claude Code alias. This saves cost only: Step 3 weighs every finding either way.
+pass Haiku as the model of the `code-hygiene` call: `haiku` in Claude Code, and in Copilot CLI the
+newest `claude-haiku-*` id its `task` tool lists. On a non-Claude session model, when the dispatch
+tool explicitly lists a lighter/faster model in the same active family (such as a `*flash*` or
+`*mini*` tier of that family), pass that id for `code-hygiene`. On any other session model, or when
+no same-family lighter model is explicitly listed, pass none, so `code-hygiene` runs on the
+session's own; pass none to the other reviewers. `code-hygiene` names no model of its own: Copilot
+CLI runs its `.github/agents` wrapper, which carries none, and refuses a Claude Code alias. This
+saves cost only: Step 3 weighs every finding either way.
 
 - Give every applicable reviewer the numbered contract lines and their source, the requested behaviour, explicitly requested cleanup/refactoring, and known compatibility constraints as scope context; ask `test-critic` also, for each contract line, which captured test would go red if that line broke, else `unpinned`. The captured bundle remains the subject bytes; this context cannot enlarge it.
-- `convention-check` — verifies the diff against AGENTS.md > Conventions (and Boy Scout items only on `/refactor` or explicitly requested cleanup); do not demand deferred cleanup on functional PRs.
-- `solid-check` — audits the diff against the framework rules and first-party project evidence for the five SOLID principles; it does not impose a framework interface/token/container shape.
-- `debt-radar` — surfaces TECH_DEBT.md entries touching the changed files (debt-trajectory signal).
-- `bloat-radar` — surfaces speculative abstractions, shallow wrappers, parallel implementations, and comment debris in the diff.
+- `code-hygiene` — single consolidated pass verifying `AGENTS.md > Conventions` (Boy Scout items only on `/refactor` or explicitly requested cleanup; never demand deferred cleanup on functional PRs), SOLID against first-party project evidence (never imposing a framework interface/token/container shape), bloat (including newly added trivial tests only), and `TECH_DEBT.md` trajectory (pointing matches to `/debt`, `Slice 0`, or stacked PRs).
 - `test-critic` — audits the test changes for integrity: would each test actually fail if the code broke? Catches over-mocking, tautological/weak assertions, missing paths, and nondeterminism.
 - `security-auditor` — dispatch only when the frozen selection makes its repository-evidenced
   security review applicable; give it the same bundle and retain its restricted finding rules.
@@ -114,9 +114,9 @@ bundle.
 Then merge every reviewer's findings and your own into one Issues table. Rows on the same `file:line`
 become one row that names every reviewer who raised it and keeps the highest severity. Map each
 reviewer's own scale onto one: `critical` and `high` become `blocker`, `medium` becomes `should-fix`,
-`low` becomes `note`. Any `blocker` means REQUEST CHANGES. Read `SECURITY_FINDINGS.md` when it exists: an `Open` row rated critical or high whose affected area this change adds or edits is a `blocker` too, whether or not a reviewer raised it; name its ID. `debt-radar`'s entries are context, not
+`low` becomes `note`. Any `blocker` means REQUEST CHANGES. Read `SECURITY_FINDINGS.md` when it exists: an `Open` row rated critical or high whose affected area this change adds or edits is a `blocker` too, whether or not a reviewer raised it; name its ID. `code-hygiene`'s Debt Trajectory entries are context, not
 findings on the diff: they go to Architecture Notes, never into the Issues table, and never count as
-blockers. A high `bloat-radar` finding the developer justifies with a documented second consumer or
+blockers. A high bloat finding the developer justifies with a documented second consumer or
 planned next change becomes a `note`.
 
 If any required manifest, captured byte, scanner result, or equality comparison cannot be read or
@@ -143,14 +143,14 @@ verified, return `CANNOT EXAMINE` with the reason and no approval/request-change
 - Debt trajectory: improving / neutral / degrading
 - Boy Scout: inline (/refactor) | deferred to stacked PR | n/a
 - New packages: <name and version, licence, known problems or not checked, or not stated; or none>
-- TECH_DEBT entries resolved: <DEBT-IDs from debt-radar's "resolved" list>
-- TECH_DEBT entries newly relevant: <DEBT-IDs from debt-radar that touch changed files>
+- TECH_DEBT entries resolved: <DEBT-IDs from `code-hygiene`'s Debt Trajectory or self-review>
+- TECH_DEBT entries newly relevant: <DEBT-IDs from `code-hygiene` that touch changed files>
 
-### Convention Violations
-Summarise convention-check findings (link IDs to issue rows above).
+### Convention & SOLID Violations
+Summarise `code-hygiene` convention and SOLID findings (link IDs to issue rows above).
 
 ### Bloat
-Summarise bloat-radar findings. For each high-severity finding (single-consumer abstraction, shallow wrapper, parallel implementation): does the developer have a documented second consumer or planned next change that justifies it? If not, it is a blocker: remove or inline.
+Summarise `code-hygiene` bloat findings. For each high-severity finding (single-consumer abstraction, shallow wrapper, parallel implementation): does the developer have a documented second consumer or planned next change that justifies it? If not, it is a blocker: remove or inline.
 ```
 
 Be direct. Do not praise code for meeting baseline expectations. Only call out what's good if it's genuinely above the bar.

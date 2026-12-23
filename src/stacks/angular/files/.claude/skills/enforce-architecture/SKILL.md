@@ -5,12 +5,12 @@ description: >
   module / layer / feature dependency-direction violations using dependency-cruiser.
   USE FOR: "enforce layering/boundaries in CI", "add dependency-cruiser", making DIP / feature-boundary
   rules build-breaking rather than review-only.
-  DO NOT USE FOR: the semantic SOLID review of a diff — that is the `solid-check` agent / `/review`.
+  DO NOT USE FOR: the semantic SOLID review of a diff — that is the `code-hygiene` agent / `/review`.
 ---
 
 # Enforce architecture deterministically (evidenced Angular only)
 
-`solid-check` covers SOLID semantically per diff; this makes the *structural* part (layer / feature dependency direction) a **build-breaking** CI gate. Pairs with the framework rules (`.github/instructions/framework-rules.instructions.md` › SOLID).
+`code-hygiene` covers SOLID semantically per diff; this makes the *structural* part (layer / feature dependency direction) a **build-breaking** CI gate. Pairs with the framework rules (`.github/instructions/framework-rules.instructions.md` › SOLID).
 
 1. **Applicability**: proceed only when manifests/configuration evidence an Angular workspace. If it
    is absent, report **not applicable** and change nothing. Derive the package manager, install

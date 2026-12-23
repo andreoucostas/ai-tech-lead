@@ -1,0 +1,38 @@
+**1. Speculative abstraction** (An `abstract class`/interface DI seam is not bloat only when first-party project evidence or a correctness need establishes it; this framework does not make it required.)
+- New `interface`/`abstract class` on a **non-service** type (model, DTO, enum wrapper). Flag as `high`.
+- New `abstract class` with zero or one subclass that is **not** used as an evidenced DI token/seam. Flag as `high`.
+- New generic helper file (`*.helper.ts`, `*.util.ts`, `*.utils.ts`, or bare `utils.ts`, `helpers.ts`, `common.ts`). Flag as `medium` for justification.
+- New `Pipe` with one template usage (`Grep` references). Flag as `medium`.
+- New custom `Directive` with no template usages. Flag as `high`.
+
+**2. Shallow wrappers**
+- New service method whose body is a single `return this.http.<verb><T>(url, ...)` with no transformation, error handling, or composition. Flag as `high`.
+- New component wrapping a single child and forwarding inputs/outputs with no added behavior. Flag as `high`.
+- New service whose every method delegates to a single injected service. Flag the class as `high`.
+
+**3. Parallel implementations**
+- New utility function closely matching an existing one. Flag duplicates as `medium`.
+- New pipe duplicating a built-in (e.g., custom `lowercase` pipe). Flag as `high`.
+
+**4. Comment debris & dead imports**
+- JSDoc blocks restating method name and parameter types. Flag as `low`.
+- Comment lines paraphrasing the next line of code (3+ hits in a file). Flag as `low`.
+- Commented-out code blocks (>1 contiguous line). Flag as `medium`.
+- Unused imports on changed lines. Flag as `low`.
+
+**5. Defensive over-coding**
+- New `catchError` emitting `EMPTY` or rethrowing unchanged. Flag as `medium`.
+- New `if (!x) return;` guard on a non-nullable parameter. Flag as `low`.
+- New `as Foo` type assertion where the type is already inferable. Flag as `low`.
+
+**6. Trivial tests** (newly added specs in the diff only — leave pre-existing specs untouched)
+- New tests asserting only that an `@Input`, `input()`, or `model()` value is held in a property, or that a mocked `HttpClient` was called once with no behavior. Flag as `medium`.
+- New tests mirroring Angular framework behavior (e.g., stubbed `Router.navigate` called). Flag as `medium`.
+
+**7. Export / barrel drift**
+- New `index.ts` barrel entries used only in adjacent files within the same feature folder. Flag as `low`.
+- New `export` on a previously file-local symbol without a documented external consumer. Flag as `medium`.
+
+**8. Template bloat**
+- Complex expression in a template that belongs in `computed()`, a pipe, or a component member. Flag as `medium`.
+- Static `style="..."` attribute when component styles exist. Flag as `low`; leave `[style.x]` and `[class.x]` alone.

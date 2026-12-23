@@ -6,12 +6,12 @@ description: >
   that can mean NetArchTest on the .NET side and dependency-cruiser on the Angular side.
   USE FOR: "enforce architecture/layering in CI", "add NetArchTest", "add dependency-cruiser",
   making DIP / Clean-Architecture / feature-boundary rules build-breaking rather than review-only.
-  DO NOT USE FOR: the semantic SOLID review of a diff — that is the `solid-check` agent / `/review`.
+  DO NOT USE FOR: the semantic SOLID review of a diff — that is the `code-hygiene` agent / `/review`.
 ---
 
 # Enforce architecture deterministically
 
-`solid-check` covers SOLID semantically per diff; this makes the *structural* part (DIP / dependency direction) a **build-breaking** CI gate. Pairs with the framework rules (`.github/instructions/framework-rules.instructions.md` › SOLID). First identify applicable ecosystems from committed manifests and configuration, then apply only their section below. A repo-wide hardening covers every evidenced ecosystem; the monorepo delivery profile alone proves neither is present.
+`code-hygiene` covers SOLID semantically per diff; this makes the *structural* part (DIP / dependency direction) a **build-breaking** CI gate. Pairs with the framework rules (`.github/instructions/framework-rules.instructions.md` › SOLID). First identify applicable ecosystems from committed manifests and configuration, then apply only their section below. A repo-wide hardening covers every evidenced ecosystem; the monorepo delivery profile alone proves neither is present.
 
 ### .NET — NetArchTest
 

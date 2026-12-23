@@ -111,7 +111,7 @@ cloud coding agent runs no hooks, and Linux, WSL and macOS are not supported.
   sections it writes to about 6 KB and the whole file under 16 KB; the session preload and the
   per-prompt workflow rules add a little more.
 - **Every change:** the plan gate waits for your go-ahead. **When you ask for it** (`Go ahead, with
-  review`, or `/review`), several reviewers run in parallel (three of them on Haiku); that is slower
+  review`, or `/review`), up to three reviewers run in parallel (`code-hygiene` on a fast tier, `test-critic`, and conditional `security-auditor`); that is slower
   than accepting the first draft, by design. Nothing starts them unasked.
 - **Ongoing:** someone keeps `AGENTS.md` true and applies updates with
   [upgrade-checklist.md](upgrade-checklist.md), which also describes removing the framework.
@@ -119,7 +119,7 @@ cloud coding agent runs no hooks, and Linux, WSL and macOS are not supported.
 ## Limits worth knowing
 
 - **SOLID against Leanness.** Your project's evidence selects service boundaries; the framework does
-  not demand an interface or a container. `solid-check` is a model's judgement; a deterministic check
+  not demand an interface or a container. `code-hygiene`'s SOLID check is a model's judgement; a deterministic check
   of dependency direction exists only if you wire one (the `enforce-architecture` skill).
 - **Bitbucket Data Center** gets everything local, but none of GitHub's cloud features; wire the
   required build into Bamboo or Jenkins.

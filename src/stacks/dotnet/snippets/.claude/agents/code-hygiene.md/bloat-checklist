@@ -1,0 +1,30 @@
+**1. Speculative abstraction** (A single-implementation interface on an injected service is not bloat only when first-party project evidence or a correctness need establishes that boundary; this framework does not make it required.)
+- New `interface` on a **non-service** type — a DTO, entity, value object, or `Options` record. Flag as `high`.
+- New `abstract class Foo` with zero or one subclass that is **not** used as an evidenced DI seam. Flag as `high`.
+- New generic helper class (`*Helper`, `*Util`, `*Utility`, `*Manager`) introduced. Flag as `medium` for justification.
+
+**2. Shallow wrappers**
+- New public method whose body is a single `return _other.Something(args);` or `await _other.SomethingAsync(args, ct);` with no transformation. Flag as `high`.
+- New class whose every method delegates to a single injected dependency. Flag the class as `high`. A controller or endpoint that only delegates to an application service is the expected shape, not a finding.
+
+**3. Parallel implementations**
+- New method whose name and signature closely match an existing method in an adjacent file (`Helpers.cs`, `Util.cs`, `Extensions.cs`). Flag duplicates as `medium`.
+- New file named `*Helper.cs`/`*Util.cs`/`*Extensions.cs` when one already exists with related content. Flag as `medium`.
+
+**4. Comment debris & dead imports**
+- Public methods with multi-line XML doc restating the method name and parameter names. Flag as `low`.
+- Comment lines paraphrasing the next line of code (3+ hits in a file). Flag as `low`.
+- Commented-out code blocks (>1 contiguous line). Flag as `medium`.
+- Unused `using` directives on changed lines. Flag as `low`.
+
+**5. Defensive over-coding**
+- New `try/catch` catching `Exception` that rethrows unchanged or logs and swallows. Flag as `medium`.
+- New null guard on a parameter from another internal method or private method. Flag as `low` (HTTP boundary checks are fine).
+
+**6. Trivial tests** (newly added tests in the diff only — leave pre-existing suite tests untouched)
+- New tests asserting only that a property returns the constructor value, DTO/record/enum shape, 1:1 field mappings with no logic, duplicate input permutations traversing the same branch, pass-through unit tests already covered by an integration test in the same diff, or that a mocked dependency was invoked once with no other behavior. Flag as `medium`.
+- Test method names matching the implementation method name 1:1 (e.g., `Constructor_SetsId`). Flag as `low`.
+
+**7. Re-export drift**
+- New `using` re-exports in `GlobalUsings.cs` used in only one file. Flag as `low`.
+- Public surface added (`public` on previously `internal` types) without a documented external consumer. Flag as `medium`.

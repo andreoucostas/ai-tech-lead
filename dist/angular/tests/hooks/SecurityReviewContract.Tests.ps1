@@ -124,7 +124,7 @@ It 'the Copilot auditor tells the agent that only /security-gate writes the regi
 
 It 'every reviewer wrapper declares the same read, search, execute tool list and no reviewer text says read-only' {
     $toolLine = 'tools: ["read", "search", "execute"]'
-    $names = 'bloat-radar', 'convention-check', 'debt-radar', 'security-auditor', 'solid-check', 'test-critic'
+    $names = 'code-hygiene', 'security-auditor', 'test-critic'
     foreach ($n in $names) {
         $wrapper = [IO.File]::ReadAllText((Join-Path $root ".github\agents\$n.agent.md"))
         $front = ($wrapper -split '\r?\n---\r?\n', 3)[0] -split '\r?\n'
@@ -148,6 +148,19 @@ It 'every reviewer wrapper declares the same read, search, execute tool list and
     if (Test-Path $slide) {
         Assert (-not ([IO.File]::ReadAllText($slide) -match 'structured read-only pass')) 'framework-technical slide still calls /review a read-only pass'
     }
+}
+
+It 'review dispatches consolidated code-hygiene with repo-root Copilot wrapper and cross-family fast-tier rule' {
+    $reviewText = [IO.File]::ReadAllText((Join-Path $root '.claude\commands\review.md'))
+    Assert ($reviewText -match '`code-hygiene`') 'review.md does not dispatch consolidated code-hygiene'
+    foreach ($retired in 'convention-check', 'solid-check', 'debt-radar', 'bloat-radar') {
+        Assert (-not (Test-Path -LiteralPath (Join-Path $root ".claude\agents\$retired.md"))) "retired agent still present: .claude/agents/$retired.md"
+        Assert (-not (Test-Path -LiteralPath (Join-Path $root ".github\agents\$retired.agent.md"))) "retired wrapper still present: .github/agents/$retired.agent.md"
+        Assert ($reviewText -notmatch "\b$retired\b") "review.md still names retired agent $retired"
+    }
+    $wrapper = [IO.File]::ReadAllText((Join-Path $root '.github\agents\code-hygiene.agent.md'))
+    Assert ($wrapper -match "under this repository's root") 'code-hygiene.agent.md omits repo-root anchor'
+    Assert ($reviewText -match '\*flash\*' -and $reviewText -match '\*mini\*') 'review.md omits cross-family fast-tier model guidance'
 }
 
 It 'verdict thresholds are exhaustive and accepted risk cannot override critical or high' {

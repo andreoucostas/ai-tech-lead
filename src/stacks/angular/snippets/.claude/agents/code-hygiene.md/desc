@@ -1,0 +1,1 @@
+description: "Runs the consolidated /review pass over Angular conventions, SOLID (against project evidence), bloat (including newly added trivial specs), and TECH_DEBT.md trajectory in one bundle read."

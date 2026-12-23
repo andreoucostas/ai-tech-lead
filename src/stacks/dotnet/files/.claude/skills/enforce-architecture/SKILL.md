@@ -5,12 +5,12 @@ description: >
   build on dependency-direction violations using a NetArchTest test project.
   USE FOR: "enforce architecture/layering in CI", "add NetArchTest", making DIP / Clean-Architecture
   rules build-breaking rather than review-only.
-  DO NOT USE FOR: the semantic SOLID review of a diff — that is the `solid-check` agent / `/review`.
+  DO NOT USE FOR: the semantic SOLID review of a diff — that is the `code-hygiene` agent / `/review`.
 ---
 
 # Enforce architecture deterministically (.NET — NetArchTest)
 
-`solid-check` covers SOLID semantically per diff; this makes the *structural* part (DIP / dependency direction) a **build-breaking** CI gate. Pairs with the framework rules (`.github/instructions/framework-rules.instructions.md` › SOLID).
+`code-hygiene` covers SOLID semantically per diff; this makes the *structural* part (DIP / dependency direction) a **build-breaking** CI gate. Pairs with the framework rules (`.github/instructions/framework-rules.instructions.md` › SOLID).
 
 **Applicability gate:** confirm committed .NET projects and real dependency boundaries first. If
 none exist, report this skill as not applicable; the dotnet delivery profile alone does not justify

@@ -1,1 +1,0 @@
-3. Take the frozen bundle's selected paths as the caller input; use a feature-area name only when the parent supplied it alongside that same `-ScopePath`.

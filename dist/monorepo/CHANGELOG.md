@@ -14,6 +14,7 @@
 
 **What your developers will see**
 
+- **Leaner, faster `/review` and cheaper subagent defaults on non-Claude models.** Four overlapping `/review` agents (`convention-check`, `solid-check`, `debt-radar`, `bloat-radar`) consolidate into one self-contained `code-hygiene` reviewer (cutting full `/review` from 5–6 agents to 2–3 with one bundle read and no duplicate rows; an update removes the 8 unmodified retired files). Both `/review` and `/bootstrap` now pick a host-listed same-family fast/mini model on non-Claude sessions when available, falling back safely to the session model.
 - **Plain updates below `0.76.0` are refused cleanly.** Installing over versions `0.52.1`–`0.75.x` without `-Reinstall` now exits with guidance to use `-Reinstall` rather than risking leftover pre-`0.76.0` framework files.
 - **`/adopt` checks the 16 KB `AGENTS.md` budget explicitly.** `scripts/docs-sync-check.ps1` gains an opt-in `-FailOnAgentsBudget` switch that fails when `AGENTS.md` exceeds 16,000 bytes and names the largest sections; default CI stays advisory.
 - **`/rebootstrap` keeps wrong unapplied claims visible across runs.** When a recheck finds a recorded claim wrong and its `AGENTS.md` change is not applied yet, Phase 3d passes its claim ID in `"wrong"` so future `/rebootstrap` runs report `CLAIM recheck-found-wrong` instead of stopping at `RESULT stop`.

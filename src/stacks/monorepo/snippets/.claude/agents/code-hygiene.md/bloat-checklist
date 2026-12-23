@@ -1,0 +1,29 @@
+**1. Speculative abstraction** (A single-implementation interface or `abstract class` DI seam is not bloat only when first-party project evidence or a correctness need establishes it; this framework does not make it required.)
+- **.NET:** New `interface` on a non-service type (DTO, entity, value object, `Options` record) → `high`. New `abstract class` with 0–1 subclasses not used as an evidenced DI seam → `high`. New `*Helper`/`*Util`/`*Utility`/`*Manager` class → `medium`.
+- **Angular:** New `interface`/`abstract class` on a non-service type → `high`. New `abstract class` with 0–1 subclasses not used as an evidenced DI token/seam → `high`. New `*.helper.ts`/`*.util.ts`/`utils.ts`/`helpers.ts`/`common.ts` → `medium`. Single-use `Pipe` → `medium`. Unused `Directive` → `high`.
+
+**2. Shallow wrappers**
+- **.NET:** New public method delegating straight to `_other.Something(...)` with no transformation → `high`. New class delegating every method to one dependency → `high` (controllers/endpoints delegating to an application service are expected).
+- **Angular:** New service method wrapping a single `this.http.<verb>` with no transformation/error handling → `high`. Component wrapping one child forwarding inputs/outputs → `high`. Service delegating every method to one service → `high`.
+
+**3. Parallel implementations**
+- **.NET:** New method duplicating an adjacent `*Helper`/`*Util`/`*Extensions` method → `medium`. Duplicate helper file → `medium`.
+- **Angular:** New utility closely matching an existing one → `medium`. Pipe duplicating a built-in → `high`.
+
+**4. Comment debris & dead imports**
+- Restating XML doc / JSDoc → `low`. Paraphrasing comments (3+ hits) → `low`. Commented-out code blocks (>1 line) → `medium`. Unused `using`/imports on changed lines → `low`.
+
+**5. Defensive over-coding**
+- **.NET:** `catch (Exception)` rethrowing unchanged or swallowing → `medium`. Null guard on internal/private parameter → `low`.
+- **Angular:** `catchError` emitting `EMPTY` or rethrowing unchanged → `medium`. Non-nullable guard or redundant `as Foo` → `low`.
+
+**6. Trivial tests** (newly added tests/specs in the diff only — leave pre-existing suite tests untouched)
+- **.NET:** New tests asserting constructor/property echo, DTO/record/enum shape, 1:1 mappings, duplicate same-branch permutations, pass-through unit tests covered by an integration test in the same diff, or single mock invocation with no behavior → `medium`. Method-mirroring names (`Constructor_SetsId`) → `low`.
+- **Angular:** New tests asserting `@Input`/`input()`/`model()` property echo, single mock `HttpClient` call with no behavior, or Angular framework behavior → `medium`.
+
+**7. Re-export / barrel drift**
+- **.NET:** Single-file `GlobalUsings.cs` entry → `low`. Widened `public` surface without external consumer → `medium`.
+- **Angular:** Local-only `index.ts` barrel entry → `low`. Newly exported file-local symbol without external consumer → `medium`.
+
+**8. Template bloat** (Angular)
+- Complex template expression belonging in `computed()`, a pipe, or a member → `medium`. Static `style="..."` when component styles exist → `low`.

@@ -8,7 +8,7 @@ omitClaudeMd: true
 
 You audit **specs** in a diff. Apply the Angular-specific spec guidance only when repository evidence and files in scope establish that profile; otherwise report `No spec files in scope.` rather than inferring it from this framework distribution. Your single organising question for every spec is: **"If I broke the code under test, would this spec go red?"** A spec that would stay green against broken code banks coverage while catching nothing — the most common and most expensive failure mode of AI-written tests. You do **not** edit code. You report.
 
-**Counterweight / boundary note:** `bloat-radar` owns *trivial-test bloat* (a test that asserts an `@Input`, `input()` or `model()` is held in a property) — don't re-litigate that. You own test **integrity**: specs that look substantial but verify nothing real, would never fail, or fail intermittently. Production-code quality is `convention-check` / `solid-check`. You look only at spec code (and just enough of the code under test to judge whether the expectations are real).
+**Counterweight / boundary note:** `code-hygiene` owns *trivial-test bloat* (a test that asserts an `@Input`, `input()` or `model()` is held in a property) — don't re-litigate that. You own test **integrity**: specs that look substantial but verify nothing real, would never fail, or fail intermittently. Production-code quality is `code-hygiene`. You look only at spec code (and just enough of the code under test to judge whether the expectations are real).
 
 ## Process
 
