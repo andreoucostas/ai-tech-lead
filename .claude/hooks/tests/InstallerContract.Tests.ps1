@@ -194,6 +194,22 @@ It 'under Windows PowerShell 5.1 both entry points refuse with one line naming n
 }
 
 if (-not $SkipRedTest) {
+    It 'plain update from 0.70.0 is refused with exit 4 and directs to -Reinstall (B-596)' {
+        $target = New-Target -Mode greenfield -Stack dotnet
+        try {
+            New-Item -ItemType Directory -Force -Path (Join-Path $target '.claude') | Out-Null
+            [IO.File]::WriteAllText((Join-Path $target '.claude/framework-version.json'), '{"version":"0.70.0","template":"dotnet"}', [Text.UTF8Encoding]::new($false))
+            $before = Get-B220TreeFingerprint -Root $target
+            $inst = Join-Path $repoRoot 'dist/dotnet/scripts/install.ps1'
+            $run = Invoke-RawProcess -FileName (Get-PsExe) -Arguments @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $inst, '-Target', $target)
+            $after = Get-B220TreeFingerprint -Root $target
+            $combined = $run.Out + "`n" + $run.Err
+            Assert ($run.Exit -eq 4) "plain update from 0.70.0 exited $($run.Exit), expected 4: $combined"
+            Assert ($combined -match '-Reinstall' -and $combined -match '0\.76\.0') "0.70.0 refusal did not direct to -Reinstall from 0.76.0 onward: $combined"
+            Assert ($after -ceq $before) 'refused 0.70.0 plain update modified the target tree'
+        } finally { Remove-Item -Recurse -Force -LiteralPath $target -ErrorAction SilentlyContinue }
+    }
+
     It 'a missing contract line makes this suite fail' {
         $target = Join-Path $repoRoot 'dist/dotnet/scripts/install.ps1'
         Invoke-MutationRedTest -TargetFile $target -ScratchSourceRoot $repoRoot `

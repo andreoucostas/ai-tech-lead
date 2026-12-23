@@ -14,6 +14,7 @@
 
 **What your developers will see**
 
+- **Plain updates below `0.76.0` are refused cleanly.** Installing over versions `0.52.1`–`0.75.x` without `-Reinstall` now exits with guidance to use `-Reinstall` rather than risking leftover pre-`0.76.0` framework files.
 - **`/adopt` checks the 16 KB `AGENTS.md` budget explicitly.** `scripts/docs-sync-check.ps1` gains an opt-in `-FailOnAgentsBudget` switch that fails when `AGENTS.md` exceeds 16,000 bytes and names the largest sections; default CI stays advisory.
 - **`/rebootstrap` keeps wrong unapplied claims visible across runs.** When a recheck finds a recorded claim wrong and its `AGENTS.md` change is not applied yet, Phase 3d passes its claim ID in `"wrong"` so future `/rebootstrap` runs report `CLAIM recheck-found-wrong` instead of stopping at `RESULT stop`.
 - **Functional PRs stay focused on core changes.** `/feature`, `/fix`, and `/debt` no longer apply unrelated Boy Scout edits or silently fold nearby `TECH_DEBT.md` items into the base PR. Instead, wrap-up lists up to 5 concrete cleanup candidates you can apply on a stacked `<branch>-boy-scout` PR after the base branch is committed (or inline during `/refactor`). The turn-end cleanup hook uses deferred-candidate wording rather than imperative delete/replace commands, `/review` and `convention-check` stop penalizing functional PRs for deferred cleanup, and an update rewrites unmodified old `AGENTS.md` Boy Scout scope headings automatically.

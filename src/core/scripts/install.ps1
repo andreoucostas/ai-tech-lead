@@ -1030,14 +1030,16 @@ if ($updateMode) {
             exit 4
         }
     }
-    # Below the ledger's oldest entry no manifest or retirement record exists to delete by, so an update would only add
-    # files beside the old ones. The floor is read from the ledger, never written here; an empty ledger sets none.
+    # Below 0.76.0 no full ownership manifest or update contract is supported for plain updates;
+    # older retirement entries (e.g., 0.52.1 eval runner files) stay in the ledger for -Reinstall.
+    $plainUpdateFloor = '0.76.0'
     $ledgerFloor = $null
     foreach ($ledgerEntry in $retirementLedger.Values) {
         if ($null -eq $ledgerFloor -or (Compare-ReleaseVersion -Left $ledgerEntry.Version -Right $ledgerFloor) -lt 0) { $ledgerFloor = $ledgerEntry.Version }
     }
-    if ($ledgerFloor -and (Compare-ReleaseVersion -Left $installedVersion -Right $ledgerFloor) -lt 0 -and -not $Reinstall) {
-        [Console]::Error.WriteLine("ERROR: Refusing to update from $installedVersion before mutation: releases before $ledgerFloor left no ownership manifest or retirement record this installer can use, so an update would leave that release's framework files (old hooks, commands, scripts and settings) in place beside the new ones. Re-run with -Reinstall: it deletes the old framework files Git tracks and installs this release fresh, moving AGENTS.md and CLAUDE.md to docs/pre-adoption/ for /adopt to merge into this release's format, and keeping what your team wrote in your other protected files (LEARNINGS.md, TECH_DEBT.md and the others), files Git does not track, and your own code outside the folders it clears (-WhatIf lists every file it would delete or move). It needs a clean Git tree, since your last commit is then the only copy of what it deletes. Nothing was changed.")
+    $effectiveFloor = if ($ledgerFloor -and (Compare-ReleaseVersion -Left $ledgerFloor -Right $plainUpdateFloor) -gt 0) { $ledgerFloor } else { $plainUpdateFloor }
+    if ((Compare-ReleaseVersion -Left $installedVersion -Right $effectiveFloor) -lt 0 -and -not $Reinstall) {
+        [Console]::Error.WriteLine("ERROR: Refusing to update from $installedVersion before mutation: plain updates are supported from $effectiveFloor onward; releases before $effectiveFloor lack the ownership manifest or update contract this installer requires, so an update would leave old framework files (hooks, commands, scripts and settings) beside the new ones. Re-run with -Reinstall: it deletes the old framework files Git tracks and installs this release fresh, moving AGENTS.md and CLAUDE.md to docs/pre-adoption/ for /adopt to merge into this release's format, and keeping what your team wrote in your other protected files (LEARNINGS.md, TECH_DEBT.md and the others), files Git does not track, and your own code outside the folders it clears (-WhatIf lists every file it would delete or move). It needs a clean Git tree, since your last commit is then the only copy of what it deletes. Nothing was changed.")
         exit 4
     }
 }
