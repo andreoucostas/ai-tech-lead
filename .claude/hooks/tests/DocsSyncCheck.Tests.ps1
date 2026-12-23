@@ -3,13 +3,13 @@
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $psExe = (Get-Process -Id $PID).Path
-$cases = @('PowerShell docs sync', 'AGENTS.md byte budget', 'bracketed repository path', 'wiki owner field', 'emptied GitHub skills tree', 'linked GitHub skills tree', 'linked empty GitHub skills tree', 'mandatory checking scripts and outcome propagation', 'real wiki read failure is CANT-VERIFY', 'missing checker preserves demonstrated finding precedence', 'available checker finding survives another missing checker', 'checker disappearance is CANT-VERIFY', 'child outcome classification matches in template and consumer modes', 'native error promotion does not stop independent checkers', 'warehouse advisory cannot change a same-session pass', 'missing first checker preserves a later finding', 'top-level unreadable required and advisory inputs')
+$cases = @('PowerShell docs sync', 'AGENTS.md byte budget', 'FailOnAgentsBudget fails over 16000 bytes and names largest sections', 'bracketed repository path', 'wiki owner field', 'emptied GitHub skills tree', 'linked GitHub skills tree', 'linked empty GitHub skills tree', 'mandatory checking scripts and outcome propagation', 'real wiki read failure is CANT-VERIFY', 'missing checker preserves demonstrated finding precedence', 'available checker finding survives another missing checker', 'checker disappearance is CANT-VERIFY', 'child outcome classification matches in template and consumer modes', 'native error promotion does not stop independent checkers', 'warehouse advisory cannot change a same-session pass', 'missing first checker preserves a later finding', 'top-level unreadable required and advisory inputs')
 $failed = 0
 
 function Invoke-DocsSyncCandidate {
-    param([string]$Root)
+    param([string]$Root, [string[]]$ExtraArgs = @())
     $script = Join-Path $Root 'scripts/docs-sync-check.ps1'
-    $output = & $psExe -NoProfile -File $script 2>&1 | Out-String
+    $output = & $psExe -NoProfile -File $script @ExtraArgs 2>&1 | Out-String
     return [pscustomobject]@{ Exit = [int]$LASTEXITCODE; Output = $output }
 }
 
@@ -54,6 +54,29 @@ foreach ($case in $cases) {
             [Console]::Error.WriteLine("[FAIL] ${case}: $($_.Exception.Message)")
         } finally {
             foreach ($root in @($plain, $bracketed)) { if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force } }
+        }
+        continue
+    }
+    if ($case -eq 'FailOnAgentsBudget fails over 16000 bytes and names largest sections') {
+        try {
+            $null = New-HealthFixture -Root $scratch
+            $bigSection = "## Verbose Section`n" + ((1..170 | ForEach-Object { '- ' + ('y' * 100) }) -join "`n")
+            $smallSection = "## Small Section`n- short`n"
+            [IO.File]::WriteAllText((Join-Path $scratch 'AGENTS.md'), "# Fixture`n`n$smallSection`n$bigSection`n", [Text.UTF8Encoding]::new($false))
+            $advisory = Invoke-DocsSyncCandidate -Root $scratch
+            if ($advisory.Output -notmatch 'NOTE: AGENTS\.md is \d+ bytes \(soft budget 16000\)' -or $advisory.Output -match 'FAIL: AGENTS\.md is \d+ bytes \(adoption budget 16000\)') {
+                throw "default invocation should stay advisory: exit=$($advisory.Exit) $($advisory.Output)"
+            }
+            $strict = Invoke-DocsSyncCandidate -Root $scratch -ExtraArgs @('-FailOnAgentsBudget')
+            if ($strict.Exit -ne 1 -or $strict.Output -notmatch 'FAIL: AGENTS\.md is \d+ bytes \(adoption budget 16000\); largest sections: ## Verbose Section \(\d+ bytes\)') {
+                throw "FailOnAgentsBudget did not fail naming largest section: exit=$($strict.Exit) $($strict.Output)"
+            }
+            Write-Host "[ok] ${case} -- advisory without switch, fails with top section names under switch"
+        } catch {
+            $failed++
+            [Console]::Error.WriteLine("[FAIL] ${case} -- $($_.Exception.Message)")
+        } finally {
+            if (Test-Path -LiteralPath $scratch) { Remove-Item -LiteralPath $scratch -Recurse -Force }
         }
         continue
     }

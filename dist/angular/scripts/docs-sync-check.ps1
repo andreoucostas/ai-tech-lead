@@ -1,4 +1,7 @@
-﻿# AI Tech Lead framework-state guardrail for native Windows PowerShell hosts.
+﻿param(
+    [switch]$FailOnAgentsBudget
+)
+# AI Tech Lead framework-state guardrail for native Windows PowerShell hosts.
 # Exit 0 = pass, 1 = demonstrated finding(s), 2 = required input could not be examined. Use from
 # Bamboo/Jenkins on Windows agents, or locally. See README "Running on Bitbucket Data Center".
 $ErrorActionPreference = 'Stop'
@@ -106,7 +109,32 @@ if (-not (Test-Path -LiteralPath $agentsPath -PathType Leaf)) {
         # Bytes, not lines: long lines are what made a file under 400 lines cost thousands of tokens.
         $clBytes = $agentsBytes.Length
         if ($clBytes -gt 16000) {
-            Write-Output "NOTE: AGENTS.md is $clBytes bytes (soft budget 16000). Describe Repository Structure by directory, not by file, keep one line per convention, and push detail into on-demand files (docs/, skills) to cut per-turn token cost. (advisory — not a failure)"
+            if ($FailOnAgentsBudget) {
+                $sectionSizes = @()
+                $lines = $agentsText -split "\r?\n"
+                $curHeading = '(preamble)'
+                $curBuf = New-Object 'System.Collections.Generic.List[string]'
+                foreach ($ln in $lines) {
+                    if ($ln -match '^##\s+(.+)$') {
+                        if ($curBuf.Count -gt 0) {
+                            $bytesLen = [Text.Encoding]::UTF8.GetByteCount(($curBuf -join "`n"))
+                            $sectionSizes += [pscustomobject]@{ Heading = $curHeading; Bytes = $bytesLen }
+                        }
+                        $curHeading = $ln.Trim()
+                        $curBuf = New-Object 'System.Collections.Generic.List[string]'
+                    }
+                    $curBuf.Add($ln)
+                }
+                if ($curBuf.Count -gt 0) {
+                    $bytesLen = [Text.Encoding]::UTF8.GetByteCount(($curBuf -join "`n"))
+                    $sectionSizes += [pscustomobject]@{ Heading = $curHeading; Bytes = $bytesLen }
+                }
+                $topSections = (($sectionSizes | Sort-Object Bytes -Descending | Select-Object -First 3) |
+                    ForEach-Object { "$($_.Heading) ($($_.Bytes) bytes)" }) -join ', '
+                Fail "AGENTS.md is $clBytes bytes (adoption budget 16000); largest sections: $topSections. Trim Repository Structure to directories, keep one line per convention, and move detail to docs/ or skills."
+            } else {
+                Write-Output "NOTE: AGENTS.md is $clBytes bytes (soft budget 16000). Describe Repository Structure by directory, not by file, keep one line per convention, and push detail into on-demand files (docs/, skills) to cut per-turn token cost. (advisory — not a failure)"
+            }
         }
     }
 }

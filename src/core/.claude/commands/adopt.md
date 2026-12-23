@@ -241,7 +241,7 @@ Merge principles:
 - **Normalise voice** — convert do/don't lists, bullet points, or arbitrary prose into our convention format: one line per rule, with its reason
 - **Preserve attribution** — at the end of each merged section, add a comment: `<!-- Merged from: docs/pre-adoption/.cursorrules, docs/pre-adoption/CONVENTIONS.md -->` (name a candidate left in place by its live path)
 - **Summarise large content** — if a source file is over 200 lines, summarise key points and add a reference: `See \`docs/pre-adoption/[file]\` for full detail.`
-- **Keep AGENTS.md scannable** — under 16 KB in all, per `/bootstrap` Phase 3a's token budget
+- **Keep AGENTS.md scannable** — under 16 KB in all, per `/bootstrap` Phase 3a's token budget. At completion, run `pwsh -NoProfile -File scripts/docs-sync-check.ps1 -FailOnAgentsBudget` first; if still over 16,000 bytes after trimming file-level detail to directories and moving prose to `docs/` or skills, list its size and largest sections in the end-of-run list for the developer to approve before passing plain `docs-sync-check.ps1` (consumer CI keeps the advisory note)
 
 ### 4a — Merge into Conventions
 Read `.cursorrules`, `.cursor/rules/*.mdc`, `docs/CONVENTIONS.md`, `.windsurfrules`, `.clinerules`, Aider's `CONVENTIONS.md`, and any other instruction file. For each rule:
@@ -390,7 +390,7 @@ Adoption is complete only when **all** of these exist and you have reported them
 - Approved merge-candidate originals archived under `docs/pre-adoption/` when any existed, except entries Freeze refused as ignored (left in place and reported); clean
   mature architecture/wiki evidence retained at its original path and bytes
 - `.claude/adoption-pending.json` deleted only immediately before the Phase-7 bootstrap — the SessionStart hook and `docs-sync-check` flag every incomplete earlier phase
-- The Phase-7 bootstrap's deterministic completion gate reported PASS
+- The Phase-7 bootstrap's deterministic completion gate reported PASS (check `scripts/docs-sync-check.ps1 -FailOnAgentsBudget` first; if `AGENTS.md` stays over 16,000 bytes after trimming, record its byte count and largest sections on the end-of-run list for developer approval before relying on plain `docs-sync-check.ps1`)
 - Both `adoption-archive.ps1 -Verify` runs (pre-bootstrap and post-gate) reported `RESULT: PASS` against the frozen complete inventory
 - The Phase-8 commit
 
