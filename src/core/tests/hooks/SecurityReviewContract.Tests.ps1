@@ -124,7 +124,7 @@ It 'the Copilot auditor tells the agent that only /security-gate writes the regi
 
 It 'every reviewer wrapper declares the same read, search, execute tool list and no reviewer text says read-only' {
     $toolLine = 'tools: ["read", "search", "execute"]'
-    $names = 'code-hygiene', 'security-auditor', 'test-critic'
+    $names = 'code-hygiene', 'done-check', 'security-auditor', 'test-critic'
     foreach ($n in $names) {
         $wrapper = [IO.File]::ReadAllText((Join-Path $root ".github\agents\$n.agent.md"))
         $front = ($wrapper -split '\r?\n---\r?\n', 3)[0] -split '\r?\n'

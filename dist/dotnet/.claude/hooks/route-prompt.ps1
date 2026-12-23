@@ -185,8 +185,8 @@ if ($isQuestion -and -not $hasImperative -and $intent -in @('fix','feature','ref
 # An approval of work already planned ("yes, go ahead and implement the plan") is not a new request.
 # It clears the intent only if, after the approval words, nothing but filler and plan references remains;
 # "ok, now add an endpoint" is a new request and keeps its routing.
-$approvalOpen = '^\W*(?:(?:yes|ok|okay|go ahead|proceed|looks good|approved|lgtm)\b\W*)+'
-$approvalRest = '\b(?:and|then|now|please|sure|thanks|go ahead|proceed|continue|carry on|do\s+(?:it|that|this)|(?:implement|apply|execute|build|start)\s+(?:it|that|this|the\s+plan|the\s+changes|as\s+planned))\b'
+$approvalOpen = '^\W*(?:(?:yes|ok|okay|go ahead|proceed|looks good|approved|lgtm|(?:with|without|no|skip(?:\s+the)?)\s+review)\b\W*)+'
+$approvalRest = '\b(?:and|then|now|please|sure|thanks|recommended|go ahead|proceed|continue|carry on|(?:with|without|no|skip(?:\s+the)?)\s+review|do\s+(?:it|that|this)|(?:implement|apply|execute|build|start)\s+(?:it|that|this|the\s+plan|the\s+changes|as\s+planned))\b'
 if ($lc -match $approvalOpen -and (($lc -replace $approvalOpen, '') -replace $approvalRest, ' ') -notmatch '\w') { $intent = '' }
 
 # A change asked for in plain words ("Change X so that ...", "Address ORD-812 ...") matches no workflow above. It is

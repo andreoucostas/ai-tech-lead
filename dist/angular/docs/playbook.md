@@ -117,9 +117,10 @@ cloud coding agent runs no hooks, and Linux, WSL and macOS are not supported.
 - **Every session:** `AGENTS.md` and the framework rules load on every turn. `/bootstrap` keeps the
   sections it writes to about 6 KB and the whole file under 16 KB; the session preload and the
   per-prompt workflow rules add a little more.
-- **Every change:** the plan gate waits for your go-ahead. **When you ask for it** (`Go ahead, with
-  review`, or `/review`), up to three reviewers run in parallel (`code-hygiene` on a fast tier, `test-critic`, and conditional `security-auditor`); that is slower
-  than accepting the first draft, by design. Nothing starts them unasked.
+- **Every change:** the plan gate waits for your go-ahead, and one fresh reviewer then checks the
+  finished change against its `Done when:` lines unless you answer "no review". **When you ask for
+  it** (`/review`), up to three reviewers run in parallel (`code-hygiene` on a fast tier, `test-critic`, and conditional `security-auditor`); that is slower
+  than accepting the first draft, by design. Nothing else starts them unasked.
 - **Ongoing:** someone keeps `AGENTS.md` true and applies updates with
   [upgrade-checklist.md](upgrade-checklist.md), which also describes removing the framework.
 

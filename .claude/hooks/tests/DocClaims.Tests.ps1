@@ -518,7 +518,7 @@ function Assert-ReviewerModelContracts {
         'pass none, so `code-hygiene` runs on the session''s own'
     )
     foreach ($dist in $DistEntries) {
-        foreach ($agent in @('code-hygiene')) {
+        foreach ($agent in @('code-hygiene', 'done-check')) {
             $path = Join-Path $dist.Root ".claude/agents/$agent.md"
             if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "reviewer is missing in $($dist.Name): .claude/agents/$agent.md" }
             if ((Read-Utf8Text $path) -notmatch '(?m)\A---\r?\n(?:(?!---).*\r?\n)*?model: inherit\r?\n') {

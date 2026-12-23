@@ -22,6 +22,11 @@
           "tok": 73
         },
         {
+          "path": ".claude/agents/done-check.md#frontmatter",
+          "chars": 264,
+          "tok": 66
+        },
+        {
           "path": ".claude/agents/security-auditor.md#frontmatter",
           "chars": 264,
           "tok": 66
@@ -122,6 +127,11 @@
           "tok": 86
         },
         {
+          "path": ".claude/skills/done-check/SKILL.md#frontmatter",
+          "chars": 276,
+          "tok": 69
+        },
+        {
           "path": ".claude/skills/enforce-architecture/SKILL.md#frontmatter",
           "chars": 480,
           "tok": 120
@@ -148,8 +158,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 20768,
-          "tok": 5192
+          "chars": 20884,
+          "tok": 5221
         },
         {
           "path": "AGENTS.md",
@@ -165,8 +175,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 20768,
-          "tok": 5192
+          "chars": 20884,
+          "tok": 5221
         },
         {
           "path": "AGENTS.md",
@@ -212,18 +222,18 @@
         },
         {
           "path": "docs/getting-started.md",
-          "chars": 8647,
-          "tok": 2162
+          "chars": 8761,
+          "tok": 2190
         },
         {
           "path": "docs/playbook.md",
-          "chars": 16443,
-          "tok": 4111
+          "chars": 16539,
+          "tok": 4135
         },
         {
           "path": "docs/reference.md",
-          "chars": 17499,
-          "tok": 4375
+          "chars": 17694,
+          "tok": 4424
         },
         {
           "path": "docs/upgrade-checklist.md",
@@ -305,6 +315,11 @@
           "path": ".claude/agents/code-hygiene.md#body",
           "chars": 8664,
           "tok": 2166
+        },
+        {
+          "path": ".claude/agents/done-check.md#body",
+          "chars": 2550,
+          "tok": 638
         },
         {
           "path": ".claude/agents/security-auditor.md#body",
@@ -402,6 +417,11 @@
           "tok": 2999
         },
         {
+          "path": ".claude/skills/done-check/SKILL.md#body",
+          "chars": 1742,
+          "tok": 436
+        },
+        {
           "path": ".claude/skills/enforce-architecture/SKILL.md#body",
           "chars": 1985,
           "tok": 496
@@ -439,6 +459,11 @@
           "path": ".claude/agents/code-hygiene.md#frontmatter",
           "chars": 300,
           "tok": 75
+        },
+        {
+          "path": ".claude/agents/done-check.md#frontmatter",
+          "chars": 264,
+          "tok": 66
         },
         {
           "path": ".claude/agents/security-auditor.md#frontmatter",
@@ -536,6 +561,11 @@
           "tok": 87
         },
         {
+          "path": ".claude/skills/done-check/SKILL.md#frontmatter",
+          "chars": 276,
+          "tok": 69
+        },
+        {
           "path": ".claude/skills/enforce-architecture/SKILL.md#frontmatter",
           "chars": 493,
           "tok": 123
@@ -552,8 +582,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 19941,
-          "tok": 4985
+          "chars": 20057,
+          "tok": 5014
         },
         {
           "path": "AGENTS.md",
@@ -569,8 +599,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 19941,
-          "tok": 4985
+          "chars": 20057,
+          "tok": 5014
         },
         {
           "path": "AGENTS.md",
@@ -616,18 +646,18 @@
         },
         {
           "path": "docs/getting-started.md",
-          "chars": 8509,
-          "tok": 2127
+          "chars": 8623,
+          "tok": 2156
         },
         {
           "path": "docs/playbook.md",
-          "chars": 16485,
-          "tok": 4121
+          "chars": 16581,
+          "tok": 4145
         },
         {
           "path": "docs/reference.md",
-          "chars": 17393,
-          "tok": 4348
+          "chars": 17588,
+          "tok": 4397
         },
         {
           "path": "docs/upgrade-checklist.md",
@@ -709,6 +739,11 @@
           "path": ".claude/agents/code-hygiene.md#body",
           "chars": 8563,
           "tok": 2141
+        },
+        {
+          "path": ".claude/agents/done-check.md#body",
+          "chars": 2550,
+          "tok": 638
         },
         {
           "path": ".claude/agents/security-auditor.md#body",
@@ -801,6 +836,11 @@
           "tok": 2726
         },
         {
+          "path": ".claude/skills/done-check/SKILL.md#body",
+          "chars": 1742,
+          "tok": 436
+        },
+        {
           "path": ".claude/skills/enforce-architecture/SKILL.md#body",
           "chars": 1853,
           "tok": 463
@@ -828,6 +868,11 @@
           "path": ".claude/agents/code-hygiene.md#frontmatter",
           "chars": 309,
           "tok": 77
+        },
+        {
+          "path": ".claude/agents/done-check.md#frontmatter",
+          "chars": 264,
+          "tok": 66
         },
         {
           "path": ".claude/agents/security-auditor.md#frontmatter",
@@ -930,6 +975,11 @@
           "tok": 91
         },
         {
+          "path": ".claude/skills/done-check/SKILL.md#frontmatter",
+          "chars": 276,
+          "tok": 69
+        },
+        {
           "path": ".claude/skills/enforce-architecture/SKILL.md#frontmatter",
           "chars": 632,
           "tok": 158
@@ -956,8 +1006,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 21434,
-          "tok": 5358
+          "chars": 21550,
+          "tok": 5388
         },
         {
           "path": "AGENTS.md",
@@ -973,8 +1023,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 21434,
-          "tok": 5358
+          "chars": 21550,
+          "tok": 5388
         },
         {
           "path": "AGENTS.md",
@@ -1020,18 +1070,18 @@
         },
         {
           "path": "docs/getting-started.md",
-          "chars": 8776,
-          "tok": 2194
+          "chars": 8890,
+          "tok": 2222
         },
         {
           "path": "docs/playbook.md",
-          "chars": 17405,
-          "tok": 4351
+          "chars": 17501,
+          "tok": 4375
         },
         {
           "path": "docs/reference.md",
-          "chars": 17518,
-          "tok": 4380
+          "chars": 17713,
+          "tok": 4428
         },
         {
           "path": "docs/upgrade-checklist.md",
@@ -1113,6 +1163,11 @@
           "path": ".claude/agents/code-hygiene.md#body",
           "chars": 9399,
           "tok": 2350
+        },
+        {
+          "path": ".claude/agents/done-check.md#body",
+          "chars": 2550,
+          "tok": 638
         },
         {
           "path": ".claude/agents/security-auditor.md#body",
@@ -1210,6 +1265,11 @@
           "tok": 5207
         },
         {
+          "path": ".claude/skills/done-check/SKILL.md#body",
+          "chars": 1742,
+          "tok": 436
+        },
+        {
           "path": ".claude/skills/enforce-architecture/SKILL.md#body",
           "chars": 3153,
           "tok": 788
@@ -1239,30 +1299,30 @@
   },
   "derived": {
     "dotnet": {
-      "static.claude.chars": 37376,
-      "static.claude.tok": 9344,
-      "static.copilot.chars": 28416,
-      "static.copilot.tok": 7104,
+      "static.claude.chars": 38032,
+      "static.claude.tok": 9508,
+      "static.copilot.chars": 28532,
+      "static.copilot.tok": 7133,
       "prompt.max.chars": 4297,
       "prompt.max.tok": 1074
     },
     "angular": {
-      "static.claude.chars": 35537,
-      "static.claude.tok": 8884,
-      "static.copilot.chars": 28343,
-      "static.copilot.tok": 7086,
+      "static.claude.chars": 36193,
+      "static.claude.tok": 9048,
+      "static.copilot.chars": 28459,
+      "static.copilot.tok": 7115,
       "prompt.max.chars": 4100,
       "prompt.max.tok": 1025
     },
     "monorepo": {
-      "static.claude.chars": 40419,
-      "static.claude.tok": 10105,
-      "static.copilot.chars": 31128,
-      "static.copilot.tok": 7782,
+      "static.claude.chars": 41075,
+      "static.claude.tok": 10269,
+      "static.copilot.chars": 31244,
+      "static.copilot.tok": 7811,
       "prompt.max.chars": 4712,
       "prompt.max.tok": 1178
     },
-    "monorepo-claude-ratio-permille": 1081
+    "monorepo-claude-ratio-permille": 1080
   },
   "_notes": [
     "Claude frontmatter is a stable over-approximation of harness injection.",

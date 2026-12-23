@@ -40,6 +40,7 @@ and returns a findings table.
 | `code-hygiene` | Consolidated pass: `AGENTS.md > Conventions`, SOLID against project evidence, bloat (including newly added trivial tests), and `TECH_DEBT.md` trajectory | Haiku in a Claude session on another model, or a host-listed same-family fast/mini model on non-Claude hosts, else your session's model |
 | `test-critic` | Whether each test would fail if the code under test broke | your session's model |
 | `security-auditor` | An OWASP-style scan; feeds `/security-gate` | your session's model |
+| `done-check` | The finished change against the plan's `Done when:` lines; started by the `done-check` skill after each planned change, not by `/review` | your session's model |
 | `bootstrap-pass` | One analysis pass during `/bootstrap` | Sonnet in a Claude session on another model, or a host-listed same-family fast/mini model on non-Claude hosts, else your session's model |
 
 To run every subagent on one model, start Claude Code with `CLAUDE_CODE_SUBAGENT_MODEL=<model>` and

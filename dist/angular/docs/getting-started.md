@@ -83,6 +83,8 @@ What happens next:
 4. You reply with a go-ahead, or correct the intent or the plan; your go-ahead confirms the intent
    and approves the `Done when:` lines. Read
    the intent before you reply: it opens the commit and the pull request as you leave it.
+   Once the change is built, one fresh reviewer checks it against those lines unless you answered
+   "no review".
 5. For a bug, where your repository has a test harness, it writes a test that fails first, then
    fixes the code and runs your repository's own build and test commands.
 6. It ends with a report: what changed, each `Done when:` line with the check that showed it, and

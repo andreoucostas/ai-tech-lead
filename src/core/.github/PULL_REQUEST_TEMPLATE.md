@@ -7,6 +7,9 @@
 ## Done when
 <!-- Each `Done when:` line as approved, with what showed it: the test or command and one line of its result, `manual:` and what was done, or `not shown`. The author's local runs, after the last edit or marked older; no logs, response bodies or secrets -->
 
+## Checks
+<!-- The `Review:` line, and the `Run check:` line where the repository has one, copied word for word from the closing report -->
+
 ## Design rationale
 - What approach did you take and why?
 - What alternatives did you consider?

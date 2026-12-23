@@ -251,6 +251,25 @@ It 'route-prompt.ps1 bare approvals and plan references stay no-ops (both surfac
         }
     }
 }
+It 'approval reply with review or no review clears routed intent' {
+    $approvals = @(
+        'yes, no review, implement the plan',
+        'no review, implement the plan',
+        'go ahead (recommended), implement the plan',
+        'ok, skip the review and build it',
+        'go ahead, with review, implement the plan'
+    )
+    foreach ($p in $approvals) {
+        foreach ($evt in (New-ClaudePrompt $p), (New-CopilotPrompt $p)) {
+            $r = Invoke-Hook $rpPs $evt
+            Assert ($r.Exit -eq 0 -and [string]::IsNullOrWhiteSpace($r.Out)) "an approval with review choice must be a no-op for: $p; got exit $($r.Exit) output: $($r.Out)"
+        }
+    }
+    foreach ($evt in (New-ClaudePrompt 'no review, now add an endpoint that returns orders'), (New-CopilotPrompt 'no review, now add an endpoint that returns orders')) {
+        $r = Invoke-Hook $rpPs $evt
+        Assert ($r.Exit -eq 0 -and $r.Out -match '## Routed intent: `feature`') "a new request after no review must keep feature routing; got exit $($r.Exit) output: $($r.Out)"
+    }
+}
 It 'route-prompt.ps1 question with an imperative word mid-sentence -> no routed intent' {
     foreach ($q in 'What does the build pipeline do?', 'Can you explain why the build fails?', 'When can we build the release?', 'Can I add a field without a migration?') {
         $r = Invoke-Hook $rpPs (New-ClaudePrompt $q)
