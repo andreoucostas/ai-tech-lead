@@ -14,6 +14,7 @@ Set-Location -LiteralPath (Split-Path -Parent (Split-Path -Parent $MyInvocation.
 # don't apply — but the deterministic framework checks DO. Skipping everything here is how
 # version-stamp and mirror drift shipped unnoticed; run template-checks instead of going silent.
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
+$repoRoot = Split-Path -Parent $here
 $tc = Join-Path $here 'template-checks.ps1'
 $wc = Join-Path $here 'wiki-check.ps1'
 $hc = Join-Path $here 'hazard-check.ps1'
@@ -53,7 +54,7 @@ function Invoke-RequiredCheck {
     UnableToVerify "$Label could not be examined (child exit $status without a FAIL finding; see above)."
 }
 
-if (Test-Path ".template-repo") {
+if (Test-Path -LiteralPath (Join-Path $repoRoot '.template-repo')) {
     Write-Output "Framework template repo (.template-repo present) — consumer-state checks don't apply;"
     Write-Output "running the deterministic framework checks (scripts/template-checks.ps1) instead."
     Invoke-RequiredCheck -Path $tc -CheckerName 'template-checks.ps1' -Label 'deterministic framework checks'
@@ -64,48 +65,72 @@ if (Test-Path ".template-repo") {
 
 # 0. Install completeness. The enforcement matrix is load-bearing: AGENTS.md points to it for
 # the honest host guarantees. ci-integration.md is advisory and may be intentionally removed.
-if (-not (Test-Path "docs/enforcement-surfaces.md")) {
+if (-not (Test-Path -LiteralPath (Join-Path $repoRoot 'docs/enforcement-surfaces.md') -PathType Leaf)) {
     Fail "framework install incomplete: docs/enforcement-surfaces.md missing — reinstall from the template."
 } else { OK "framework enforcement matrix present." }
-if (-not (Test-Path "docs/ci-integration.md")) {
+if (-not (Test-Path -LiteralPath (Join-Path $repoRoot 'docs/ci-integration.md') -PathType Leaf)) {
     Write-Output "NOTE: docs/ci-integration.md is missing — restore it from the template if you need the Windows required-build recipe. (advisory — not a failure)"
 }
 
 # 1. Adoption-pending marker — the installer detected pre-existing AI tooling that /adopt must consolidate.
-if (Test-Path ".claude/adoption-pending.json") {
+if (Test-Path -LiteralPath (Join-Path $repoRoot '.claude/adoption-pending.json')) {
     Fail "adoption pending (.claude/adoption-pending.json present) — the installer detected pre-existing AI tooling. A developer must run /adopt (it cannot be model-invoked) to consolidate it; /adopt removes this marker immediately before its Phase-7 bootstrap."
 } else { OK "no adoption-pending marker." }
 
 # 1. AGENTS.md (the project instruction file) present, non-empty, bootstrapped. The bridge
 #    (.claude/rules/framework.md) that delivers it is checked by template-checks (6b).
-if (-not (Test-Path "AGENTS.md") -or ((Get-Item "AGENTS.md").Length -eq 0)) {
+$agentsPath = Join-Path $repoRoot 'AGENTS.md'
+if (-not (Test-Path -LiteralPath $agentsPath -PathType Leaf)) {
     Fail "AGENTS.md is missing or empty."
-} elseif (Select-String -Path "AGENTS.md" -Pattern "BOOTSTRAP_PENDING" -Quiet) {
-    if (Test-Path ".claude/adoption-pending.json") {
-        Fail "AGENTS.md still contains the BOOTSTRAP_PENDING marker — populated by /adopt (adoption pending, see check 0); do not run /bootstrap directly."
-    } else {
-        Fail "AGENTS.md still contains the BOOTSTRAP_PENDING marker — run /bootstrap."
+} else {
+    $agentsBytes = $null
+    $agentsText = $null
+    try {
+        $agentsBytes = [IO.File]::ReadAllBytes($agentsPath)
+        $agentsText = [Text.Encoding]::UTF8.GetString($agentsBytes)
+    } catch {
+        UnableToVerify "AGENTS.md could not be read: $($_.Exception.Message)"
     }
-} else { OK "AGENTS.md present and bootstrapped." }
+    if ($null -ne $agentsBytes) {
+        if ($agentsBytes.Length -eq 0) {
+            Fail "AGENTS.md is missing or empty."
+        } elseif ([regex]::IsMatch($agentsText, '(?i)BOOTSTRAP_PENDING')) {
+            if (Test-Path -LiteralPath (Join-Path $repoRoot '.claude/adoption-pending.json')) {
+                Fail "AGENTS.md still contains the BOOTSTRAP_PENDING marker — populated by /adopt (adoption pending, see check 0); do not run /bootstrap directly."
+            } else {
+                Fail "AGENTS.md still contains the BOOTSTRAP_PENDING marker — run /bootstrap."
+            }
+        } else { OK "AGENTS.md present and bootstrapped." }
 
-# 1b. AGENTS.md size budget (advisory — AGENTS.md loads on nearly every agent turn).
-if (Test-Path "AGENTS.md") {
-    # Bytes, not lines: long lines are what made a file under 400 lines cost thousands of tokens.
-    $clBytes = (Get-Item -LiteralPath "AGENTS.md").Length
-    if ($clBytes -gt 16000) {
-        Write-Output "NOTE: AGENTS.md is $clBytes bytes (soft budget 16000). Describe Repository Structure by directory, not by file, keep one line per convention, and push detail into on-demand files (docs/, skills) to cut per-turn token cost. (advisory — not a failure)"
+        # 1b. AGENTS.md size budget (advisory — AGENTS.md loads on nearly every agent turn).
+        # Bytes, not lines: long lines are what made a file under 400 lines cost thousands of tokens.
+        $clBytes = $agentsBytes.Length
+        if ($clBytes -gt 16000) {
+            Write-Output "NOTE: AGENTS.md is $clBytes bytes (soft budget 16000). Describe Repository Structure by directory, not by file, keep one line per convention, and push detail into on-demand files (docs/, skills) to cut per-turn token cost. (advisory — not a failure)"
+        }
     }
 }
 
 # 4. TECH_DEBT.md present.
-if (Test-Path "TECH_DEBT.md") { OK "TECH_DEBT.md present." } else { Fail "TECH_DEBT.md is missing — run /bootstrap." }
+if (Test-Path -LiteralPath (Join-Path $repoRoot 'TECH_DEBT.md') -PathType Leaf) { OK "TECH_DEBT.md present." } else { Fail "TECH_DEBT.md is missing — run /bootstrap." }
 
 # 4b. FRAMEWORK-CONTEXT.md present and populated.
-if (-not (Test-Path "FRAMEWORK-CONTEXT.md")) {
+$fwCtxPath = Join-Path $repoRoot 'FRAMEWORK-CONTEXT.md'
+if (-not (Test-Path -LiteralPath $fwCtxPath -PathType Leaf)) {
     Fail "FRAMEWORK-CONTEXT.md is missing — copy it from the template."
-} elseif (Select-String -Path "FRAMEWORK-CONTEXT.md" -Pattern "DETECTED_FRAMEWORK_PACKAGES_PENDING" -Quiet) {
-    Fail "FRAMEWORK-CONTEXT.md still contains DETECTED_FRAMEWORK_PACKAGES_PENDING — run /bootstrap."
-} else { OK "FRAMEWORK-CONTEXT.md present and populated." }
+} else {
+    $fwCtxText = $null
+    try {
+        $fwCtxText = [IO.File]::ReadAllText($fwCtxPath, [Text.Encoding]::UTF8)
+    } catch {
+        UnableToVerify "FRAMEWORK-CONTEXT.md could not be read: $($_.Exception.Message)"
+    }
+    if ($null -ne $fwCtxText) {
+        if ([regex]::IsMatch($fwCtxText, '(?i)DETECTED_FRAMEWORK_PACKAGES_PENDING')) {
+            Fail "FRAMEWORK-CONTEXT.md still contains DETECTED_FRAMEWORK_PACKAGES_PENDING — run /bootstrap."
+        } else { OK "FRAMEWORK-CONTEXT.md present and populated." }
+    }
+}
 
 # 5. Canonical project-skill location.
 # A tree an earlier update emptied (folders only, no file at any depth) holds no skill, so it counts as absent.
@@ -119,9 +144,10 @@ function Test-HoldsFileOrLink([string]$Path) {
     return $false
 }
 $githubSkillsHeld = $false
-if (Test-Path -LiteralPath ".github/skills") {
+$githubSkillsPath = Join-Path $repoRoot '.github/skills'
+if (Test-Path -LiteralPath $githubSkillsPath) {
     try {
-        $githubSkillsRoot = Get-Item -LiteralPath ".github/skills" -Force -ErrorAction Stop
+        $githubSkillsRoot = Get-Item -LiteralPath $githubSkillsPath -Force -ErrorAction Stop
         $githubSkillsHeld = (-not $githubSkillsRoot.PSIsContainer) -or ($githubSkillsRoot.Attributes -band [IO.FileAttributes]::ReparsePoint) -or (Test-HoldsFileOrLink $githubSkillsRoot.FullName)
     } catch { $githubSkillsHeld = $true }
 }
@@ -132,12 +158,20 @@ if ($githubSkillsHeld) {
 }
 
 # 6. README mentions each skill and agent (advisory) -- keep the reference tables current.
-if (Test-Path 'README.md') {
-    $readme = Get-Content 'README.md' -Raw
-    $missingDoc = @()
-    Get-ChildItem -Directory '.claude/skills' -ErrorAction SilentlyContinue | ForEach-Object { if ($readme -notmatch [regex]::Escape($_.Name)) { $missingDoc += "skill:$($_.Name)" } }
-    Get-ChildItem -File '.claude/agents' -Filter *.md -ErrorAction SilentlyContinue | ForEach-Object { $n = [IO.Path]::GetFileNameWithoutExtension($_.Name); if ($readme -notmatch [regex]::Escape($n)) { $missingDoc += "agent:$n" } }
-    if ($missingDoc.Count -gt 0) { Write-Output ("NOTE: README.md does not mention: " + ($missingDoc -join ' ') + " — update the What's-in-the-box / subagents tables (they may have drifted). (advisory — not a failure)") }
+$readmePath = Join-Path $repoRoot 'README.md'
+if (Test-Path -LiteralPath $readmePath -PathType Leaf) {
+    $readme = $null
+    try {
+        $readme = [IO.File]::ReadAllText($readmePath, [Text.Encoding]::UTF8)
+    } catch {
+        Write-Output "NOTE: README.md could not be read ($($_.Exception.Message)); skill and agent table check skipped. (advisory — not a failure)"
+    }
+    if ($null -ne $readme) {
+        $missingDoc = @()
+        Get-ChildItem -Directory -LiteralPath (Join-Path $repoRoot '.claude/skills') -ErrorAction SilentlyContinue | ForEach-Object { if ($readme -notmatch [regex]::Escape($_.Name)) { $missingDoc += "skill:$($_.Name)" } }
+        Get-ChildItem -File -LiteralPath (Join-Path $repoRoot '.claude/agents') -Filter *.md -ErrorAction SilentlyContinue | ForEach-Object { $n = [IO.Path]::GetFileNameWithoutExtension($_.Name); if ($readme -notmatch [regex]::Escape($n)) { $missingDoc += "agent:$n" } }
+        if ($missingDoc.Count -gt 0) { Write-Output ("NOTE: README.md does not mention: " + ($missingDoc -join ' ') + " — update the What's-in-the-box / subagents tables (they may have drifted). (advisory — not a failure)") }
+    }
 }
 
 # 6b. Required deterministic framework, team-wiki and hazard-map checks. Every checker gets its own
@@ -145,7 +179,6 @@ if (Test-Path 'README.md') {
 Invoke-RequiredCheck -Path $tc -CheckerName 'template-checks.ps1' -Label 'deterministic framework checks'
 # Pass the repo root explicitly — the wiki and hazard checks must never read it from stdin here
 # (an interactive docs-sync-check run would otherwise block waiting for a stdin line).
-$repoRoot = Split-Path -Parent $here
 Invoke-RequiredCheck -Path $wc -CheckerName 'wiki-check.ps1' -ChildArguments @($repoRoot) -Label 'team wiki checks'
 Invoke-RequiredCheck -Path $hc -CheckerName 'hazard-check.ps1' -ChildArguments @($repoRoot) -Label 'hazard map checks'
 $wmc = Join-Path $here 'warehouse-map-check.ps1'

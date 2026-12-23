@@ -212,8 +212,8 @@
         },
         {
           "path": "docs/ci-integration.md",
-          "chars": 10866,
-          "tok": 2716
+          "chars": 10963,
+          "tok": 2741
         },
         {
           "path": "docs/defaults.md",
@@ -403,8 +403,8 @@
         },
         {
           "path": ".claude/commands/security-gate.md#body",
-          "chars": 11819,
-          "tok": 2955
+          "chars": 11873,
+          "tok": 2968
         },
         {
           "path": ".claude/commands/test.md#body",
@@ -646,8 +646,8 @@
         },
         {
           "path": "docs/ci-integration.md",
-          "chars": 11002,
-          "tok": 2750
+          "chars": 11099,
+          "tok": 2775
         },
         {
           "path": "docs/defaults.md",
@@ -837,8 +837,8 @@
         },
         {
           "path": ".claude/commands/security-gate.md#body",
-          "chars": 11923,
-          "tok": 2981
+          "chars": 11977,
+          "tok": 2994
         },
         {
           "path": ".claude/commands/test.md#body",
@@ -1080,8 +1080,8 @@
         },
         {
           "path": "docs/ci-integration.md",
-          "chars": 11281,
-          "tok": 2820
+          "chars": 11378,
+          "tok": 2844
         },
         {
           "path": "docs/defaults.md",
@@ -1271,8 +1271,8 @@
         },
         {
           "path": ".claude/commands/security-gate.md#body",
-          "chars": 12995,
-          "tok": 3249
+          "chars": 13049,
+          "tok": 3262
         },
         {
           "path": ".claude/commands/test.md#body",

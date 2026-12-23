@@ -32,7 +32,7 @@ pwsh -NoProfile -File scripts/docs-sync-check.ps1
 ```
 
 Execution is supported on Windows only, under PowerShell 7 (`pwsh`), so every CI agent that runs it
-needs PowerShell 7 (`winget install --id Microsoft.PowerShell`). Exit `0` = pass, non-zero = fail,
+needs PowerShell 7 (`winget install --id Microsoft.PowerShell`). Exit `0` = pass, `1` = demonstrated finding(s), `2` = required input could not be examined (`CANT-VERIFY`; still fails the build),
 findings printed to stdout. It verifies the framework itself is healthy: adoption completed (no
 `adoption-pending.json`), `AGENTS.md` bootstrapped and delivered to Claude Code by `.claude/rules/framework.md`,
 version stamps in sync, PowerShell hook registrations and BOM intact (via

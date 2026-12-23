@@ -224,4 +224,9 @@ It 'acceptance without rationale also requests changes' {
     Assert ($flat.Contains('Acceptance without an accepted-risk rationale also leaves the finding unaccepted for this gate.')) 'acceptance without rationale is not defined as unaccepted'
 }
 
+It 'auditor no-files-in-scope reply remains valid beside the structured findings table rule' {
+    Assert ($flat.Contains('Wait for the structured findings table (or `No files in scope.` when no profile files apply)')) 'Step 1 does not allow the documented No files in scope auditor reply'
+    Assert ($auditor.Contains('If no files are in scope, reply: `No files in scope.`')) 'auditor No files in scope contract changed'
+}
+
 exit (Write-TestSummary 'SecurityReviewContract.Tests')
