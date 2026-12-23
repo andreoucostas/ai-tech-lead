@@ -192,7 +192,7 @@
         <div class="node src"><div class="t">AGENTS.md</div><div class="s">authored · single source</div></div>
         <div class="arrow">→</div>
         <div class="mirrors">
-          <div class="node"><div class="t">Claude Code</div><div class="s">through the CLAUDE.md import</div></div>
+          <div class="node"><div class="t">Claude Code</div><div class="s">through .claude/rules/framework.md</div></div>
           <div class="node"><div class="t">Copilot · Codex · Cursor</div><div class="s">read it directly</div></div>
         </div>
       </div>
@@ -204,7 +204,7 @@
     </div>
     <aside class="notes">
       <p><b>Goal:</b> show the mechanism that makes "authored once" true. Edit AGENTS.md; edit a project skill once under .claude/skills.</p>
-      <p>Why no mirrors? Every supported agent reads AGENTS.md itself (Claude Code through CLAUDE.md). VS Code's Copilot inline suggestions read no instruction file at all, so the old slim Copilot digest is gone. The literal skill mirror is gone because supported Copilot skill surfaces read the Claude location directly.</p>
+      <p>Why no mirrors? Every supported agent reads AGENTS.md itself (Claude Code through .claude/rules/framework.md). VS Code's Copilot inline suggestions read no instruction file at all, so the old slim Copilot digest is gone. The literal skill mirror is gone because supported Copilot skill surfaces read the Claude location directly.</p>
       <p>The drift check is what stops this rotting in six months — emphasize for leads who've seen docs go stale.</p>
     </aside>
   </section>

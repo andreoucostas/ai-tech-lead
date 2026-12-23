@@ -56,7 +56,7 @@ These mirror the in-deck speaker notes (press **N**), collected here for printin
 - Hammer **"authored once."** Everything hangs off one file.
 
 ### 5 · One source of truth
-- AGENTS.md → read by every tool (Claude Code through a `CLAUDE.md` import). We maintain **one** rule set and project it.
+- AGENTS.md → read by every tool (Claude Code through `.claude/rules/framework.md`). We maintain **one** rule set and project it.
 - The **CI drift check** is what stops this rotting in six months.
 
 ### 6 · Four pillars
@@ -126,7 +126,7 @@ These mirror the in-deck speaker notes (press **N**), collected here for printin
 **"Does this lock us into Claude / one vendor?"**
 No. The source is `AGENTS.md`, the open standard.
 Supported Copilot agent surfaces, GitHub code review, Codex, and Cursor read `AGENTS.md`; Claude
-Code reads it through a `CLAUDE.md` import. Gemini and Aider can join when configured for the
+Code reads it through `.claude/rules/framework.md`. Gemini and Aider can join when configured for the
 appropriate carrier, so changing assistants does not require rewriting the rules.
 
 **"We already have a coding-standards doc. How is this different?"**
