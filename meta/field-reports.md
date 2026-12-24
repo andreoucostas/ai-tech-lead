@@ -767,7 +767,7 @@ its first arm as worded; B-600 takes the evidence to the pull request and the pl
 | **Token pain** | not captured |
 | **Reporter** | a developer on a receiving team (exact role not captured) |
 
-**Outcome:** filed as `B-608` and `B-609`, and un-held `B-544`; fixes shipped on `master` (unreleased `1.0.5`), open for `WSD-147` Copilot / MAI 2 field counts.
+**Outcome:** filed as `B-608` and `B-609`, and un-held `B-544`; fixes shipped on `master` (unreleased `1.1.0`), open for `WSD-147` Copilot / MAI 2 field counts.
 
 ---
 

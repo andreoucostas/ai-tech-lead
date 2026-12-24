@@ -142,6 +142,8 @@ Within 1.x, breaking any of the first three takes a 2.0 release.
 
 Not promised: what the hooks block (the guard's scope changes in most releases), what an agent does, or the list and wording of framework-owned files.
 
+Version numbers follow `X.Y.Z`: a **minor** release (`1.Y.0`) adds or retires a hook, agent, command, or skill, changes a default workflow, adds a consumer-facing switch or check, or raises a required host version floor; a **patch** release (`1.Y.Z`) carries backward-compatible fixes, hardenings, or tuning without those changes.
+
 ## Version
 
 `.claude/framework-version.json` records the installed version and is authoritative when the

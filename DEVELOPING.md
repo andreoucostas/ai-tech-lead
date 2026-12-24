@@ -414,6 +414,14 @@ pwsh -NoProfile -File dist/dotnet/scripts/install.ps1 $target     # or invoke a 
 
 ## Release process
 
+### Choosing the version number (`WSD-168`)
+
+Stick strictly to `X.Y.Z`:
+- **MAJOR (`X.0.0`):** Breaks any of the first three `1.x` promises (`docs/reference.md` › "What 1.x promises": update path from `0.76.0`, protected consumer files, knowledge-file names).
+- **MINOR (`1.Y.0`):** Backward-compatible change to what teams run day to day — adds or retires a hook, agent, command, or skill; changes a default workflow; adds a consumer-facing switch/check; or raises a required host version floor.
+- **PATCH (`1.Y.Z`):** Backward-compatible fixes, hardenings, or tuning keeping the same hooks, agents, commands, and default workflows.
+- **Unreleased stamps:** Open at `X.Y.(Z+1)` for patch work or `X.(Y+1).0` if the change already meets MINOR; if a patch cycle later gains a MINOR change before release, promote all unreleased stamps (`## <ver> — Unreleased`, new `"retired-in"`, new `$script:SjReleaseSets` keys) to `X.(Y+1).0` in one pass.
+
 When shipped behavior changed [#7] — **automated**; the manual checklist this replaces shipped
 stamp drift twice:
 
