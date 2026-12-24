@@ -23,6 +23,9 @@ v0.36.0/v0.37.0 is also a field report from a real install, and it landed earlie
 record (`meta/BACKLOG.md:894`). It is recorded here as #1. The numbering in B-42/B-66 is left
 as-is rather than rewritten, so the discrepancy stays visible; this file is the ledger.
 
+Five unnumbered field reports received between 2026-12-04 and 2026-12-17 were recorded directly in
+`CHANGELOG.md` without numbers and sit beside `#22`–`#24` below without renumbering them.
+
 ---
 
 ## Report #1 — .NET brownfield, test framework assumed
@@ -708,6 +711,63 @@ browser check in 2 of 6 or fewer; B-597 takes that reading) and WSD-159's are no
 reaching review, screenshot assertions in use, an agent updating snapshots) is not met; its "no visual look" half is
 reversed by WSD-163 and its no-baseline half stands. B-417's (a field report on a completion line and its test) is met in
 its first arm as worded; B-600 takes the evidence to the pull request and the plan clause B-417 measured stays unshipped.
+
+---
+
+## Report #23 — Bitbucket PR written with the framework gave no functional intent
+
+| | |
+|---|---|
+| **Date received** | 2026-12-16 |
+| **Stack / repo shape** | not captured |
+| **Framework installed** | yes — exact version not captured |
+| **Model / host** | Bitbucket; `mai 2 or sonnet` (exact host surface not captured) |
+| **What misfired** | A pull request opened on Bitbucket had no functional intent, so its reviewer could not tell why the change was made. |
+| **What fired** | not captured |
+| **What got ignored** | not captured |
+| **Hook noise** | not captured |
+| **Token pain** | not captured |
+| **Reporter** | the maintainer |
+
+**Outcome:** filed as `B-604` under `WSD-164` (`v1.0.3` for Claude Code; Copilot verification remains open under `WSD-147`).
+
+---
+
+## Report #24 — Angular, `effect()` and pipes misused after `/bootstrap` canonized observed debt
+
+| | |
+|---|---|
+| **Date received** | 2026-12-17 |
+| **Stack / repo shape** | Angular (exact repo shape not captured) |
+| **Framework installed** | yes — exact version not captured |
+| **Model / host** | Copilot (exact model and surface not captured) |
+| **What misfired** | Pull requests used `effect()` and pipes wherever they worked, without regard to what each is for; `/bootstrap` recorded observed patterns as `Conventions` and kept debt-rated patterns out only of project skills. |
+| **What fired** | not captured |
+| **What got ignored** | not captured |
+| **Hook noise** | not captured |
+| **Token pain** | not captured |
+| **Reporter** | the maintainer |
+
+**Outcome:** fixed in `v1.0.4` (`bootstrap.md` / `rebootstrap.md` / `defaults.md`) and `.NET` parity closed as `B-606`.
+
+---
+
+## Report #25 — .NET + MAI 2: inline Boy Scout churn, multi-feature design debt cuts, and low-value unit tests
+
+| | |
+|---|---|
+| **Date received** | 2026-12-23 |
+| **Stack / repo shape** | .NET (exact repo shape not captured) |
+| **Framework installed** | yes — exact version not captured |
+| **Model / host** | MAI 2 (exact host surface not captured) |
+| **What misfired** | Three complaints in one developer report: (1) inline Boy Scout edits polluted functional PRs; (2) multi-feature `/design` should weigh overall architecture and strategic tech-debt cuts; (3) low-value unit tests were added alongside features. |
+| **What fired** | not captured |
+| **What got ignored** | not captured |
+| **Hook noise** | not captured |
+| **Token pain** | not captured |
+| **Reporter** | a developer on a receiving team (exact role not captured) |
+
+**Outcome:** filed as `B-608` and `B-609`, and un-held `B-544`; fixes shipped on `master` (unreleased `1.0.5`), open for `WSD-147` Copilot / MAI 2 field counts.
 
 ---
 
