@@ -289,9 +289,9 @@ try {
     It 'case 1: settings.json with zero handlers fails check 8' { Assert-Case 'zero-settings' { param($d) $p=Join-Path $d '.claude\settings.json'; $t=[IO.File]::ReadAllText($p); [IO.File]::WriteAllText($p,[regex]::Replace($t,'"command"','"commandX"',6)) } 'settings.json : registration file yields zero handlers' 'hook-registration' }
     It 'case 3: an absolute registration fails check 8' { Assert-Case 'absolute' { param($d) Replace-Text (Join-Path $d '.claude\settings.json') '.claude/hooks/session-start.ps1' 'C:/definitely-missing/session-start.ps1' } 'is an absolute path' 'hook-registration' }
     It 'case 4: a quoted missing -File target fails check 8' { Assert-Case 'quoted-missing' { param($d) Replace-Text (Join-Path $d '.claude\settings.json') '.claude/hooks/session-start.ps1' '\".claude/hooks/definitely missing.ps1\"' } 'does not exist in this dist' 'hook-registration' }
-    It 'case 5: a quoted real -File target stays green' { Assert-Case 'quoted-real' { param($d) Replace-Text (Join-Path $d '.claude\settings.json') '.claude/hooks/session-start.ps1' '\".claude/hooks/session-start.ps1\"' } 'exactly 12 PowerShell hook registrations resolve' 'hook-registration' -Green }
-    It 'case 6: a Copilot entry without its PowerShell command fails check 8' { Assert-Case 'missing-copilot-powershell' { param($d) $p=Join-Path $d '.github\hooks\hooks.json'; $t=[IO.File]::ReadAllText($p); $t=(New-Object regex('\s*"powershell":\s*"[^"]+",?')).Replace($t,'',1); [IO.File]::WriteAllText($p,$t) } 'hook entry must have one non-empty powershell command' 'hook-registration' -AlsoPattern @('expected exactly 6 PowerShell entries, found 5','expected exactly 12 PowerShell handlers, found 11') }
-    It 'case 7: an unrelated command object does not change registration scoping' { Assert-Case 'unrelated-command' { param($d) $p=Join-Path $d '.claude\settings.json'; $t=[IO.File]::ReadAllText($p); [IO.File]::WriteAllText($p,$t.Replace('"hooks": {','"unrelated": { "type": "command" },' + [Environment]::NewLine + '  "hooks": {')) } 'exactly 12 PowerShell hook registrations resolve' 'hook-registration' -Green }
+    It 'case 5: a quoted real -File target stays green' { Assert-Case 'quoted-real' { param($d) Replace-Text (Join-Path $d '.claude\settings.json') '.claude/hooks/session-start.ps1' '\".claude/hooks/session-start.ps1\"' } 'exactly 10 PowerShell hook registrations resolve' 'hook-registration' -Green }
+    It 'case 6: a Copilot entry without its PowerShell command fails check 8' { Assert-Case 'missing-copilot-powershell' { param($d) $p=Join-Path $d '.github\hooks\hooks.json'; $t=[IO.File]::ReadAllText($p); $t=(New-Object regex('\s*"powershell":\s*"[^"]+",?')).Replace($t,'',1); [IO.File]::WriteAllText($p,$t) } 'hook entry must have one non-empty powershell command' 'hook-registration' -AlsoPattern @('expected exactly 5 PowerShell entries, found 4','expected exactly 10 PowerShell handlers, found 9') }
+    It 'case 7: an unrelated command object does not change registration scoping' { Assert-Case 'unrelated-command' { param($d) $p=Join-Path $d '.claude\settings.json'; $t=[IO.File]::ReadAllText($p); [IO.File]::WriteAllText($p,$t.Replace('"hooks": {','"unrelated": { "type": "command" },' + [Environment]::NewLine + '  "hooks": {')) } 'exactly 10 PowerShell hook registrations resolve' 'hook-registration' -Green }
     It 'case 8: a Bash key in a Copilot hook fails check 8' {
         Assert-Case 'copilot-bash-key' {
             param($d)
@@ -309,7 +309,7 @@ try {
             $entry = @($doc.hooks.sessionStart)[0]
             $doc.hooks.sessionStart = @($entry, $entry)
             [IO.File]::WriteAllText($path, ($doc | ConvertTo-Json -Depth 20), (New-Object Text.UTF8Encoding($false)))
-        } 'expected exactly 6 PowerShell entries, found 7' 'hook-registration' -AlsoPattern 'expected exactly 12 PowerShell handlers, found 13'
+        } 'expected exactly 5 PowerShell entries, found 6' 'hook-registration' -AlsoPattern 'expected exactly 10 PowerShell handlers, found 11'
     }
     It 'case 8c: removing Claude defaultShell fails the PowerShell contract' {
         Assert-Case 'missing-default-shell' {
@@ -402,12 +402,12 @@ try {
         } "PreToolUse matcher must be exactly 'Write|Edit|NotebookEdit', found 'Write|Edit'" 'hook-registration'
     }
     It 'case 8h: a misspelt Claude event name fails check 8' {
-        Assert-Case 'claude-event-stopp' {
+        Assert-Case 'claude-event-sessionstartt' {
             param($d)
             $path = Join-Path $d '.claude\settings.json'
-            Assert ([IO.File]::ReadAllText($path).Contains('"Stop": [')) 'fixture has no Stop event'
-            Replace-Text $path '"Stop": [' '"Stopp": ['
-        } "unexpected hook event 'Stopp'" 'hook-registration' -AlsoPattern "hook event 'Stop' is not registered"
+            Assert ([IO.File]::ReadAllText($path).Contains('"SessionStart": [')) 'fixture has no SessionStart event'
+            Replace-Text $path '"SessionStart": [' '"SessionStartt": ['
+        } "unexpected hook event 'SessionStartt'" 'hook-registration' -AlsoPattern "hook event 'SessionStart' is not registered"
     }
     It 'case 8i: the guard and session-start commands swapped between Copilot events fail check 8' {
         Assert-Case 'copilot-guard-session-start-swapped' {
@@ -488,7 +488,7 @@ try {
         }
     }
     It 'case 12: clean PowerShell topology and registrations stay green together' {
-        Assert-Case 'clean-powershell-contract' { param($d) } 'exactly 12 PowerShell hook registrations resolve' 'powershell-topology,hook-registration' -Green -PowerShellOnly -AlsoPattern 'PowerShell-only topology: \d+ files scanned'
+        Assert-Case 'clean-powershell-contract' { param($d) } 'exactly 10 PowerShell hook registrations resolve' 'powershell-topology,hook-registration' -Green -PowerShellOnly -AlsoPattern 'PowerShell-only topology: \d+ files scanned'
     }
     It 'case 13: an event whose value is not an array fails check 8' { Assert-Case 'bad-event-shape' { param($d) $p=Join-Path $d '.github\hooks\hooks.json'; $t=[IO.File]::ReadAllText($p); [IO.File]::WriteAllText($p,$t.Replace('"sessionStart": [','"sessionStart": {"invalid":"not-an-array"}, "sessionStartX": [')) } "hook event 'sessionStart' must be an array" 'hook-registration' }
     It 'case 14: an unparseable registration file fails check 8 rather than yielding zero handlers' { Assert-Case 'unparseable' { param($d) [IO.File]::WriteAllText((Join-Path $d '.claude\settings.json'), '{"hooks": {"SessionStart": [ THIS IS NOT JSON') } 'unparseable' 'hook-registration' -AlsoPattern '(?m)^FAIL:' }

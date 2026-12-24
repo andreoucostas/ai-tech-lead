@@ -77,7 +77,6 @@ each client does with each event.
 | `guard.ps1` | before a file write | Blocks an editor or file-tool write that adds a warning suppression, a test-defeat or a credential in a format [enforcement-surfaces.md](enforcement-surfaces.md) lists. Writes made by shell commands are not inspected. |
 | `post-write.ps1` | after a file write | Per file type: a .NET write runs an incremental `dotnet build`; a `.ts` write under `src/` (or a `tsconfig*.json`) runs `tsc --noEmit`, and `ngc --noEmit` for a component template. The agent sees the errors. |
 | `audit-trail.ps1` | after a file write | Appends the branch and path to `.claude/ai-audit.log`, a local, ignored file. It is telemetry, not compliance evidence. |
-| `boy-scout-check.ps1` | end of turn | Lists cleanup candidates in the files changed, as advice. |
 
 ## Scripts
 

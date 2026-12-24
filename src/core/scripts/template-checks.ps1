@@ -186,7 +186,6 @@ if ($noBom.Count -gt 0) { Fail ("BOM missing on: " + ($noBom -join ', ')) } else
 if (Test-Path -LiteralPath (Get-RepoPath '.claude/hooks')) {
     $requiredHooks = @(
         'audit-trail.ps1',
-        'boy-scout-check.ps1',
         'guard.ps1',
         'post-write.ps1',
         'route-prompt.ps1',
@@ -198,7 +197,7 @@ if (Test-Path -LiteralPath (Get-RepoPath '.claude/hooks')) {
     if ($missingHooks.Count -gt 0) {
         Fail ("required framework PowerShell hooks missing: " + ($missingHooks -join ', ') + '.')
     } else {
-        OK 'required framework PowerShell hook set present (6).'
+        OK 'required framework PowerShell hook set present (5).'
     }
 } else {
     Fail 'required framework PowerShell hooks missing: .claude/hooks directory is absent.'

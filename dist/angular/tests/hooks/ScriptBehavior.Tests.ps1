@@ -53,7 +53,7 @@ function TemplateFixture([string]$Name = 'template') {
     Put (Join-Path $root CLAUDE.md) "@AGENTS.md`n@.github/instructions/framework-rules.instructions.md`n"
     Put (Join-Path $root AGENTS.md) "version: 1.2.3`n## Boy Scout Rule`nSame`n## Common Tasks`n- ``alpha`` — first → second`n"
     Put (Join-Path $root '.claude/framework-version.json') '{"version":"1.2.3"}'
-    foreach ($name in @('audit-trail','boy-scout-check','guard','post-write','route-prompt','session-start')) {
+    foreach ($name in @('audit-trail','guard','post-write','route-prompt','session-start')) {
         PutBom (Join-Path $root ".claude/hooks/$name.ps1") "# fixture`n"
     }
     Put (Join-Path $root '.claude/skills/demo/SKILL.md') "# demo`n"
@@ -64,7 +64,7 @@ $expectedChecks = @(
     'version stamps in sync', 'CLAUDE.md imports AGENTS.md', 'CLAUDE.md imports the framework rules',
     'AGENTS.md is the project instruction file',
     'carry a UTF-8 BOM',
-    'all framework .ps1 files parse cleanly', 'required framework PowerShell hook set present (6)',
+    'all framework .ps1 files parse cleanly', 'required framework PowerShell hook set present (5)',
     'canonical project skills use .claude/skills', 'retired skill-mirror sync scripts are absent'
 )
 
@@ -210,7 +210,7 @@ It 'template-checks in a consumer repository checks only the scripts the ownersh
     try {
         Remove-Item -LiteralPath (Join-Path $root '.template-repo') -Force
         $subject = Join-Path $root scripts/template-checks.ps1
-        $own = @('.claude/hooks/audit-trail.ps1','.claude/hooks/boy-scout-check.ps1','.claude/hooks/guard.ps1','.claude/hooks/post-write.ps1','.claude/hooks/route-prompt.ps1','.claude/hooks/session-start.ps1','scripts/template-checks.ps1')
+        $own = @('.claude/hooks/audit-trail.ps1','.claude/hooks/guard.ps1','.claude/hooks/post-write.ps1','.claude/hooks/route-prompt.ps1','.claude/hooks/session-start.ps1','scripts/template-checks.ps1')
         $manifest = Join-Path $root framework-ownership.json
         Put $manifest ('{"schema-version":1,"paths":[' + (($own | ForEach-Object { '{"path":"' + $_ + '","ownership":"framework-owned/overwritten"}' }) -join ',') + ']}')
         # A consumer's own script: no BOM, pwsh-7 syntax. It is not the framework's to police.

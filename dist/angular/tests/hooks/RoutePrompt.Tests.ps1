@@ -316,8 +316,8 @@ It 'route-prompt.ps1 token, tokens and access_token still get the security overl
     }
 }
 
-# --- Copilot single-entry composition drains Boy Scout delivery behind the surface gate ---
-    It 'route-prompt.ps1 Copilot routing + queue -> one payload, routing first, queue consumed once' {
+# --- boy-scout-check.ps1 and the Copilot next-prompt queue are retired; route-prompt never drains or injects queued text ---
+    It 'route-prompt.ps1 Copilot ignores any leftover boy-scout-queue file and leaves it untouched' {
         $fixture = New-RoutePromptFixture
         $queue = Join-Path $fixture.Repo '.claude\.state\boy-scout-queue'
         New-Item -ItemType Directory -Path (Split-Path -Parent $queue) -Force | Out-Null
@@ -327,48 +327,14 @@ It 'route-prompt.ps1 token, tokens and access_token still get the security overl
             Assert ($r.Exit -eq 0) "exit $($r.Exit): $($r.Err)"
             $o = $r.Out | ConvertFrom-Json
             Assert ($o.additionalContext -match 'Routed intent: `fix`') 'routing text missing'
-            Assert ($o.additionalContext -match 'B147_BOY_SCOUT_SENTINEL') 'Boy Scout queue missing'
-            Assert ($o.additionalContext.IndexOf('Routed intent') -lt $o.additionalContext.IndexOf('B147_BOY_SCOUT_SENTINEL')) 'routing must precede Boy Scout queue'
-            Assert (-not (Test-Path -LiteralPath $queue)) 'queue was not deleted after the read'
-            $second = Invoke-Hook (Join-Path $fixture.Hooks 'route-prompt.ps1') (New-CopilotPrompt 'why is the sky blue?')
-            Assert ([string]::IsNullOrEmpty($second.Out)) 'queue was delivered more than once'
+            Assert ($o.additionalContext -notmatch 'B147_BOY_SCOUT_SENTINEL') 'retired Boy Scout queue was injected into prompt'
+            Assert (Test-Path -LiteralPath $queue) 'retired Boy Scout queue was deleted'
+            $empty = Invoke-Hook (Join-Path $fixture.Hooks 'route-prompt.ps1') (New-CopilotPrompt '/review')
+            Assert ($empty.Exit -eq 0 -and [string]::IsNullOrEmpty($empty.Out)) "expected silence with leftover queue, got '$($empty.Out)'"
         } finally { Remove-Item -LiteralPath $fixture.Dir -Recurse -Force -ErrorAction SilentlyContinue }
     }
 
-    It 'route-prompt.ps1 in a subfolder install delivers the install''s own queue, not the outer root''s' {
-        $fixture = New-RoutePromptFixture
-        $app = Join-Path $fixture.Dir 'outer\app'
-        $queue = Join-Path $app '.claude\.state\boy-scout-queue'
-        $outerQueue = Join-Path $fixture.Dir 'outer\.claude\.state\boy-scout-queue'
-        try {
-            $hook = Copy-HookInto $rpPs $app
-            git -C (Join-Path $fixture.Dir 'outer') init --quiet
-            foreach ($q in $queue, $outerQueue) { New-Item -ItemType Directory -Path (Split-Path -Parent $q) -Force | Out-Null }
-            [IO.File]::WriteAllText($queue, 'SUBFOLDER_OWN_QUEUE_SENTINEL')
-            [IO.File]::WriteAllText($outerQueue, 'SUBFOLDER_OUTER_QUEUE_SENTINEL')
-            $r = Invoke-Hook $hook (New-CopilotPrompt '/review')
-            Assert ($r.Exit -eq 0) "exit $($r.Exit): $($r.Err)"
-            $o = $r.Out | ConvertFrom-Json
-            Assert ($o.additionalContext -eq 'SUBFOLDER_OWN_QUEUE_SENTINEL') "expected the install's own queue, got '$($o.additionalContext)'"
-            Assert (-not (Test-Path -LiteralPath $queue)) 'the install''s queue was not consumed'
-            Assert (Test-Path -LiteralPath $outerQueue) 'the outer root''s queue was consumed'
-        } finally { Remove-Item -LiteralPath $fixture.Dir -Recurse -Force -ErrorAction SilentlyContinue }
-    }
-
-    It 'route-prompt.ps1 Copilot empty routing + queue -> queue-only payload' {
-        $fixture = New-RoutePromptFixture
-        $queue = Join-Path $fixture.Repo '.claude\.state\boy-scout-queue'
-        New-Item -ItemType Directory -Path (Split-Path -Parent $queue) -Force | Out-Null
-        [IO.File]::WriteAllText($queue, 'B147_QUEUE_ONLY_SENTINEL')
-        try {
-            $r = Invoke-Hook (Join-Path $fixture.Hooks 'route-prompt.ps1') (New-CopilotPrompt '/review')
-            $o = $r.Out | ConvertFrom-Json
-            Assert ($o.additionalContext -eq 'B147_QUEUE_ONLY_SENTINEL') "queue-only context differs: '$($o.additionalContext)'"
-            Assert (-not (Test-Path -LiteralPath $queue)) 'queue-only delivery did not consume the queue'
-        } finally { Remove-Item -LiteralPath $fixture.Dir -Recurse -Force -ErrorAction SilentlyContinue }
-    }
-
-    It 'route-prompt.ps1 Copilot routing + empty queue -> routing only' {
+    It 'route-prompt.ps1 Copilot routing -> routing only' {
         $fixture = New-RoutePromptFixture
         try {
             $r = Invoke-Hook (Join-Path $fixture.Hooks 'route-prompt.ps1') (New-CopilotPrompt 'fix the broken date formatting')
@@ -383,7 +349,7 @@ It 'route-prompt.ps1 token, tokens and access_token still get the security overl
         } finally { Remove-Item -LiteralPath $fixture.Dir -Recurse -Force -ErrorAction SilentlyContinue }
     }
 
-    It 'route-prompt.ps1 Copilot empty routing + empty queue -> no output' {
+    It 'route-prompt.ps1 Copilot empty routing -> no output' {
         $fixture = New-RoutePromptFixture
         try {
             $r = Invoke-Hook (Join-Path $fixture.Hooks 'route-prompt.ps1') (New-CopilotPrompt '/review')
@@ -391,7 +357,7 @@ It 'route-prompt.ps1 token, tokens and access_token still get the security overl
         } finally { Remove-Item -LiteralPath $fixture.Dir -Recurse -Force -ErrorAction SilentlyContinue }
     }
 
-    It 'route-prompt.ps1 Claude routing preserves real queue for Stop delivery' {
+    It 'route-prompt.ps1 Claude routing ignores any leftover boy-scout-queue' {
         $fixture = New-RoutePromptFixture
         $queue = Join-Path $fixture.Repo '.claude\.state\boy-scout-queue'
         New-Item -ItemType Directory -Path (Split-Path -Parent $queue) -Force | Out-Null
@@ -399,8 +365,8 @@ It 'route-prompt.ps1 token, tokens and access_token still get the security overl
         try {
             $r = Invoke-Hook (Join-Path $fixture.Hooks 'route-prompt.ps1') (New-ClaudePrompt 'fix the broken date formatting')
             Assert ($r.Out -match 'Routed intent: `fix`') 'Claude routing text missing'
-            Assert ($r.Out -notmatch 'B147_CLAUDE_QUEUE_SENTINEL') 'Claude path stole Boy Scout delivery'
-            Assert (Test-Path -LiteralPath $queue) 'Claude path deleted the Stop delivery queue'
+            Assert ($r.Out -notmatch 'B147_CLAUDE_QUEUE_SENTINEL') 'Claude path injected Boy Scout queue'
+            Assert (Test-Path -LiteralPath $queue) 'Claude path deleted leftover queue'
         } finally { Remove-Item -LiteralPath $fixture.Dir -Recurse -Force -ErrorAction SilentlyContinue }
     }
 

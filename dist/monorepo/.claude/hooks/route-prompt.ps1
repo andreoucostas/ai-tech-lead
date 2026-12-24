@@ -10,7 +10,7 @@
 # BOM keeps Windows PowerShell 5.1 decoding these strings correctly.
 #
 # -Prompt is session-start.ps1's call for a Copilot session's first prompt: the text is routed as a
-# Copilot event's prompt and only the rails are printed, with no JSON shape and no Boy Scout queue read.
+# Copilot event's prompt and only the rails are printed, with no JSON shape.
 param([string]$Prompt)
 
 $ErrorActionPreference = 'SilentlyContinue'
@@ -234,30 +234,15 @@ if ($sensitive) {
 $body = ($parts -join "`n")
 
 # Surface dispatch. `hook_event_name` selects plain stdout. Other input selects top-level and
-# hookSpecificOutput-wrapped UserPromptSubmit additionalContext JSON after queued Boy Scout text is
-# merged. These are script-emitted shapes only: registration and output do not prove that a host
-# fired the event or consumed the result. Current VS Code prompt-hook lifecycles are unverified;
-# dated CLI evidence is recorded in docs/enforcement-surfaces.md.
+# hookSpecificOutput-wrapped UserPromptSubmit additionalContext JSON. These are script-emitted
+# shapes only: registration and output do not prove that a host fired the event or consumed the
+# result. Current VS Code prompt-hook lifecycles are unverified; dated CLI evidence is recorded in
+# docs/enforcement-surfaces.md.
 if ($inputJson -match '"hook_event_name"') {
     Write-Output $body
 } elseif ($fromSessionStart) {
     if (-not [string]::IsNullOrEmpty($body)) { Write-Output $body }
 } else {
-    $candidateRoot = [IO.Path]::GetFullPath((Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) '..\..'))
-    $repoRoot = (& git -C $candidateRoot rev-parse --show-toplevel 2>$null | Select-Object -First 1)
-    $queuedText = ''
-    if ($repoRoot) {
-        # The queue lives in the install (boy-scout-check.ps1 writes it there), which may sit below the git root.
-        $queueFile = Join-Path $candidateRoot '.claude\.state\boy-scout-queue'
-        if (Test-Path -LiteralPath $queueFile) {
-            $queuedText = [string](Get-Content -LiteralPath $queueFile -Raw)
-            Remove-Item -LiteralPath $queueFile -Force
-        }
-    }
-    if (-not [string]::IsNullOrWhiteSpace($queuedText)) {
-        if (-not [string]::IsNullOrEmpty($body)) { $body += "`n" }
-        $body += $queuedText
-    }
     if ([string]::IsNullOrEmpty($body)) { exit 0 }
     $payload = @{
         additionalContext  = $body

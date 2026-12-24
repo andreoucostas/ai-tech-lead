@@ -17,7 +17,6 @@ authoritative.
 - “The meta/product boundary is sealed and machine-checked.” — `meta/workspace-decisions.md WSD-019`
 - “Do not add a separate testing skill.” — `meta/workspace-decisions.md WSD-020`
 - “Do not add a separate data-warehouse distribution.” — `meta/workspace-decisions.md WSD-021`
-- “The Copilot Boy Scout nudge remains advisory; never block.” — `meta/workspace-decisions.md WSD-024`
 - “Capability probes use the consumer’s vantage point.” — `meta/workspace-decisions.md WSD-026`
 - “Automation never sets or upgrades warehouse-map status.” — `meta/workspace-decisions.md WSD-027`
 - “A gate can expose evidence or absence without certifying independence or quality” — `meta/workspace-decisions.md WSD-028`
@@ -75,7 +74,6 @@ authoritative.
 - “B-129/WSD-042 is out of scope for this item” — `meta/BACKLOG-DONE.md B-140`
 - “Vendor-capability claims are maintainer-owned and gated meta-side, never in a consumer's build.” — `meta/BACKLOG-DONE.md B-55`
 - “The rebootstrap baseline is committed on purpose: it records the last run's state for every clone, drift against it is the signal, and its hashes do not move with core.autocrlf.” — `meta/workspace-decisions.md WSD-118` (B-452, 2026-10-31)
-- “The Boy Scout nudge on Copilot stays on the free next-prompt queue; an agentStop block costs a premium request per nudge.” — `meta/workspace-decisions.md WSD-119` (B-380, 2026-11-04)
 - “The framework ships no semantic or symbol index of a consumer's code; the hosts' own search finds code, and Repository Structure and the wiki say where things go.” — `meta/workspace-decisions.md WSD-120` (B-455, Fable review under the maintainer's mandate, 2026-11-04; ratified by the maintainer 2026-11-14, WSD-126)
 - “An agent replaces a warehouse-map row the code it read contradicts, unasked, cites the file and dates it in Coverage; it never replaces a row it did not verify in code.” — `meta/workspace-decisions.md WSD-122` (maintainer idea 2026-11-05; measured override shipped 2026-11-19)
 - “A brownfield install stops before any change when Git tracks a team's own file on a framework-owned path outside the agent folders; -AllowMoveAside keeps the move.” — `meta/workspace-decisions.md WSD-123` (B-494, maintainer decision Option B, 2026-11-11)
@@ -118,3 +116,4 @@ authoritative.
 - “Before work is reported, a check separate from the author runs the application and a changed screen is looked at, only after an ask-once yes; no screenshot baselines.” — `meta/workspace-decisions.md WSD-163` (B-599; maintainer, in chat 2026-12-06; reverses the "no visual look" half of B-575's closure; WSD-150's row stands)
 - “The agent suggests one intent for every planned change and the go-ahead confirms it with the plan; no label for a guess; the line opens the commit body and the pull request.” — `meta/workspace-decisions.md WSD-164` (B-604; maintainer, in chat 2026-12-17)
 - “Retire `convention-check`, `solid-check`, `debt-radar`, and `bloat-radar` into `code-hygiene` on a same-family fast model tier (`WSD-011` amended; `B-589`), and ship `done-check` ahead of its Copilot recount (`WSD-162` amended; `WSD-147` stays open).” — `meta/workspace-decisions.md WSD-165` (maintainer, in chat 2026-12-23)
+- “Retire `boy-scout-check.ps1` and the Copilot next-prompt queue (supersedes `WSD-024`, `WSD-119`); wrap-up candidates stay in workflow instructions and `code-hygiene`.” — `meta/workspace-decisions.md WSD-166` (maintainer, in chat 2026-12-24)

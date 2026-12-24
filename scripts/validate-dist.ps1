@@ -8,7 +8,7 @@
 #   5. the dist's OWN template-checks.ps1 suite passes, run from inside the dist dir
 #   6. no meta-dev vocabulary leaks into shipped content (scripts/meta-denylist.txt)
 #   7. every script a shipped *.md tells someone to RUN and every rendered relative inline link resolves
-#   8. exactly 12 PowerShell hook registrations resolve with case-exact paths and required settings,
+#   8. exactly 10 PowerShell hook registrations resolve with case-exact paths and required settings,
 #      on the exact event map (event, matcher, script order, -ExecutionPolicy Bypass, timeout floors)
 #   9. every core @stack marker expands from a non-empty stack snippet into the composed file; a
 #      monorepo marker may not fall back to dotnet+angular when its file has monorepo snippets
@@ -828,8 +828,7 @@ function Get-HookWiringProblems {
             @{ Event = 'SessionStart';     Matcher = '';           Handlers = @($sessionStart) },
             @{ Event = 'UserPromptSubmit'; Matcher = '';           Handlers = @($routePrompt) },
             @{ Event = 'PreToolUse';       Matcher = 'Write|Edit|NotebookEdit'; Handlers = @($guard) },
-            @{ Event = 'PostToolUse';      Matcher = 'Write|Edit'; Handlers = @($postWrite, $auditTrail) },
-            @{ Event = 'Stop';             Matcher = '';           Handlers = @((New-HookExpectation 'boy-scout-check')) }
+            @{ Event = 'PostToolUse';      Matcher = 'Write|Edit'; Handlers = @($postWrite, $auditTrail) }
         )
         $timeoutKey = 'timeout'; $commandKey = 'command'
     } else {
@@ -837,8 +836,7 @@ function Get-HookWiringProblems {
             @{ Event = 'sessionStart';        Matcher = ''; Handlers = @($sessionStart) },
             @{ Event = 'userPromptSubmitted'; Matcher = ''; Handlers = @($routePrompt) },
             @{ Event = 'preToolUse';          Matcher = ''; Handlers = @($guard) },
-            @{ Event = 'postToolUse';         Matcher = ''; Handlers = @($postWrite, $auditTrail) },
-            @{ Event = 'agentStop';           Matcher = ''; Handlers = @((New-HookExpectation 'boy-scout-check' 0 $false 'scan')) }
+            @{ Event = 'postToolUse';         Matcher = ''; Handlers = @($postWrite, $auditTrail) }
         )
         $timeoutKey = 'timeoutSec'; $commandKey = 'powershell'
     }
@@ -980,9 +978,9 @@ foreach ($rf in $regFiles) {
 }
 # The handler counts below are meaningless once a registration file could not be read.
 if (@($regUnreadable).Count -eq 0) {
-    if ([int]$settingsCounts['.claude/settings.json'] -ne 6) { $regProblems += ".claude/settings.json : expected exactly 6 command hooks, found $([int]$settingsCounts['.claude/settings.json'])" }
-    if ($hookEntries -ne 6) { $regProblems += ".github/hooks/hooks.json : expected exactly 6 PowerShell entries, found $hookEntries" }
-    if ($regCount -ne 12) { $regProblems += "all registration files : expected exactly 12 PowerShell handlers, found $regCount" }
+    if ([int]$settingsCounts['.claude/settings.json'] -ne 5) { $regProblems += ".claude/settings.json : expected exactly 5 command hooks, found $([int]$settingsCounts['.claude/settings.json'])" }
+    if ($hookEntries -ne 5) { $regProblems += ".github/hooks/hooks.json : expected exactly 5 PowerShell entries, found $hookEntries" }
+    if ($regCount -ne 10) { $regProblems += "all registration files : expected exactly 10 PowerShell handlers, found $regCount" }
 }
 if (@($regProblems).Count -gt 0) {
     Fail ("hook registrations reference {0} missing or invalid target(s) in {1}. A registration that cannot start is a hook that silently never runs." -f @($regProblems).Count, $Dist)
@@ -991,7 +989,7 @@ if (@($regProblems).Count -gt 0) {
 if (@($regUnreadable).Count -gt 0) {
     Cant-Examine ("hook registration scan could not read:" + (($regUnreadable | Sort-Object -Unique) -join ' '))
 } elseif (@($regProblems).Count -eq 0) {
-    OK "exactly 12 PowerShell hook registrations resolve (settings.json 6, hooks.json 6; strict JSON; event map, matchers and timeout floors pinned)"
+    OK "exactly 10 PowerShell hook registrations resolve (settings.json 5, hooks.json 5; strict JSON; event map, matchers and timeout floors pinned)"
 }
 }
 
