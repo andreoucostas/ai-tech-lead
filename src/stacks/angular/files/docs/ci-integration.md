@@ -177,5 +177,5 @@ code, shared libraries), `TECH_DEBT.md`, `SECURITY_FINDINGS.md`, `LEARNINGS.md`,
 `.claude/skills/`, and `.github/instructions/framework-rules.instructions.md`: the rules the
 author's agent worked under, so the reviewer does not ask for what they told it not to write. It can
 leave out the framework's own files, which describe the framework and not this codebase:
-`CHANGELOG.md`, the commands, reviewers and hooks under `.claude/` and `.agents/`, and the other
+the commands, reviewers and hooks under `.claude/` and `.agents/`, and the other
 guides in `docs/`. Not measured: what reading those costs a reviewer or does to its comments.

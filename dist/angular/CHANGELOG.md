@@ -13,6 +13,7 @@
 
 **What your developers will see**
 
+- **`docs/ci-integration.md` no longer tells your CI reviewer to skip `CHANGELOG.md`.** Since `CHANGELOG.md` is not installed by the framework, any `CHANGELOG.md` in your repository is your own and should be reviewed normally.
 - **Planned changes are reviewed by default by one fresh `done-check` reviewer.** After your go-ahead, a single fresh reviewer checks the finished change against the approved `Done when:` lines unless you answer "no review" (go-ahead options are now `Go ahead (Recommended)` and `Go ahead, no review`). The closing report carries a `Review:` line, and the pull-request template adds a `## Checks` heading for it. The full `/review` gate remains available on request.
 - **Leaner, faster `/review` and cheaper subagent defaults on non-Claude models.** Four overlapping `/review` agents (`convention-check`, `solid-check`, `debt-radar`, `bloat-radar`) consolidate into one self-contained `code-hygiene` reviewer (cutting full `/review` from 5–6 agents to 2–3 with one bundle read and no duplicate rows; an update removes the 8 unmodified retired files). Both `/review` and `/bootstrap` now pick a host-listed same-family fast/mini model on non-Claude sessions when available, falling back safely to the session model.
 - **Plain updates below `0.76.0` are refused cleanly.** Installing over versions `0.52.1`–`0.75.x` without `-Reinstall` now exits with guidance to use `-Reinstall` rather than risking leftover pre-`0.76.0` framework files.
