@@ -1,8 +1,8 @@
 <!--
 ai-tech-lead-framework
   template: monorepo
-  version: 1.0.4
-  applied: 2026-12-18
+  version: 1.1.0
+  applied: 2026-12-24
   An update keeps these fields in step with .claude/framework-version.json.
 -->
 # [Project Name]

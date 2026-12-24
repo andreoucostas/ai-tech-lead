@@ -11,7 +11,7 @@
 > preserved legacy changelogs: [`meta/changelogs/legacy-dotnet.md`](meta/changelogs/legacy-dotnet.md)
 > and [`meta/changelogs/legacy-angular.md`](meta/changelogs/legacy-angular.md).
 
-## 1.1.0 — Unreleased
+## 1.1.0 — 2026-12-24
 
 - **Document `1.x` version-bump rules (`WSD-168`) and promote unreleased cycle from `1.0.5` to `1.1.0` (guarded, label-only; `docs/reference.md`, `DEVELOPING.md`, `framework-retirements.json`, `install.ps1`).** Defines `MAJOR` (`WSD-145` promises 1–3), `MINOR` (adds/retires a hook, agent, command, or skill, changes a default workflow, adds a consumer-facing switch/check, or raises a host floor), `PATCH` (fixes/hardening/tuning), and unreleased stamp promotion rules. Promotes all unreleased `1.0.5` stamps (`CHANGELOG.md` ×4, 9 `retired-in` entries, 3 `$script:SjReleaseSets` rows, and `enforcement-surfaces.md`) to `1.1.0`; no release cut yet.
 
