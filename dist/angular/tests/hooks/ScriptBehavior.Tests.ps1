@@ -194,15 +194,27 @@ It 'template-checks passes with the bridge and no CLAUDE.md, also as CRLF' {
         } finally { Remove-Item -Recurse -Force $root }
     }
 }
-It 'template-checks still fails with neither a CLAUDE.md nor a complete bridge' {
-    $root = TemplateFixture
-    try {
-        Remove-Item -LiteralPath (Join-Path $root CLAUDE.md) -Force
-        Put (Join-Path $root '.claude/rules/framework.md') "@../../AGENTS.md`n"
-        $result = RunArg (Join-Path $root scripts/template-checks.ps1)
-        Assert ($result.Exit -eq 3) "exit=$($result.Exit): $($result.Out)"
-        Assert ($result.Out.Contains('CLAUDE.md is missing')) "finding absent: $($result.Out)"
-    } finally { Remove-Item -Recurse -Force $root }
+It 'template-checks fails naming .claude/rules/framework.md (not CLAUDE.md is missing) when CLAUDE.md is absent and the bridge is incomplete or missing' {
+    foreach ($mode in @('incomplete', 'missing')) {
+        $root = TemplateFixture
+        try {
+            Remove-Item -LiteralPath (Join-Path $root CLAUDE.md) -Force
+            $bridge = Join-Path $root '.claude/rules/framework.md'
+            if ($mode -eq 'incomplete') {
+                Put $bridge "@../../AGENTS.md`n"
+            } elseif (Test-Path -LiteralPath $bridge) {
+                Remove-Item -LiteralPath $bridge -Force
+            }
+            $result = RunArg (Join-Path $root scripts/template-checks.ps1)
+            Assert ($result.Exit -eq 3) "mode=$mode exit=$($result.Exit): $($result.Out)"
+            Assert (-not $result.Out.Contains('CLAUDE.md is missing')) "mode=$mode still emits retired 'CLAUDE.md is missing': $($result.Out)"
+            if ($mode -eq 'incomplete') {
+                Assert ($result.Out.Contains('.claude/rules/framework.md does not import both')) "mode=$mode incomplete-bridge finding absent: $($result.Out)"
+            } else {
+                Assert ($result.Out.Contains('.claude/rules/framework.md is missing')) "mode=$mode missing-bridge finding absent: $($result.Out)"
+            }
+        } finally { Remove-Item -Recurse -Force $root }
+    }
 }
 
 It 'template-checks in a consumer repository checks only the scripts the ownership manifest lists' {

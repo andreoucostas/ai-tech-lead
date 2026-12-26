@@ -162,14 +162,14 @@ The `/review` command checks the code. You check the developer. Use this PR temp
 ## Intent
 <the plan's `Intent:` line as confirmed: who needs the change and what gets better for them>
 
+## Summary
+<what changed in 1-2 sentences, plus `Design choice: <taken> over <alternative>, because <reason>` when options were weighed>
+
 ## Done when
 <each `Done when:` line as approved, with the test or command that showed it, `manual:` and what was done, or `not shown`>
 
-## Design Rationale
-- What approach did you take and why?
-- What alternatives did you consider?
-- What existing patterns did you follow? (reference Architecture Decisions in AGENTS.md)
-- What would break if this was implemented differently?
+## Checks
+<the `Review:` line, and the `Run check:` line where the repository has one, copied word for word from the closing report>
 ```
 
 `.github/PULL_REQUEST_TEMPLATE.md` is read by GitHub only. On Bitbucket, set the same text as the repository's default pull-request description; with none set, Bitbucket fills the description from the commit messages.

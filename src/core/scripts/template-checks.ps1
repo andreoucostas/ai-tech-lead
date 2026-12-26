@@ -112,9 +112,11 @@ function Test-AgentsFile($ag) {
     } else { OK 'AGENTS.md is the project instruction file.' }
 }
 # The bridge, when present, is the other route: two import lines, compared after dropping a final CR (a CRLF checkout).
+$bridgePath = Get-RepoPath '.claude/rules/framework.md'
+$bridgePresent = Test-Path -LiteralPath $bridgePath -PathType Leaf
 $bridgeDelivers = $false
-if (Test-Path -LiteralPath (Get-RepoPath '.claude/rules/framework.md') -PathType Leaf) {
-    $bridgeLines = @(Get-Content -LiteralPath (Get-RepoPath '.claude/rules/framework.md') | ForEach-Object { $_.TrimEnd("`r") })
+if ($bridgePresent) {
+    $bridgeLines = @(Get-Content -LiteralPath $bridgePath | ForEach-Object { $_.TrimEnd("`r") })
     $bridgeDelivers = ($bridgeLines -ccontains '@../../AGENTS.md') -and ($bridgeLines -ccontains '@../../.github/instructions/framework-rules.instructions.md')
 }
 if (-not (Test-Path -LiteralPath (Get-RepoPath 'AGENTS.md') -PathType Leaf)) {
@@ -129,7 +131,11 @@ if (-not (Test-Path -LiteralPath (Get-RepoPath 'AGENTS.md') -PathType Leaf)) {
         }
     }
 } elseif (-not (Test-Path -LiteralPath (Get-RepoPath 'CLAUDE.md') -PathType Leaf)) {
-    Fail 'CLAUDE.md is missing - Claude Code needs it to import AGENTS.md and the framework rules.'
+    if ($bridgePresent) {
+        Fail '.claude/rules/framework.md does not import both @../../AGENTS.md and @../../.github/instructions/framework-rules.instructions.md - Claude Code would run without AGENTS.md or the framework rules.'
+    } else {
+        Fail '.claude/rules/framework.md is missing (and no legacy CLAUDE.md stub is present) - Claude Code needs .claude/rules/framework.md to import AGENTS.md and the framework rules.'
+    }
 } else {
     $cl = @(Get-Content -LiteralPath (Get-RepoPath 'CLAUDE.md'))
     $ag = @(Get-Content -LiteralPath (Get-RepoPath 'AGENTS.md'))

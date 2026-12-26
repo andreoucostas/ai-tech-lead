@@ -5,6 +5,17 @@
 > the rails of both stacks, so entries may apply to one side or both.
 > Architecture decisions you record live in `docs/architecture-decisions.md`.
 
+## 1.1.1 — Unreleased
+
+**What you must do**
+
+- Nothing.
+
+**What your developers will see**
+
+- **Shorter pull-request template.** `.github/PULL_REQUEST_TEMPLATE.md` drops the `## Design rationale` questionnaire and `## Boy Scout` checklist (now covered by `## Intent`, `## Done when`, `## Checks`, `Design choice:` lines in `## Summary`, and stacked Boy Scout PRs), and `docs/playbook.md` matches.
+- **Clearer instruction-delivery health check.** When `CLAUDE.md` is absent and `.claude/rules/framework.md` is missing or lacks one of its two required imports, `scripts/template-checks.ps1` now names `.claude/rules/framework.md` directly instead of reporting `CLAUDE.md is missing`.
+
 ## 1.1.0 — 2026-12-24
 
 **What you must do**

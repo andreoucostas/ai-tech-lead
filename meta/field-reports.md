@@ -702,7 +702,9 @@ pointed at a policy file; whether their Copilot has a browser tool; what their D
 on a developer's machine and what it needs behind it (a database, a document store, a feed), and whether any test owns
 such a store and resets it.
 
-**Outcome:** filed as B-597 to B-601 under WSD-162 and WSD-163. Decisions indexed on the subject, read at intake:
+**Follow-up answers from the maintainer (in chat 2026-12-26).** (1) Automated PR review (`B-601`): current consumers already have their own process, so `B-601` is closed until a team needs a framework-seeded policy. (2) Service dependencies & environments (`B-602`, `B-599`): current consumers use both MongoDB and SQL Server, communicate orchestration messages via ActiveMQ on Windows and ActiveMQ Artemis on OpenShift, are actively containerising Windows apps onto OpenShift, and test both locally and in shared Dev environments (`B-602` framed as a technology-agnostic guided meta-workflow for a developer to populate per repo; `B-599` keeps strict loopback/self-started checks across DBs and brokers). (3) PR template (`B-600`): `## Design rationale` and `## Boy Scout` dropped in `1.1.1` (Unreleased). Indexed decisions re-checked (`WSD-131`, `WSD-134`, `WSD-136`, `WSD-137`, `WSD-143`, `WSD-146`, `WSD-150`, `WSD-159`, `WSD-162`, `WSD-163`): no **Reopen** trigger met.
+
+**Outcome:** filed as B-597 to B-601 under WSD-162 and WSD-163 (`B-601` closed 2026-12-26). Decisions indexed on the subject, read at intake:
 WSD-131's **Reopen** trigger (reviews a team did not ask for, or the offer line going unanswered) is **not met**, and it is
 reversed at the maintainer's word; WSD-134's (the dialog hiding the plan, plans approved unread), WSD-136's (reviews on
 changes that did not need one), WSD-137's (the pause as a stall, a review skipped after a gate verdict), WSD-143's,
@@ -729,7 +731,7 @@ its first arm as worded; B-600 takes the evidence to the pull request and the pl
 | **Token pain** | not captured |
 | **Reporter** | the maintainer |
 
-**Outcome:** filed as `B-604` under `WSD-164` (`v1.0.3` for Claude Code; Copilot verification remains open under `WSD-147`).
+**Outcome:** filed as `B-604` under `WSD-164` (`v1.0.3` for Claude Code; Copilot verification remains open under `WSD-147`; maintainer confirmed 2026-12-26 that commit-body `Intent:` pre-fill is sufficient on Bitbucket with no separate Bitbucket template needed, `WSD-164` Reopen trigger not met).
 
 ---
 

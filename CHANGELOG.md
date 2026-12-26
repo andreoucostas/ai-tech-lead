@@ -11,6 +11,10 @@
 > preserved legacy changelogs: [`meta/changelogs/legacy-dotnet.md`](meta/changelogs/legacy-dotnet.md)
 > and [`meta/changelogs/legacy-angular.md`](meta/changelogs/legacy-angular.md).
 
+## 1.1.1 — Unreleased
+
+- **Trim redundant questionnaire and checkboxes from `.github/PULL_REQUEST_TEMPLATE.md` and stop `template-checks.ps1` asking for retired `CLAUDE.md` (ordinary, `PULL_REQUEST_TEMPLATE.md`, `docs/playbook.md`, `scripts/template-checks.ps1`, `ScriptBehavior.Tests.ps1`; `B-600`).** Drops the 4-bullet `## Design rationale` questionnaire and 3-checkbox `## Boy Scout` block from `PULL_REQUEST_TEMPLATE.md` (pointing `## Summary`'s comment at the existing `Design choice:` line when options were weighed, and syncing `docs/playbook.md`), and updates `scripts/template-checks.ps1` to report missing or incomplete `.claude/rules/framework.md` rather than `"CLAUDE.md is missing"` when neither bridge nor legacy stub delivers `AGENTS.md`. Red-first: `ScriptBehavior.Tests.ps1::template-checks fails naming .claude/rules/framework.md (not CLAUDE.md is missing) when CLAUDE.md is absent and the bridge is incomplete or missing`.
+
 ## 1.1.0 — 2026-12-24
 
 - **Document `1.x` version-bump rules (`WSD-168`) and promote unreleased cycle from `1.0.5` to `1.1.0` (guarded, label-only; `docs/reference.md`, `DEVELOPING.md`, `framework-retirements.json`, `install.ps1`).** Defines `MAJOR` (`WSD-145` promises 1–3), `MINOR` (adds/retires a hook, agent, command, or skill, changes a default workflow, adds a consumer-facing switch/check, or raises a host floor), `PATCH` (fixes/hardening/tuning), and unreleased stamp promotion rules. Promotes all unreleased `1.0.5` stamps (`CHANGELOG.md` ×4, 9 `retired-in` entries, 3 `$script:SjReleaseSets` rows, and `enforcement-surfaces.md`) to `1.1.0`; no release cut yet.
