@@ -5129,3 +5129,11 @@ does no harm (it does not make a right outcome worse); a stated trigger for remo
 - **MINOR (`1.Y.0`):** Backward-compatible change to what teams run or experience day to day — adds or retires a hook, agent, command, or skill; changes a default workflow; adds a consumer-facing switch/check; or raises a required host version floor.
 - **PATCH (`1.Y.Z`):** Backward-compatible fixes, hardenings, or tuning keeping the same hooks, agents, commands, and default workflows.
 - **Unreleased promotion:** Start an unreleased cycle at `X.Y.(Z+1)` for patch work or `X.(Y+1).0` immediately when a change meets MINOR; if a patch cycle later gains a MINOR change before release, promote all unreleased stamps (`## <ver> — Unreleased`, new `"retired-in"`, new `$script:SjReleaseSets` keys) to `X.(Y+1).0` in one pass. Documented in `DEVELOPING.md` and `docs/reference.md`.
+
+## WSD-169: standardize Copilot evaluations on MAI 2 (`mai-code-2`) and run compact multi-oracle confirmation sweeps (2026-12-31)
+
+**Context.** Consumer teams at work now code on MAI 2 (`mai-code-2`, fast sibling `mai-code-2-flash`) instead of Claude Sonnet, while nine `1.0.3`–`1.1.1` items await `WSD-147` Copilot readings under tight monthly AI-credit budgets.
+**Decision (maintainer, in chat 2026-12-31: "everyone at work is now using mai 2 to code instead of sonnet -- so we can do the same with copilot"; "ok, let's note this, so when our copilot capacity comes back tomorrow, we go ahead and do that").**
+1. Copilot CLI evaluations standardize on `mai-code-2` (amending `B-414`'s Sonnet-matching Copilot default rationale unless a study specifically isolates host from model against Claude Code).
+2. Already-shipped fixes awaiting `WSD-147` harm checks run in multi-oracle composite journeys and single-turn pre-staged packs (`.claude/plans/2026-12-31-january-mai2-copilot-sweep.md`) after a free `/usage` + `/model` readout, using `n = 3` pass/stop gating (`+3` only on `2/3`) and consumer field counts for low-incidence `/adopt` and VS Code UI cases.
+**Reopen** if consumer teams move off MAI 2 as their primary coding model, or if a `3/3` confirmation pass misses a regression later reported from the field.

@@ -13,6 +13,8 @@ Full pre-reset text: `git show 36babcaf:meta/BACKLOG.md`.
 
 ## Pick-up order — re-ranked 2026-11-23 (earlier ranking history is in `git log -p meta/BACKLOG.md`)
 
+> **January 2027 Copilot refill sweep (`WSD-169`):** when credits reset on 2027-01-01, execute `.claude/plans/2026-12-31-january-mai2-copilot-sweep.md` first — 3 multi-oracle `mai-code-2` packs (~10–11 runs after a free `/usage` + `/model` readout) covering the open `1.0.3`–`1.1.1` `WSD-147` holds ahead of the Week-1 consumer rollout.
+
 | Rank | Item | Why here |
 |---|---|---|
 | 1 | B-604 | Field report #23: shipped on `master` (unreleased 1.1.0, `WSD-164`); open for `WSD-147` Copilot / MAI 2 readings once quota refills |
