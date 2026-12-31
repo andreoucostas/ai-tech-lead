@@ -158,8 +158,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 20884,
-          "tok": 5221
+          "chars": 20879,
+          "tok": 5220
         },
         {
           "path": "AGENTS.md",
@@ -175,8 +175,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 20884,
-          "tok": 5221
+          "chars": 20879,
+          "tok": 5220
         },
         {
           "path": "AGENTS.md",
@@ -187,8 +187,8 @@
       "instructed": [
         {
           "path": "FRAMEWORK-CONTEXT.md",
-          "chars": 7801,
-          "tok": 1950
+          "chars": 7251,
+          "tok": 1813
         },
         {
           "path": "docs/ARCHITECTURE.md",
@@ -227,8 +227,8 @@
         },
         {
           "path": "docs/playbook.md",
-          "chars": 16569,
-          "tok": 4142
+          "chars": 16515,
+          "tok": 4129
         },
         {
           "path": "docs/reference.md",
@@ -237,8 +237,8 @@
         },
         {
           "path": "docs/upgrade-checklist.md",
-          "chars": 35826,
-          "tok": 8956
+          "chars": 36030,
+          "tok": 9008
         },
         {
           "path": "docs/wiki/INDEX.md",
@@ -343,8 +343,8 @@
         },
         {
           "path": ".claude/commands/bootstrap.md#body",
-          "chars": 66207,
-          "tok": 16552
+          "chars": 64933,
+          "tok": 16233
         },
         {
           "path": ".claude/commands/debt.md#body",
@@ -358,8 +358,8 @@
         },
         {
           "path": ".claude/commands/docs-sync.md#body",
-          "chars": 4975,
-          "tok": 1244
+          "chars": 4687,
+          "tok": 1172
         },
         {
           "path": ".claude/commands/feature.md#body",
@@ -413,8 +413,8 @@
         },
         {
           "path": ".claude/skills/dependency-audit/SKILL.md#body",
-          "chars": 11996,
-          "tok": 2999
+          "chars": 11966,
+          "tok": 2992
         },
         {
           "path": ".claude/skills/done-check/SKILL.md#body",
@@ -582,7 +582,7 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 20057,
+          "chars": 20054,
           "tok": 5014
         },
         {
@@ -599,7 +599,7 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 20057,
+          "chars": 20054,
           "tok": 5014
         },
         {
@@ -611,8 +611,8 @@
       "instructed": [
         {
           "path": "FRAMEWORK-CONTEXT.md",
-          "chars": 7687,
-          "tok": 1922
+          "chars": 7179,
+          "tok": 1795
         },
         {
           "path": "docs/ARCHITECTURE.md",
@@ -651,8 +651,8 @@
         },
         {
           "path": "docs/playbook.md",
-          "chars": 16611,
-          "tok": 4153
+          "chars": 16575,
+          "tok": 4144
         },
         {
           "path": "docs/reference.md",
@@ -661,8 +661,8 @@
         },
         {
           "path": "docs/upgrade-checklist.md",
-          "chars": 35826,
-          "tok": 8956
+          "chars": 36030,
+          "tok": 9008
         },
         {
           "path": "docs/wiki/INDEX.md",
@@ -767,8 +767,8 @@
         },
         {
           "path": ".claude/commands/bootstrap.md#body",
-          "chars": 56743,
-          "tok": 14186
+          "chars": 55827,
+          "tok": 13957
         },
         {
           "path": ".claude/commands/debt.md#body",
@@ -782,8 +782,8 @@
         },
         {
           "path": ".claude/commands/docs-sync.md#body",
-          "chars": 4581,
-          "tok": 1145
+          "chars": 4272,
+          "tok": 1068
         },
         {
           "path": ".claude/commands/feature.md#body",
@@ -832,8 +832,8 @@
         },
         {
           "path": ".claude/skills/dependency-audit/SKILL.md#body",
-          "chars": 10906,
-          "tok": 2726
+          "chars": 10876,
+          "tok": 2719
         },
         {
           "path": ".claude/skills/done-check/SKILL.md#body",
@@ -1006,8 +1006,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 21550,
-          "tok": 5388
+          "chars": 21578,
+          "tok": 5394
         },
         {
           "path": "AGENTS.md",
@@ -1023,8 +1023,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 21550,
-          "tok": 5388
+          "chars": 21578,
+          "tok": 5394
         },
         {
           "path": "AGENTS.md",
@@ -1035,8 +1035,8 @@
       "instructed": [
         {
           "path": "FRAMEWORK-CONTEXT.md",
-          "chars": 8776,
-          "tok": 2194
+          "chars": 8169,
+          "tok": 2042
         },
         {
           "path": "docs/ARCHITECTURE.md",
@@ -1075,8 +1075,8 @@
         },
         {
           "path": "docs/playbook.md",
-          "chars": 17531,
-          "tok": 4383
+          "chars": 17461,
+          "tok": 4365
         },
         {
           "path": "docs/reference.md",
@@ -1085,8 +1085,8 @@
         },
         {
           "path": "docs/upgrade-checklist.md",
-          "chars": 35826,
-          "tok": 8956
+          "chars": 36030,
+          "tok": 9008
         },
         {
           "path": "docs/wiki/INDEX.md",
@@ -1191,8 +1191,8 @@
         },
         {
           "path": ".claude/commands/bootstrap.md#body",
-          "chars": 76992,
-          "tok": 19248
+          "chars": 75343,
+          "tok": 18836
         },
         {
           "path": ".claude/commands/debt.md#body",
@@ -1206,8 +1206,8 @@
         },
         {
           "path": ".claude/commands/docs-sync.md#body",
-          "chars": 5099,
-          "tok": 1275
+          "chars": 4731,
+          "tok": 1183
         },
         {
           "path": ".claude/commands/feature.md#body",
@@ -1261,8 +1261,8 @@
         },
         {
           "path": ".claude/skills/dependency-audit/SKILL.md#body",
-          "chars": 20828,
-          "tok": 5207
+          "chars": 20768,
+          "tok": 5192
         },
         {
           "path": ".claude/skills/done-check/SKILL.md#body",
@@ -1299,30 +1299,30 @@
   },
   "derived": {
     "dotnet": {
-      "static.claude.chars": 38032,
-      "static.claude.tok": 9508,
-      "static.copilot.chars": 28532,
-      "static.copilot.tok": 7133,
+      "static.claude.chars": 38027,
+      "static.claude.tok": 9507,
+      "static.copilot.chars": 28527,
+      "static.copilot.tok": 7132,
       "prompt.max.chars": 4297,
       "prompt.max.tok": 1074
     },
     "angular": {
-      "static.claude.chars": 36193,
+      "static.claude.chars": 36190,
       "static.claude.tok": 9048,
-      "static.copilot.chars": 28459,
-      "static.copilot.tok": 7115,
+      "static.copilot.chars": 28456,
+      "static.copilot.tok": 7114,
       "prompt.max.chars": 4100,
       "prompt.max.tok": 1025
     },
     "monorepo": {
-      "static.claude.chars": 41075,
-      "static.claude.tok": 10269,
-      "static.copilot.chars": 31244,
-      "static.copilot.tok": 7811,
+      "static.claude.chars": 41103,
+      "static.claude.tok": 10276,
+      "static.copilot.chars": 31272,
+      "static.copilot.tok": 7818,
       "prompt.max.chars": 4712,
       "prompt.max.tok": 1178
     },
-    "monorepo-claude-ratio-permille": 1080
+    "monorepo-claude-ratio-permille": 1081
   },
   "_notes": [
     "Claude frontmatter is a stable over-approximation of harness injection.",

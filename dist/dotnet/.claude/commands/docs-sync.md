@@ -32,7 +32,6 @@ If any rail has drifted, recommend a manual rail/§1 reconciliation.
 - Does any durable LEARNINGS.md entry deserve promotion to a wiki entry (`docs/wiki/`) via `remember-for-team`?
 
 ### Step 4 — Check FRAMEWORK-CONTEXT.md drift
-- **Detected Framework Packages**: re-scan `*.csproj` and `Directory.Packages.props`. Flag packages newly added, removed, or version-bumped since the last sync. Propose updated table.
 - **Shared Libraries**: for each entry, flag if the consuming repo no longer references it (the package is gone from csproj). Do not flag the converse — a package present in the repo but missing from `Shared Libraries` is expected for non-framework dependencies.
 - **Per-section drift**: re-check Production Architecture, Multi-Tenancy, Dashboard Integration, and Cross-Service Communication against their code signals (the per-section evidence lists in `/bootstrap` Phase 3d-ter). Flag staleness and propose updated text in the report — never rewrite in place; auto-drafted sections may have been maintainer-refined since, and maintainer-written cross-repo context must survive.
 
@@ -56,9 +55,6 @@ Do NOT apply changes automatically. Present a structured report:
 |---------|-------|-----------------|
 
 ### FRAMEWORK-CONTEXT.md Drift
-- Detected packages added: ...
-- Detected packages removed: ...
-- Detected packages version-bumped: ...
 - Shared Libraries no longer referenced: ...
 - Sections flagged stale: ...
 

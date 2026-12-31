@@ -584,7 +584,7 @@ It 'old seed files: the ledger lists every released text of the eight seeded tea
     }
     & $check $listed
     $total = 0; foreach ($set in $listed.Values) { $total += $set.Count }
-    Assert ($listed['docs/ARCHITECTURE.md'].Count -eq 57 -and $total -eq 100) "expected 57 docs/ARCHITECTURE.md texts and 100 in all, got $($listed['docs/ARCHITECTURE.md'].Count) and $total"
+    Assert ($listed['docs/ARCHITECTURE.md'].Count -eq 57 -and $total -eq 103) "expected 57 docs/ARCHITECTURE.md texts and 103 in all, got $($listed['docs/ARCHITECTURE.md'].Count) and $total"
     # Hostile calibration: drop one observed digest from a copy; the same check must go red.
     $first = $observations | Where-Object Path -ceq 'docs/ARCHITECTURE.md' | Select-Object -First 1
     $bad = @{}; foreach ($key in $listed.Keys) { $bad[$key] = New-Object 'System.Collections.Generic.HashSet[string]' ($listed[$key], [StringComparer]::Ordinal) }
@@ -691,7 +691,9 @@ It 'old seed lines: the ledger lists every old text of each listed slot releases
         @{ File = 'SECURITY_FINDINGS.md'; Place = ''; Opening = '^> Managed by ' },
         @{ File = 'SECURITY_FINDINGS.md'; Place = ''; Opening = '^> Run `/security-' },
         @{ File = 'SECURITY_FINDINGS.md'; Place = '## Findings'; Opening = '^\| _  \| _ '; From = '0.52.1' },
+        @{ File = 'FRAMEWORK-CONTEXT.md'; Place = ''; Opening = '^> \*\*Maintenance\*\*: ' },
         @{ File = 'FRAMEWORK-CONTEXT.md'; Place = ''; Opening = '^> \*\*Precedence\*\*: ' },
+        @{ File = 'FRAMEWORK-CONTEXT.md'; Place = ''; Opening = '^> \*\*Versioning caveat\*\*: ' },
         @{ File = 'docs/architecture-decisions.md'; Place = ''; Opening = '^Append-only ADR log\. ' },
         @{ File = 'AGENTS.md'; Place = '## Common Tasks'; Opening = '^(Recipes live as |Skills are a delivery-profile superset|evidence satisfies the gate)' },
         @{ File = 'AGENTS.md'; Place = '## Common Tasks'; Opening = '^`/bootstrap` ' },
@@ -809,7 +811,7 @@ It 'old seed lines: the ledger lists every old text of each listed slot releases
     $copied = @($source | Where-Object { $_.PSObject.Properties.Name -ccontains 'copied-from' })
     & $check $seedOnly
     & $checkCopied $copied
-    Assert ($seedOnly.Count -eq 34 -and $copied.Count -eq 42) "expected 34 old seed lines and 42 copied rules, got $($seedOnly.Count) and $($copied.Count)"
+    Assert ($seedOnly.Count -eq 44 -and $copied.Count -eq 42) "expected 44 old seed lines and 42 copied rules, got $($seedOnly.Count) and $($copied.Count)"
     # Hostile calibration: drop one entry of each kind; the same checks must go red.
     $caught = $false
     try { & $check @($seedOnly | Select-Object -Skip 1) } catch { $caught = $_.Exception.Message -match 'missing old seed line' }

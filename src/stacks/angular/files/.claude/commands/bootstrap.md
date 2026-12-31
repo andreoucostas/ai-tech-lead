@@ -321,29 +321,6 @@ Before replacing the register, preserve every existing `## Dismissed proposals` 
 
 If A6 found no spec files, write one Severity-High Testing entry whose recommended fix explicitly names the `add-tests` skill's suite-bootstrap mode. In Phase 4, surface that entry in the top 3 quick wins.
 
-### 3d: Populate FRAMEWORK-CONTEXT.md > Detected Framework Packages
-
-Read `package.json` (and the lockfile — npm, yarn, pnpm or bun — if present for resolved versions). For each entry in `dependencies` and `peerDependencies`, check whether the package is part of the team's shared framework.
-
-**How to identify framework packages**: read the existing `FRAMEWORK-CONTEXT.md > Shared Libraries` section. Any package whose name matches an entry there is a framework package. If `Shared Libraries` is empty or template, fall back to a heuristic: packages whose name starts with the org/team scope (look at the most common scope among `dependencies` — e.g. `@acme/*`, `@myorg/*`).
-
-Replace the `## Detected Framework Packages` section with a populated table:
-
-```markdown
-## Detected Framework Packages
-
-<!-- Auto-populated by /bootstrap. -->
-
-| Package | Version | Source |
-|---------|---------|--------|
-| @acme/ui-kit | 3.1.0 | package.json (dependencies) |
-| @acme/auth-client | 2.4.7 | package.json (dependencies) |
-```
-
-**Delete the `DETECTED_FRAMEWORK_PACKAGES_PENDING` HTML comment** when this section is populated. If no framework packages were found, replace the table with a single line: `_No framework packages detected in this repo._` and still delete the marker.
-
-Do **not** edit any other section of FRAMEWORK-CONTEXT.md here — `Known Hazard Areas` is handled in 3d-bis, and the five context sections are drafted in 3d-ter.
-
 ### 3d-bis: Confirm and write FRAMEWORK-CONTEXT.md > Known Hazard Areas
 
 From the Phase-2 **Tier-1 architectural risks** (and any domain-invariant / security findings — e.g. RxJS subscription leaks, missing sanitisation, auth interceptor gaps), identify up to ~12 candidate hazard areas. **Before writing anything to FRAMEWORK-CONTEXT.md**, ask the developer to confirm each one at this one pause, **one question per hazard** — never several hazards in one question:
@@ -403,11 +380,12 @@ The five context sections — Production Architecture, Shared Libraries, Multi-T
 3. **Open each drafted section** with: `<!-- Auto-drafted by /bootstrap on <date> from this repo's code. Describes what THIS repo shows; a maintainer should add the cross-repo context the code cannot prove. -->` — and delete that section's `*_PENDING` marker.
 4. **Verified negatives beat placeholders.** If a section has no signals, replace the placeholder with one line stating what was checked, e.g. `_No multi-tenancy signals found in this repo (no tenant resolution, tenant headers, or tenant-scoped config as of <date>). If the system is multi-tenant at another layer, a maintainer should document it here._` — and still delete the marker.
 5. **Keep it scannable** — a short paragraph or a few bullets per section. These are context anchors, not documentation dumps.
+6. If `FRAMEWORK-CONTEXT.md` still holds a `## Detected Framework Packages` section carrying the `DETECTED_FRAMEWORK_PACKAGES_PENDING` marker, delete that section; nothing reads it.
 
 **Per-section evidence to gather:**
 
 - **Production Architecture** — classify the repo: application vs publishable library (`ng-packagr` targets in `angular.json` / Nx project config). Consumes: API base URLs and auth provider config in the committed configuration the production build loads (`environment*.ts` where it exists, or a runtime config fetch), backend(s) it talks to. Exposes: the route surface / app shell, published entry points for libraries. One paragraph.
-- **Shared Libraries** — one entry per package detected in 3d, built from this repo's usage: pinned version, the components / directives / providers / services actually imported (Grep the import sites), where it is configured (e.g. `provideX(...)` in the app config). **Heading honesty**: title the API list `Consumed API surface (observed in this repo)` — never `Public API surface (latest)` — and end each entry with: `Purpose, pitfalls, and the full surface need the library's source repo or owner.` If 3d found no framework packages, apply ground rule 4.
+- **Shared Libraries** — one entry per package the team itself maintains that this repo references: a package `Shared Libraries` already names, else one carrying the organisation's own scope (such as `@acme/*`), never a vendor's (`@angular/*`, `rxjs`, or another vendor's library). Find them in `dependencies` and `peerDependencies` in `package.json` and record no version; the manifest holds it. Build each entry from this repo's usage: the manifest that references it, the components / directives / providers / services actually imported (Grep the import sites), where it is configured (e.g. `provideX(...)` in the app config). **Heading honesty**: title the API list `Consumed API surface (observed in this repo)` — never `Public API surface (latest)` — and end each entry with: `Purpose, pitfalls, and the full surface need the library's source repo or owner.` If none is found, apply ground rule 4.
 - **Multi-Tenancy Conventions** — Grep for tenant signals: subdomain/path tenant resolution, a tenant header set in an interceptor, tenant-scoped theming or feature flags, tenant guards/resolvers, `Tenant*` types. Document the observed resolution and scoping pattern, with file references.
 - **Dashboard Integration Contracts** — control-plane registration calls, embedded-shell or `postMessage` contracts, heartbeat/health pings, required metadata in configuration.
 - **Cross-Service Communication** — the interceptor chain (auth token, error mapping, correlation-ID headers), API base URL and versioning conventions, typed error/response envelopes, WebSocket/SSE usage.

@@ -373,29 +373,6 @@ A unit suite stays green when the application no longer starts (a registration, 
 5. **Not green, timed out, or could not run:** delete the file 3c created, write back every saved byte, and add one `Conventions > Testing` line: "Start-up test: not added — [Host] did not start in a test ([first exception line])." Do not restructure the application, fake its services or override its configuration to make it start, and record nothing else about it: no `TECH_DEBT.md` item, decision record, hazard row or convention proposing a change so that it can start. That one line is the record.
 6. **A no** adds only the line "Start-up test: declined [YYYY-MM-DD]." In 3f each of these lines is a `scoped` claim whose evidence is the host's `.csproj`, plus the test file when kept.
 
-### 3d: Populate FRAMEWORK-CONTEXT.md > Detected Framework Packages
-
-Run package inventory only for selected application profiles. For .NET, read `*.csproj` and `Directory.Packages.props`; do not inspect either in a warehouse-only repo. For warehouse-SQL, instead inventory only evidenced SQL tooling/configuration (for example SQL project/DACPAC, dbt, migration/deployment scripts, linters, or data-quality tooling) in a short `Warehouse tooling` subsection; absence is a finding, not a reason to infer a package manager.
-
-**How to identify framework packages**: for selected application profiles, read the existing `FRAMEWORK-CONTEXT.md > Shared Libraries` section. Any matching package is a framework package. If it is empty or template, fall back to the observed package-name prefix heuristic. Do not apply this heuristic to warehouse tooling.
-
-Replace the `## Detected Framework Packages` section with a populated table:
-
-```markdown
-## Detected Framework Packages
-
-<!-- Auto-populated by /bootstrap. -->
-
-| Package | Version | Source |
-|---------|---------|--------|
-| Acme.Framework.Auth | 4.2.0 | src/MyApp.Api/MyApp.Api.csproj |
-| Acme.Framework.Logging | 4.1.5 | Directory.Packages.props |
-```
-
-**Delete the `DETECTED_FRAMEWORK_PACKAGES_PENDING` HTML comment** when this section is populated. If no selected application profile exists, write `_No application framework packages applicable to this warehouse-SQL repo._` plus the warehouse-tooling inventory. If a selected application profile has no framework packages, write `_No framework packages detected in this repo._` and still delete the marker.
-
-Do **not** edit any other section of FRAMEWORK-CONTEXT.md here — `Known Hazard Areas` is handled in 3d-bis, and the five context sections are drafted in 3d-ter.
-
 ### 3d-bis: Confirm and write FRAMEWORK-CONTEXT.md > Known Hazard Areas
 
 From the Phase-2 **Tier-1 architectural risks** (and any domain-invariant / security findings — e.g. for .NET the A7 check-then-act / idempotency gaps), identify up to ~12 candidate hazard areas. **Before writing anything to FRAMEWORK-CONTEXT.md**, ask the developer to confirm each one at this one pause, **one question per hazard** — never several hazards in one question:
@@ -457,11 +434,12 @@ For a warehouse-only profile, use warehouse deployment/orchestration and data-co
 3. **Open each drafted section** with: `<!-- Auto-drafted by /bootstrap on <date> from this repo's code. Describes what THIS repo shows; a maintainer should add the cross-repo context the code cannot prove. -->` — and delete that section's `*_PENDING` marker.
 4. **Verified negatives beat placeholders.** If a section has no signals, replace the placeholder with one line stating what was checked, e.g. `_No multi-tenancy signals found in this repo (no tenant identifiers, claims, or query filters as of <date>). If the system is multi-tenant at another layer, a maintainer should document it here._` — and still delete the marker.
 5. **Keep it scannable** — a short paragraph or a few bullets per section. These are context anchors, not documentation dumps.
+6. If `FRAMEWORK-CONTEXT.md` still holds a `## Detected Framework Packages` section carrying the `DETECTED_FRAMEWORK_PACKAGES_PENDING` marker, delete that section; nothing reads it.
 
 **Per-section evidence to gather:**
 
 - **Production Architecture** — classify the repo from its project types (web/API host, packable library, worker service, dashboard). Consumes: connection strings and external base URLs in `appsettings*.json`, message-bus/queue packages, typed/named `HttpClient` registrations. Exposes: controllers / minimal-API endpoints, hosted services, packable projects. One paragraph.
-- **Shared Libraries** — one entry per package detected in 3d, built from this repo's usage: pinned version, the extension methods / types / attributes actually called (Grep the call sites), where it is configured. **Heading honesty**: title the API list `Consumed API surface (observed in this repo)` — never `Public API surface (latest)` — and end each entry with: `Purpose, pitfalls, and the full surface need the library's source repo or owner.` If 3d found no framework packages, apply ground rule 4.
+- **Shared Libraries** — one entry per package the team itself maintains that this repo references: a package `Shared Libraries` already names, else one whose name carries the organisation's own prefix, never a vendor's (`Microsoft.*`, `System.*`, a third-party library). Find them in `*.csproj` and `Directory.Packages.props` and record no version; the manifest holds it. Build each entry from this repo's usage: the manifest that references it, the extension methods / types / attributes actually called (Grep the call sites), where it is configured. **Heading honesty**: title the API list `Consumed API surface (observed in this repo)` — never `Public API surface (latest)` — and end each entry with: `Purpose, pitfalls, and the full surface need the library's source repo or owner.` If none is found, apply ground rule 4.
 - **Multi-Tenancy Conventions** — Grep for tenant signals: `TenantId` properties/columns, tenant claims, `HasQueryFilter(` with a tenant predicate, `ITenant*` types, tenant headers or resolution middleware. Document the observed resolution and isolation pattern, with file references.
 - **Dashboard Integration Contracts** — health-check wiring (`AddHealthChecks`, `MapHealthChecks`), startup registration or heartbeat calls to a control plane, required metadata in configuration.
 - **Cross-Service Communication** — `AddHttpClient` registrations and resilience policies (Polly / `Microsoft.Extensions.Http.Resilience`), message-bus packages (MassTransit, RabbitMQ, Azure Service Bus, Kafka) and their topology configuration, correlation-ID propagation (middleware/headers), shared response envelopes.

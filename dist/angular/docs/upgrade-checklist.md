@@ -225,7 +225,8 @@ Most updates need none of these. Do each only when its condition holds.
   rewrites such a line to this release's wording when it is exactly what an earlier release shipped
   there and nothing else of the file changes: the two `/security-review` lines at the top of
   `SECURITY_FINDINGS.md` and its `Findings` placeholder row, the `CLAUDE.md` line at the top of
-  `FRAMEWORK-CONTEXT.md` and of `docs/architecture-decisions.md`, the opening line of
+  `FRAMEWORK-CONTEXT.md` and of `docs/architecture-decisions.md`, the two lines at the top of
+  `FRAMEWORK-CONTEXT.md` that named the package table, the opening line of
   `docs/wiki/INDEX.md`, and in `AGENTS.md` the old placeholder lines under `Codebase Context`,
   `Repository Structure` and `Conventions`, the old `Common Tasks` opening, `/bootstrap`, `add-tests` and
   `dependency-audit` lines, the `Registers` line that named `/security-review`, and the comment line
@@ -245,6 +246,8 @@ Most updates need none of these. Do each only when its condition holds.
   fenced block or in another section; a shipped line a line of yours leans on, which a `NOTICE:` line
   names; and a mention your team wrote, which a `MIGRATION:` line names (it names the file that will
   hold the text, `AGENTS.md` after the layout move, and never asks for a change the update made).
+  A team's own `## Detected Framework Packages` section in `FRAMEWORK-CONTEXT.md` is left as it is
+  and can be deleted.
   A real update whose clean-up leaves things in place ends its summary with `the clean-up of old framework
   text and copies left <n> item|items in place, named above (<by kind>); each line above that names one
   says what to do with it.` It counts only what that clean-up left; a retired file kept because you

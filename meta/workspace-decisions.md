@@ -5137,3 +5137,12 @@ does no harm (it does not make a right outcome worse); a stated trigger for remo
 1. Copilot CLI evaluations standardize on `mai-code-2` (amending `B-414`'s Sonnet-matching Copilot default rationale unless a study specifically isolates host from model against Claude Code).
 2. Already-shipped fixes awaiting `WSD-147` harm checks run in multi-oracle composite journeys and single-turn pre-staged packs (`.claude/plans/2026-12-31-january-mai2-copilot-sweep.md`) after a free `/usage` + `/model` readout, using `n = 3` pass/stop gating (`+3` only on `2/3`) and consumer field counts for low-incidence `/adopt` and VS Code UI cases.
 **Reopen** if consumer teams move off MAI 2 as their primary coding model, or if a `3/3` confirmation pass misses a regression later reported from the field.
+
+## WSD-170: read package versions from manifests; retire `Detected Framework Packages` (2026-12-31)
+
+**Context.** `FRAMEWORK-CONTEXT.md > Detected Framework Packages` duplicated versions already held in `*.csproj`, `Directory.Packages.props`, `package.json`, and lockfiles; updaters (Renovate, Dependabot, `dotnet add package`, `npm install`) never refreshed it, and Verification Rule #2 checked APIs against that stale copy (2 of 5 bootstrapped fixtures also copied vendor packages in).
+**Decision (maintainer, in chat 2026-12-31: "Go ahead and execute the plan").**
+1. Package versions are read from the repository's manifests and lockfiles; Rule #2 widens to any referenced package API (`*.csproj`/`Directory.Packages.props`/`package.json`+lockfile).
+2. `## Detected Framework Packages`, `/bootstrap` step `3d`, `/docs-sync` package diffs, and `docs-sync-check`'s pending marker check are retired; `Shared Libraries` stays (naming the manifest, no version, keeping `- **Latest version**:` in the example).
+3. Existing team `## Detected Framework Packages` tables are left untouched; updates replace unedited old templates whole and rewrite the 9 released `Maintenance` + 1 `Versioning caveat` header-line variants. Ships unmeasured (documentary `cases.yaml` has no live runner scenario).
+**Reopen** on a field report or eval showing agents using an API the pinned version lacks, or a team asking for the table back.

@@ -218,7 +218,7 @@ Anthropic-API consumers (Claude Code, in-house tooling, eval harness) can dramat
 The framework is structured so the cache-friendly prefix is large and stable:
 
 1. **`AGENTS.md` is mostly stable.** Conventions, architecture decisions, common tasks, agentic workflow, boy-scout rules — these change at human pace, not per-session. Treat the whole file as one cache prefix candidate.
-2. **`FRAMEWORK-CONTEXT.md` is mostly stable.** Maintainer-curated sections rarely change between sessions. The auto-populated "Detected Framework Packages" table changes when csproj/Directory.Packages.props change — usually rare.
+2. **`FRAMEWORK-CONTEXT.md` is mostly stable.** Maintainer-curated sections rarely change between sessions. It holds no package versions, so a dependency bump does not change it.
 3. **Volatile content lives in hooks, not in `AGENTS.md`.** `SessionStart` injects branch + recent commits + debt heat at session start; `UserPromptSubmit` injects routed-intent rails; `PostToolUse` injects build output. All of these append AFTER the AGENTS.md prefix, preserving cache integrity.
 
 When you author or extend `AGENTS.md`:

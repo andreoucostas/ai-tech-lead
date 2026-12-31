@@ -137,7 +137,7 @@ project file) needs a port, not this procedure: report it and stop.
    evidenced, use only an evidenced non-mutating check for model changes and review any schema
    change before it is applied. Commit the upgrade on its own.
 7. **Close out.** Update statements of the old version in `AGENTS.md`,
-   `FRAMEWORK-CONTEXT.md > Detected Framework Packages` and docs, except the
+   `FRAMEWORK-CONTEXT.md` and docs, except the
    `framework-owned/overwritten` paths in `framework-ownership.json`, and list what the developer
    still has to do (the SDK on build agents and other machines, the runtime or Hosting Bundle on
    servers, deployment, and, for each web host that no test starts, starting it: say whether it
@@ -195,7 +195,7 @@ this procedure: report it and stop.
    what the breaking changes predict, and triage new audit findings as in the Triage section.
    Commit this major alone, then return to item 2 for the next major.
 7. **Close out.** Update statements of the old version in `AGENTS.md`,
-   `FRAMEWORK-CONTEXT.md > Detected Framework Packages` and docs, except the
+   `FRAMEWORK-CONTEXT.md` and docs, except the
    `framework-owned/overwritten` paths in `framework-ownership.json`, and list what the developer
    still has to do (Node on build agents and other machines, deployment). Use `create-adr` only for
    a lasting choice the upgrade forced, such as holding a library on an older major.

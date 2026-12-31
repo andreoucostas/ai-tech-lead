@@ -101,7 +101,7 @@ and ask the developer; never list versions, ranges, or breaking changes from mem
    what the breaking changes predict, and triage new audit findings as in the Triage section.
    Commit this major alone, then return to item 2 for the next major.
 7. **Close out.** Update statements of the old version in `AGENTS.md`,
-   `FRAMEWORK-CONTEXT.md > Detected Framework Packages` and docs, except the
+   `FRAMEWORK-CONTEXT.md` and docs, except the
    `framework-owned/overwritten` paths in `framework-ownership.json`, and list what the developer
    still has to do (Node on build agents and other machines, deployment). Use `create-adr` only for
    a lasting choice the upgrade forced, such as holding a library on an older major.

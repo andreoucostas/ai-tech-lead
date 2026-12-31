@@ -142,7 +142,7 @@ if (-not (Test-Path -LiteralPath $agentsPath -PathType Leaf)) {
 # 4. TECH_DEBT.md present.
 if (Test-Path -LiteralPath (Join-Path $repoRoot 'TECH_DEBT.md') -PathType Leaf) { OK "TECH_DEBT.md present." } else { Fail "TECH_DEBT.md is missing — run /bootstrap." }
 
-# 4b. FRAMEWORK-CONTEXT.md present and populated.
+# 4b. FRAMEWORK-CONTEXT.md present and readable.
 $fwCtxPath = Join-Path $repoRoot 'FRAMEWORK-CONTEXT.md'
 if (-not (Test-Path -LiteralPath $fwCtxPath -PathType Leaf)) {
     Fail "FRAMEWORK-CONTEXT.md is missing — copy it from the template."
@@ -154,9 +154,7 @@ if (-not (Test-Path -LiteralPath $fwCtxPath -PathType Leaf)) {
         UnableToVerify "FRAMEWORK-CONTEXT.md could not be read: $($_.Exception.Message)"
     }
     if ($null -ne $fwCtxText) {
-        if ([regex]::IsMatch($fwCtxText, '(?i)DETECTED_FRAMEWORK_PACKAGES_PENDING')) {
-            Fail "FRAMEWORK-CONTEXT.md still contains DETECTED_FRAMEWORK_PACKAGES_PENDING — run /bootstrap."
-        } else { OK "FRAMEWORK-CONTEXT.md present and populated." }
+        OK "FRAMEWORK-CONTEXT.md present and readable."
     }
 }
 

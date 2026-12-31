@@ -3,11 +3,11 @@
 > Cross-repo context that AI agents need but cannot derive from this single repo.
 > Covers: shared library APIs, multi-tenancy conventions, dashboard contracts, and cross-service patterns.
 >
-> **Maintenance**: Every section is drafted by `/bootstrap` from this repo's code. Drafted sections open with an auto-draft comment and cover only what this repo's code shows — the cross-repo half (why a convention exists org-wide, what the backend does, a library's full surface) still needs a maintainer. Edit any section freely; `/bootstrap` never overwrites maintainer-written content. "Detected Framework Packages" is also refreshed by `/docs-sync`. "Known Hazard Areas" is re-confirmed by `/rebootstrap`, and the session-start hook flags rows left unreviewed for 90 days. `docs-sync-check` also fails when a row's Status, Reviewed date, or named paths are invalid.
+> **Maintenance**: Every section is drafted by `/bootstrap` from this repo's code. Drafted sections open with an auto-draft comment and cover only what this repo's code shows — the cross-repo half (why a convention exists org-wide, what the backend does, a library's full surface) still needs a maintainer. Edit any section freely; `/bootstrap` never overwrites maintainer-written content. "Known Hazard Areas" is re-confirmed by `/rebootstrap`, and the session-start hook flags rows left unreviewed for 90 days. `docs-sync-check` also fails when a row's Status, Reviewed date, or named paths are invalid.
 >
 > **Precedence**: If `FRAMEWORK-CONTEXT.md` and `AGENTS.md` disagree on a convention, **`AGENTS.md` (this repo's authoritative source) wins** — but the agent must flag the contradiction. Framework-level conventions are baseline; per-repo conventions can diverge with rationale.
 >
-> **Versioning caveat**: Auto-drafted "Shared Libraries" entries document the **consumed** API surface at the version this repo pins; maintainer-written entries may document the **latest** surface. Either way — see "Detected Framework Packages" below — before recommending a shared-library API, verify it exists in the version this repo actually references. If unsure, say so.
+> **Versioning caveat**: Auto-drafted "Shared Libraries" entries document the **consumed** API surface observed in this repo; maintainer-written entries may document the **latest** surface. Either way, before recommending a shared-library API, check the version this repo pins in its package manifest and verify the API exists in that version. If unsure, say so.
 
 ---
 
@@ -31,7 +31,7 @@ _Not yet populated. `/bootstrap` drafts this from the repo's code; a maintainer 
      Document the latest version's public API surface, with a disclaimer that
      older consumer repos may pin to earlier versions. -->
 
-<!-- SHARED_LIBRARIES_PENDING: run /bootstrap to draft entries from this repo's detected framework packages and their observed usage. -->
+<!-- SHARED_LIBRARIES_PENDING: run /bootstrap to draft entries from the team's own packages this repo references and their observed usage. -->
 
 _Not yet populated. `/bootstrap` drafts an entry per detected framework package (consumed surface, observed in this repo); a maintainer adds purpose, pitfalls, and the full API surface. Entries exist so AI agents do not reimplement helpers that already exist._
 
@@ -131,17 +131,3 @@ Merging the PR does not confirm these — an item is confirmed only when a perso
 _No repository-knowledge coverage summary has been drafted. A requested discovery may add at most
 12 summary lines here and place detailed unresolved coverage in `docs/discovery-notes.md` when that
 new file does not collide with owner-authored content. Draft claims and skills remain pending review._
-
----
-
-## Detected Framework Packages
-
-<!-- Auto-populated by /bootstrap and /docs-sync.
-     Lists the framework packages this repo references, with version.
-     Helps the AI give version-aware advice and flag drift. -->
-
-<!-- DETECTED_FRAMEWORK_PACKAGES_PENDING: run /bootstrap to populate. -->
-
-| Package | Version | Source (package.json) |
-|---------|---------|-----------------------|
-| _(populated by /bootstrap)_ | _ | _ |

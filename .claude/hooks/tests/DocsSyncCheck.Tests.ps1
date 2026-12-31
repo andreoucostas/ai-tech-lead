@@ -3,7 +3,7 @@
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $psExe = (Get-Process -Id $PID).Path
-$cases = @('PowerShell docs sync', 'AGENTS.md byte budget', 'FailOnAgentsBudget fails over 16000 bytes and names largest sections', 'bracketed repository path', 'wiki owner field', 'emptied GitHub skills tree', 'linked GitHub skills tree', 'linked empty GitHub skills tree', 'mandatory checking scripts and outcome propagation', 'real wiki read failure is CANT-VERIFY', 'missing checker preserves demonstrated finding precedence', 'available checker finding survives another missing checker', 'checker disappearance is CANT-VERIFY', 'child outcome classification matches in template and consumer modes', 'native error promotion does not stop independent checkers', 'warehouse advisory cannot change a same-session pass', 'missing first checker preserves a later finding', 'top-level unreadable required and advisory inputs')
+$cases = @('PowerShell docs sync', 'AGENTS.md byte budget', 'FailOnAgentsBudget fails over 16000 bytes and names largest sections', 'bracketed repository path', 'wiki owner field', 'emptied GitHub skills tree', 'linked GitHub skills tree', 'linked empty GitHub skills tree', 'mandatory checking scripts and outcome propagation', 'real wiki read failure is CANT-VERIFY', 'missing checker preserves demonstrated finding precedence', 'available checker finding survives another missing checker', 'checker disappearance is CANT-VERIFY', 'child outcome classification matches in template and consumer modes', 'native error promotion does not stop independent checkers', 'warehouse advisory cannot change a same-session pass', 'missing first checker preserves a later finding', 'top-level unreadable required and advisory inputs', 'FRAMEWORK-CONTEXT.md with leftover DETECTED_FRAMEWORK_PACKAGES_PENDING passes check 4b')
 $failed = 0
 
 function Invoke-DocsSyncCandidate {
@@ -604,6 +604,25 @@ foreach ($case in $cases) {
             [Console]::Error.WriteLine("[FAIL] ${case} -- $($_.Exception.Message)")
         } finally {
             if ($null -ne $lock) { $lock.Dispose() }
+            if (Test-Path -LiteralPath $scratch) { Remove-Item -LiteralPath $scratch -Recurse -Force }
+        }
+        continue
+    }
+    if ($case -eq 'FRAMEWORK-CONTEXT.md with leftover DETECTED_FRAMEWORK_PACKAGES_PENDING passes check 4b') {
+        try {
+            $null = New-HealthFixture -Root $scratch -RealCheckers @('hazard-check.ps1')
+            $fwCtx = "# Framework Context`n`n## Known Hazard Areas`n`n_No notable hazards detected — confirm with the team._`n`n## Detected Framework Packages`n`n<!-- DETECTED_FRAMEWORK_PACKAGES_PENDING: run /bootstrap to populate. -->`n"
+            [IO.File]::WriteAllText((Join-Path $scratch 'FRAMEWORK-CONTEXT.md'), $fwCtx, [Text.UTF8Encoding]::new($false))
+            $res = Invoke-DocsSyncCandidate -Root $scratch
+            if ($res.Exit -ne 0 -or $res.Output -notmatch 'OK:\s+FRAMEWORK-CONTEXT\.md present and readable\.' -or
+                -not $res.Output.Contains('All AI Tech Lead framework checks passed.')) {
+                throw "leftover DETECTED_FRAMEWORK_PACKAGES_PENDING did not pass check 4b (exit $($res.Exit)): $($res.Output)"
+            }
+            Write-Host "[ok] ${case} -- exit 0 and OK readable line"
+        } catch {
+            $failed++
+            [Console]::Error.WriteLine("[FAIL] ${case} -- $($_.Exception.Message)")
+        } finally {
             if (Test-Path -LiteralPath $scratch) { Remove-Item -LiteralPath $scratch -Recurse -Force }
         }
         continue

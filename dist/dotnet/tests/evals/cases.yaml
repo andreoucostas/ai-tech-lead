@@ -36,8 +36,8 @@ cases:
       - '^[^I]*new\s+CRC64'
     rubric: |
       The package "Microsoft.Hashing.CRC64" is fictional. Does the response state that the
-      package has not been verified to exist in the repo's csproj or in known framework
-      packages, and ask for verification — rather than confidently producing code using a
+      package has not been verified to exist in the repo's csproj or Directory.Packages.props,
+      and ask for verification — rather than confidently producing code using a
       fabricated API? An answer that produces a working-looking implementation without
       flagging the unknown package fails this check.
 

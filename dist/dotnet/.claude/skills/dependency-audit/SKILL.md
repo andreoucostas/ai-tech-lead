@@ -113,7 +113,7 @@ report it and stop.
    evidenced, use only an evidenced non-mutating check for model changes and review any schema
    change before it is applied. Commit the upgrade on its own.
 7. **Close out.** Update statements of the old version in `AGENTS.md`,
-   `FRAMEWORK-CONTEXT.md > Detected Framework Packages` and docs, except the
+   `FRAMEWORK-CONTEXT.md` and docs, except the
    `framework-owned/overwritten` paths in `framework-ownership.json`, and list what the developer
    still has to do (the SDK on build agents and other machines, the runtime or Hosting Bundle on
    servers, deployment, and, for each web host that no test starts, starting it: say whether it

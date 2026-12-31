@@ -159,16 +159,21 @@ if (-not (Get-Command git -CommandType Application -ErrorAction SilentlyContinue
             $head = (& git -C $t rev-parse HEAD).Trim()
             $before = [IO.File]::ReadAllText($ctx, $enc)
             $oldLine = @($before.Split([char]10) | Where-Object { $_.StartsWith('> **Precedence**') })
+            $oldMaint = @($before.Split([char]10) | Where-Object { $_.StartsWith('> **Maintenance**') })
+            $oldVer = @($before.Split([char]10) | Where-Object { $_.StartsWith('> **Versioning caveat**') })
             Assert ($oldLine.Count -eq 1 -and $oldLine[0].Contains('**`CLAUDE.md` (this repo''s authoritative source) wins**')) 'calibration: the v0.26.0 FRAMEWORK-CONTEXT.md does not carry the old Precedence line'
-            $newLine = @([IO.File]::ReadAllText((Join-Path $repoRoot 'dist/dotnet/FRAMEWORK-CONTEXT.md'), $enc).Split([char]10) | Where-Object { $_.StartsWith('> **Precedence**') })[0].TrimEnd([char]13)
+            $newLines = [IO.File]::ReadAllText((Join-Path $repoRoot 'dist/dotnet/FRAMEWORK-CONTEXT.md'), $enc).Split([char]10)
+            $newLine = @($newLines | Where-Object { $_.StartsWith('> **Precedence**') })[0].TrimEnd([char]13)
+            $newMaint = @($newLines | Where-Object { $_.StartsWith('> **Maintenance**') })[0].TrimEnd([char]13)
+            $newVer = @($newLines | Where-Object { $_.StartsWith('> **Versioning caveat**') })[0].TrimEnd([char]13)
             $r = Invoke-ReinstallInstaller -Target $t -Switches @('-Reinstall')
             $o = $r.Out
             Assert ($r.Exit -eq 0) "expected exit 0 from -Reinstall, got $($r.Exit): $o"
             Assert (-not (Test-Path -LiteralPath (Join-Path $t 'CLAUDE.md'))) "calibration: CLAUDE.md is still there: $o"
             $after = [IO.File]::ReadAllText($ctx, $enc)
-            Assert ($after -ceq $before.Replace($oldLine[0].TrimEnd([char]13), $newLine)) "FRAMEWORK-CONTEXT.md is not the old file with only the Precedence line reworded: $o"
+            Assert ($after -ceq $before.Replace($oldMaint[0].TrimEnd([char]13), $newMaint).Replace($oldLine[0].TrimEnd([char]13), $newLine).Replace($oldVer[0].TrimEnd([char]13), $newVer)) "FRAMEWORK-CONTEXT.md is not the old file with only the three header lines reworded: $o"
             Assert ($after -notmatch 'CLAUDE\.md') "FRAMEWORK-CONTEXT.md still names CLAUDE.md: $o"
-            $notice = @($o -split '\r?\n' | Where-Object { $_ -match 'NOTICE: updating 1 old template line in FRAMEWORK-CONTEXT\.md' })
+            $notice = @($o -split '\r?\n' | Where-Object { $_ -match 'NOTICE: updating 3 old template lines in FRAMEWORK-CONTEXT\.md' })
             Assert ($notice.Count -eq 1 -and $notice[0].Contains("the file before this reinstall is in commit $head")) "no NOTICE names the reworded line and commit ${head}: $o"
             Assert-BytesEqual ([IO.File]::ReadAllBytes((Join-Path $repoRoot 'dist/dotnet/docs/ARCHITECTURE.md'))) ([IO.File]::ReadAllBytes((Join-Path $t 'docs/ARCHITECTURE.md'))) "the untouched v0.26.0 docs/ARCHITECTURE.md is not this release's text: $o"
             Assert (-not (Test-Path -LiteralPath (Join-Path $t '.claude/framework-update-backup'))) "a .claude/framework-update-backup folder was written: $o"
@@ -2756,6 +2761,11 @@ $oslUpdating = 'NOTICE: updating (\d+) old template lines? in '
     $fcTeamLine = '> Our platform team settles any conflict in the weekly sync.'
     $adTeamLine = 'Decisions before 2026 live in the old wiki.'
     $fcText = $copilotUtf8.GetString((Get-CopilotReleasedBytes 'v0.85.0:dist/dotnet/FRAMEWORK-CONTEXT.md')).Replace("$fcOld`n", "$fcOld`n$fcTeamLine`n")
+    $fcNewLines = [IO.File]::ReadAllText((Join-Path $repoRoot 'dist/dotnet/FRAMEWORK-CONTEXT.md'), $copilotUtf8).Split([char]10)
+    $fcOldMaint = (@($fcText.Split([char]10) | Where-Object { $_ -cmatch '^> \*\*Maintenance\*\*: ' })[0]).TrimEnd([char]13)
+    $fcNewMaint = (@($fcNewLines | Where-Object { $_ -cmatch '^> \*\*Maintenance\*\*: ' })[0]).TrimEnd([char]13)
+    $fcOldVer = (@($fcText.Split([char]10) | Where-Object { $_ -cmatch '^> \*\*Versioning caveat\*\*: ' })[0]).TrimEnd([char]13)
+    $fcNewVer = (@($fcNewLines | Where-Object { $_ -cmatch '^> \*\*Versioning caveat\*\*: ' })[0]).TrimEnd([char]13)
     $adText = $copilotUtf8.GetString((Get-CopilotReleasedBytes 'v0.85.0:dist/dotnet/docs/architecture-decisions.md')).Replace("$adOld`n", "$adOld`n$adTeamLine`n")
     # The current layout: the CLAUDE.md stub, and an AGENTS.md with its Architecture Decisions section, which holds the instructions.
     $agentsAd = $copilotUtf8.GetBytes("# Acme`n`n## Conventions`n`nTeam text.`n`n## Architecture Decisions`n`n- ADR-001: we keep one ADR log.`n")
@@ -2767,11 +2777,10 @@ $oslUpdating = 'NOTICE: updating (\d+) old template lines? in '
         It 'old seed lines: FRAMEWORK-CONTEXT.md and docs/architecture-decisions.md get today''s line, and a team line right under it stays where it is' {
             Assert ($exit -eq 0) "update exited ${exit}: $out"
             Assert ($fcText.Contains("$fcOld`n$fcTeamLine`n") -and $adText.Contains("$adOld`n$adTeamLine`n")) 'calibration: the fixtures lack the old line with the team line under it'
-            Assert ($copilotUtf8.GetString((Get-SeedBytes $t 'FRAMEWORK-CONTEXT.md')) -ceq $fcText.Replace($fcOld, $fcNew)) "FRAMEWORK-CONTEXT.md is not the old file with only the old line reworded. Output:`n$out"
+            Assert ($copilotUtf8.GetString((Get-SeedBytes $t 'FRAMEWORK-CONTEXT.md')) -ceq $fcText.Replace($fcOldMaint, $fcNewMaint).Replace($fcOld, $fcNew).Replace($fcOldVer, $fcNewVer)) "FRAMEWORK-CONTEXT.md is not the old file with only the old header lines reworded. Output:`n$out"
             Assert ($copilotUtf8.GetString((Get-SeedBytes $t 'docs/architecture-decisions.md')) -ceq $adText.Replace($adOld, $adNew)) "docs/architecture-decisions.md is not the old file with only the old line reworded. Output:`n$out"
-            foreach ($name in 'FRAMEWORK-CONTEXT\.md', 'docs/architecture-decisions\.md') {
-                Assert ((Get-CopilotLines $out "updating 1 old template line in $name to this release's wording \(CLAUDE\.md as the file that holds the instructions, now AGENTS\.md\)").Count -eq 1) "expected one NOTICE for $name. Output:`n$out"
-            }
+            Assert ((Get-CopilotLines $out "updating 3 old template lines in FRAMEWORK-CONTEXT\.md to this release's wording").Count -eq 1) "expected one NOTICE for FRAMEWORK-CONTEXT.md. Output:`n$out"
+            Assert ((Get-CopilotLines $out "updating 1 old template line in docs/architecture-decisions\.md to this release's wording \(CLAUDE\.md as the file that holds the instructions, now AGENTS\.md\)").Count -eq 1) "expected one NOTICE for docs/architecture-decisions.md. Output:`n$out"
             Assert ((Get-CopilotLines $out 'kept old template text').Count -eq 0) "a rename was held by the hanging-line guard. Output:`n$out"
             Assert ((Get-CopilotLines $out 'names CLAUDE\.md').Count -eq 0) "a file whose CLAUDE.md line this update rewords was named. Output:`n$out"
         }
@@ -2831,8 +2840,9 @@ $oslFcOld = '> **Precedence**: If `FRAMEWORK-CONTEXT.md` and `CLAUDE.md` disagre
 $oslFcNew = $oslFcOld.Replace('`CLAUDE.md`', '`AGENTS.md`')
 $oslAdOld = 'Append-only ADR log. Entries are added by the `create-adr` skill (format: `## ADR-NNN: <title>` with Date / Status / Decision / Context / Alternatives considered / Consequences). The one-line index lives in `CLAUDE.md > Architecture Decisions`.'
 $oslAdNew = $oslAdOld.Replace('`CLAUDE.md > ', '`AGENTS.md > ')
-# The v0.85.0 texts with a team section at the end, so neither is a released text replaced whole.
-$oslFcTeam = $copilotUtf8.GetBytes($copilotUtf8.GetString((Get-CopilotReleasedBytes 'v0.85.0:dist/dotnet/FRAMEWORK-CONTEXT.md')) + "`n## Team notes`n`nOur platform team owns this file.`n")
+# Today's FRAMEWORK-CONTEXT.md with only Precedence reverted to $oslFcOld (plus a team section), so the tests below
+# isolate the needs-instructions-in-agents gate on Precedence without firing the Maintenance/Versioning caveat rewrites.
+$oslFcTeam = $copilotUtf8.GetBytes($copilotUtf8.GetString([IO.File]::ReadAllBytes((Join-Path $repoRoot 'dist/dotnet/FRAMEWORK-CONTEXT.md'))).Replace($oslFcNew, $oslFcOld) + "`n## Team notes`n`nOur platform team owns this file.`n")
 $oslAdTeam = $copilotUtf8.GetBytes($copilotUtf8.GetString((Get-CopilotReleasedBytes 'v0.85.0:dist/dotnet/docs/architecture-decisions.md')) + "`n## ADR-001: Team decision`n`nWe keep one ADR log.`n")
 $oslV085Stamp = $copilotUtf8.GetString((Get-CopilotReleasedBytes 'v0.85.0:dist/dotnet/.claude/framework-version.json'))
 & {
@@ -3823,6 +3833,34 @@ function Assert-S3Removed {
             Assert (Test-Path -LiteralPath (Join-Path $bf '.claude/rules/framework.md') -PathType Leaf) 'the bridge was not written'
         }
     } finally { Remove-Item -Recurse -Force $bf -ErrorAction SilentlyContinue }
+}
+
+# Retire package-version table: updating a v1.1.0 FRAMEWORK-CONTEXT.md edited with a filled Detected Framework Packages table
+# rewrites the Maintenance and Versioning caveat header lines, leaves the filled table and every other byte untouched, and emits NOTICE.
+& {
+    $v110Text = $copilotUtf8.GetString((Get-CopilotReleasedBytes 'v1.1.0:dist/dotnet/FRAMEWORK-CONTEXT.md'))
+    $filled = $v110Text.Replace(
+        "<!-- DETECTED_FRAMEWORK_PACKAGES_PENDING: run /bootstrap to populate. -->`n`n| Package | Version | Source (csproj / Directory.Packages.props) |`n|---------|---------|--------------------------------------------|`n| _(populated by /bootstrap)_ | _ | _ |",
+        "| Package | Version | Source |`n|---------|---------|--------|`n| Acme.Core | 2.1.0 | src/App/App.csproj |"
+    )
+    $newLines = [IO.File]::ReadAllText((Join-Path $repoRoot 'dist/dotnet/FRAMEWORK-CONTEXT.md'), $copilotUtf8).Split([char]10)
+    $oldLines = $v110Text.Split([char]10)
+    $oldMaint = (@($oldLines | Where-Object { $_ -cmatch '^> \*\*Maintenance\*\*: ' })[0]).TrimEnd([char]13)
+    $newMaint = (@($newLines | Where-Object { $_ -cmatch '^> \*\*Maintenance\*\*: ' })[0]).TrimEnd([char]13)
+    $oldVer = (@($oldLines | Where-Object { $_ -cmatch '^> \*\*Versioning caveat\*\*: ' })[0]).TrimEnd([char]13)
+    $newVer = (@($newLines | Where-Object { $_ -cmatch '^> \*\*Versioning caveat\*\*: ' })[0]).TrimEnd([char]13)
+    $t = New-SeedConsumer -Files @{ 'FRAMEWORK-CONTEXT.md' = $copilotUtf8.GetBytes($filled) } -Git
+    try {
+        $out = Invoke-Installer -Dist 'dotnet' -Target $t
+        $exit = $LASTEXITCODE
+        It 'old seed lines: FRAMEWORK-CONTEXT.md from v1.1.0 with a filled package table rewrites both header lines and keeps the table byte for byte' {
+            Assert ($exit -eq 0) "update exited ${exit}: $out"
+            Assert ($filled.Contains('| Acme.Core | 2.1.0 | src/App/App.csproj |') -and $filled.Contains($oldMaint) -and $filled.Contains($oldVer)) 'calibration: fixture lacks filled table or v1.1.0 header lines'
+            $expected = $filled.Replace($oldMaint, $newMaint).Replace($oldVer, $newVer)
+            Assert ($copilotUtf8.GetString((Get-SeedBytes $t 'FRAMEWORK-CONTEXT.md')) -ceq $expected) "FRAMEWORK-CONTEXT.md is not the old file with only both header lines reworded. Output:`n$out"
+            Assert ((Get-CopilotLines $out "updating 2 old template lines in FRAMEWORK-CONTEXT\.md to this release's wording \(the package-version table FRAMEWORK-CONTEXT\.md no longer keeps\)").Count -eq 1) "expected one NOTICE counting 2 lines in FRAMEWORK-CONTEXT.md. Output:`n$out"
+        }
+    } finally { Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue }
 }
 
 exit (Write-TestSummary 'UpdateDelivery4.Tests')

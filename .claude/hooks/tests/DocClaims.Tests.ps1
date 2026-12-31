@@ -13,7 +13,6 @@ $utf8 = [Text.Encoding]::UTF8
 $allDists = @('dotnet', 'angular', 'monorepo')
 
 $contracts = @(
-    [pscustomobject]@{ Claim = 'FRAMEWORK-CONTEXT.md'; Line = '"Detected Framework Packages" is also refreshed by `/docs-sync`'; Command = '.claude/commands/docs-sync.md'; Requires = 'Detected Framework Packages'; RequiresStepCount = $null; Dists = $allDists }
     [pscustomobject]@{ Claim = 'FRAMEWORK-CONTEXT.md'; Line = '"Known Hazard Areas" is re-confirmed by `/rebootstrap`'; Command = '.claude/commands/rebootstrap.md'; Requires = 'Known Hazard Areas'; RequiresStepCount = $null; Dists = $allDists }
     [pscustomobject]@{ Claim = '.claude/commands/rebootstrap.md'; Line = 'Re-run A7 using `bootstrap.md`'; Command = '.claude/commands/rebootstrap.md'; Requires = 'Bounded Repository-Knowledge Discovery'; RequiresStepCount = $null; Dists = @('angular') }
     [pscustomobject]@{ Claim = '.claude/commands/rebootstrap.md'; Line = 'Re-run shared A8 using `bootstrap.md`'; Command = '.claude/commands/rebootstrap.md'; Requires = 'Bounded Repository-Knowledge Discovery'; RequiresStepCount = $null; Dists = @('dotnet', 'monorepo') }

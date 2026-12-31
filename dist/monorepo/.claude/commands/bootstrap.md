@@ -452,34 +452,6 @@ A unit suite stays green when the application no longer starts (a registration, 
 5. **Not green, timed out, or could not run:** delete the file 3c created, write back every saved byte, and add one `Conventions > Testing` line: "Start-up test: not added — [Host] did not start in a test ([first exception line])." Do not restructure the application, fake its services or override its configuration to make it start, and record nothing else about it: no `TECH_DEBT.md` item, decision record, hazard row or convention proposing a change so that it can start. That one line is the record.
 6. **A no** adds only the line "Start-up test: declined [YYYY-MM-DD]." In 3f each of these lines is a `scoped` claim whose evidence is the host's `.csproj`, plus the test file when kept.
 
-### 3d: Populate FRAMEWORK-CONTEXT.md > Detected Framework Packages
-
-Scan only selected application profiles' manifests:
-- **.NET (only when selected):** every `*.csproj` and `Directory.Packages.props`. For each `<PackageReference Include="..." Version="..." />` (or `<PackageVersion ...>` in central management), check whether the package is part of the team's shared framework.
-- **Angular (only when selected):** `package.json` (and the lockfile — npm, yarn, pnpm or bun — if present for resolved versions). For each entry in `dependencies` and `peerDependencies`, check the same.
-- **warehouse-SQL (only when selected):** inventory only evidenced SQL tooling/configuration (for example SQL project/DACPAC, dbt, migration/deployment scripts, linters, or data-quality tooling) in a short `Warehouse tooling` subsection. Absence is a finding, not a reason to infer a package manager.
-
-**How to identify framework packages**: for selected application profiles, read the existing `FRAMEWORK-CONTEXT.md > Shared Libraries` section. Any matching package is a framework package. If it is empty or template, fall back to the observed package-prefix/scope heuristic. Do not apply this heuristic to warehouse tooling.
-
-Replace the `## Detected Framework Packages` section with a populated table:
-
-```markdown
-## Detected Framework Packages
-
-<!-- Auto-populated by /bootstrap. -->
-
-| Package | Version | Source |
-|---------|---------|--------|
-| Acme.Framework.Auth | 4.2.0 | src/MyApp.Api/MyApp.Api.csproj |
-| Acme.Framework.Logging | 4.1.5 | Directory.Packages.props |
-| @acme/ui-kit | 3.1.0 | package.json (dependencies) |
-| @acme/auth-client | 2.4.7 | package.json (dependencies) |
-```
-
-**Delete the `DETECTED_FRAMEWORK_PACKAGES_PENDING` HTML comment** when this section is populated. If no selected application profile exists, write `_No application framework packages applicable to this warehouse-SQL repo._` plus the warehouse-tooling inventory. If selected application profiles have no framework packages, write `_No framework packages detected in this repo._` and still delete the marker.
-
-Do **not** edit any other section of FRAMEWORK-CONTEXT.md here — `Known Hazard Areas` is handled in 3d-bis, and the five context sections are drafted in 3d-ter.
-
 ### 3d-bis: Confirm and write FRAMEWORK-CONTEXT.md > Known Hazard Areas
 
 From the Phase-2 **Tier-1 architectural risks** (and any domain-invariant / security findings — e.g. for .NET the A7 check-then-act / idempotency gaps; for Angular RxJS subscription leaks, missing sanitisation, auth interceptor gaps), identify up to ~12 candidate hazard areas. **Before writing anything to FRAMEWORK-CONTEXT.md**, ask the developer to confirm each one at this one pause, **one question per hazard** — never several hazards in one question:
@@ -541,11 +513,12 @@ Run the profile-specific evidence checks below only for selected profiles. For a
 3. **Open each drafted section** with: `<!-- Auto-drafted by /bootstrap on <date> from this repo's code. Describes what THIS repo shows; a maintainer should add the cross-repo context the code cannot prove. -->` — and delete that section's `*_PENDING` marker.
 4. **Verified negatives beat placeholders.** If a section has no signals, replace the placeholder with one line stating what was checked, e.g. `_No multi-tenancy signals found in this repo (no tenant identifiers, claims, query filters, tenant resolution, or tenant-scoped config as of <date>). If the system is multi-tenant at another layer, a maintainer should document it here._` — and still delete the marker.
 5. **Keep it scannable** — a short paragraph or a few bullets per section. These are context anchors, not documentation dumps.
+6. If `FRAMEWORK-CONTEXT.md` still holds a `## Detected Framework Packages` section carrying the `DETECTED_FRAMEWORK_PACKAGES_PENDING` marker, delete that section; nothing reads it.
 
 **Per-section evidence to gather (draw only from selected profiles):**
 
 - **Production Architecture** — classify each selected application profile from its project types (.NET: web/API host, packable library, worker service; Angular: application vs publishable library via `ng-packagr` targets / Nx project config). Consumes — .NET: connection strings and external base URLs in `appsettings*.json`, message-bus/queue packages, typed/named `HttpClient` registrations; Angular: API base URLs and auth provider config in the committed configuration the production build loads (`environment*.ts` where it exists, or a runtime config fetch), the backend(s) it talks to. Exposes — .NET: controllers / minimal-API endpoints, hosted services, packable projects; Angular: the route surface / app shell, published entry points for libraries. One paragraph.
-- **Shared Libraries** — one entry per package detected in 3d, built from this repo's usage: pinned version; the extension methods / types / attributes actually called (.NET) or components / directives / providers / services actually imported (Angular) — Grep the call/import sites; where it is configured (e.g. `services.AddX(...)` or `provideX(...)`). **Heading honesty**: title the API list `Consumed API surface (observed in this repo)` — never `Public API surface (latest)` — and end each entry with: `Purpose, pitfalls, and the full surface need the library's source repo or owner.` If 3d found no framework packages, apply ground rule 4.
+- **Shared Libraries** — one entry per package the team itself maintains that this repo references: a package `Shared Libraries` already names, else one carrying the organisation's own prefix or scope, never a vendor's (`Microsoft.*`, `System.*`, `@angular/*`, `rxjs`, or another third-party library). Find them in `*.csproj` and `Directory.Packages.props` (.NET) or `dependencies` and `peerDependencies` in `package.json` (Angular), and record no version; the manifest holds it. Build each entry from this repo's usage: the manifest that references it; the extension methods / types / attributes actually called (.NET) or components / directives / providers / services actually imported (Angular) — Grep the call/import sites; where it is configured (e.g. `services.AddX(...)` or `provideX(...)`). **Heading honesty**: title the API list `Consumed API surface (observed in this repo)` — never `Public API surface (latest)` — and end each entry with: `Purpose, pitfalls, and the full surface need the library's source repo or owner.` If none is found, apply ground rule 4.
 - **Multi-Tenancy Conventions** — Grep for tenant signals only in selected application profiles: .NET — `TenantId` properties/columns, tenant claims, `HasQueryFilter(` with a tenant predicate, `ITenant*` types, tenant headers or resolution middleware; Angular — subdomain/path tenant resolution, a tenant header set in an interceptor, tenant-scoped theming or feature flags, tenant guards/resolvers, `Tenant*` types. Document the observed resolution and isolation/scoping pattern, with file references.
 - **Dashboard Integration Contracts** — .NET: health-check wiring (`AddHealthChecks`, `MapHealthChecks`), startup registration or heartbeat calls to a control plane, required metadata in configuration; Angular: control-plane registration calls, embedded-shell or `postMessage` contracts, heartbeat/health pings, required metadata in configuration.
 - **Cross-Service Communication** — .NET: `AddHttpClient` registrations and resilience policies (Polly / `Microsoft.Extensions.Http.Resilience`), message-bus packages (MassTransit, RabbitMQ, Azure Service Bus, Kafka) and their topology, correlation-ID propagation, shared response envelopes; Angular: the interceptor chain (auth token, error mapping, correlation-ID headers), API base URL and versioning conventions, typed error/response envelopes, WebSocket/SSE usage.
