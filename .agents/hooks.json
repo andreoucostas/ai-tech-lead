@@ -1,0 +1,60 @@
+{
+  "bom-fix": {
+    "PostToolUse": [
+      {
+        "matcher": "write_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pwsh -NoProfile -ExecutionPolicy Bypass -File ../.claude/hooks/bom-fix.ps1",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "matcher": "edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pwsh -NoProfile -ExecutionPolicy Bypass -File ../.claude/hooks/bom-fix.ps1",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  },
+  "maintainer-speed-bumps": {
+    "PreToolUse": [
+      {
+        "matcher": "write_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pwsh -NoProfile -ExecutionPolicy Bypass -File ../.claude/hooks/agy-deny.ps1",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "matcher": "edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pwsh -NoProfile -ExecutionPolicy Bypass -File ../.claude/hooks/agy-deny.ps1",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pwsh -NoProfile -ExecutionPolicy Bypass -File ../.claude/hooks/agy-deny.ps1",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

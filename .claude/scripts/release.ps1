@@ -735,7 +735,7 @@ if ($nothingToCommit) {
 $rawStaged = @(git -C $repo -c core.quotepath=false diff --cached --raw)
 $gitlinks  = @()
 $unexpected = @()
-# Where this repo legitimately keeps files -- the six tracked top-level directories and the ten
+# Where this repo legitimately keeps files -- the seven tracked top-level directories and the ten
 # tracked root files, as they actually exist, not as a stamped-file list would have it.
 #
 # The first cut of this check used B-80's own wording (src/, dist/, CHANGELOG.md,
@@ -749,7 +749,7 @@ $unexpected = @()
 # file somewhere this repo keeps files at all?" -- which is exactly the scratch-file/temp-output
 # hazard B-80 describes. Keep it in sync if the repo grows a top-level directory; a legitimate new
 # one failing here once is the cheap direction of that error.
-$expectedPathPattern = '^(?:(?:\.claude|\.github|dist|meta|scripts|src)/|(?:\.gitattributes|\.gitignore|AGENTS\.md|CHANGELOG\.md|CLAUDE\.md|DEVELOPING\.md|LICENSE|README\.md|install\.ps1|install\.sh)$)'
+$expectedPathPattern = '^(?:(?:\.agents|\.claude|\.github|dist|meta|scripts|src)/|(?:\.gitattributes|\.gitignore|AGENTS\.md|CHANGELOG\.md|CLAUDE\.md|DEVELOPING\.md|LICENSE|README\.md|install\.ps1|install\.sh)$)'
 foreach ($line in $rawStaged) {
     if ($line -notmatch '^:') { continue }
     $fields = $line -split "`t"
@@ -793,7 +793,7 @@ if (@($unexpected).Count -gt 0) {
         [Console]::Error.WriteLine(@"
 FATAL: $(@($unexpected).Count) staged path(s) are outside where this repo keeps files -- refusing.
 $($unexpected | ForEach-Object { "  $_" } | Out-String)
-Tracked content lives in .claude/ .github/ dist/ meta/ scripts/ src/ or one of the ten tracked root
+Tracked content lives in .agents/ .claude/ .github/ dist/ meta/ scripts/ src/ or one of the ten tracked root
 files. `git add -A` sweeps in anything else present -- scratch files, editor backups, temp output.
 
 Either remove/ignore them and re-run the same command, or, if they genuinely belong in this

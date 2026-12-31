@@ -238,6 +238,15 @@ try {
         Assert ($r.Out -match 'GUARD PASSED') 'legitimate non-ASCII path did not pass the guard'
     }
 
+    It 'a staged maintainer config under .agents is classified as expected' {
+        $d = New-ScratchRepo; $script:scratch += $d
+        New-Item -ItemType Directory -Path (Join-Path $d '.agents') -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $d '.agents/hooks.json') -Value '{}'
+        $r = Invoke-Guard -Repo $d
+        Assert ($r.Exit -eq 0) "expected EXIT=0, got $($r.Exit): $($r.Out)"
+        Assert ($r.Out -match 'GUARD PASSED') 'legitimate .agents path did not pass the guard'
+    }
+
     It '-AllowExtraStagedPaths proceeds on a stray file, but still warns' {
         $d = New-ScratchRepo; $script:scratch += $d
         Set-Content -LiteralPath (Join-Path $d 'src/thing.txt') -Value 'release change'

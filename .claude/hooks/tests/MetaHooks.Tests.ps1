@@ -9,6 +9,7 @@
 $meta     = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path   # the repo .claude\hooks dir
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $bomfix   = Join-Path $meta 'bom-fix.ps1'
+$agydeny  = Join-Path $meta 'agy-deny.ps1'
 
 # Pure: settings JSON text in, violations out. "could not examine" (unparseable, empty) and "is
 # wrong" (dead target, missing directory, memory on) are distinct messages (Maintenance model #7),
@@ -74,6 +75,120 @@ function Get-SkillFileViolations {
         if ($Matches[1] -cne $s.Dir) { $bad += "$($s.Dir): frontmatter name '$($Matches[1])' differs from its directory" }
         if ($front -notmatch '(?m)^description:\s*\S') { $bad += "$($s.Dir): frontmatter has no description" }
         if ($s.Dir -notlike 'meta-*') { $bad += "$($s.Dir): maintainer skills carry the meta- prefix so they are not confused with shipped skills discovered in the same session" }
+    }
+    return $bad
+}
+
+# Pure: Antigravity .agents/hooks.json + .agents/skills.json text in, violations out. Separates
+# "could not examine" (missing/empty/invalid JSON) from wrong wiring. Command hook -File targets
+# are resolved from .agents/ because Antigravity executes hooks.json commands with CWD = .agents/.
+function Get-AntigravityWiringViolations {
+    param(
+        [AllowEmptyString()][string]$HooksJson,
+        [AllowEmptyString()][string]$SkillsJson,
+        [Parameter(Mandatory)][scriptblock]$HooksDirPathExists,
+        [Parameter(Mandatory)][scriptblock]$RepoPathExists
+    )
+    $bad = @()
+    if ([string]::IsNullOrWhiteSpace($HooksJson)) {
+        $bad += 'could not examine .agents/hooks.json: file is missing or empty'
+    } else {
+        try {
+            $hooks = $HooksJson | ConvertFrom-Json -ErrorAction Stop
+        } catch {
+            $bad += "could not examine .agents/hooks.json: not valid JSON ($($_.Exception.Message))"
+            $hooks = $null
+        }
+        if ($null -ne $hooks) {
+            $postBom = @{}
+            $preDeny = @{}
+            $commands = 0
+            foreach ($specProp in $hooks.PSObject.Properties) {
+                $spec = $specProp.Value
+                if ($null -eq $spec) { continue }
+                foreach ($eventName in @('PostToolUse', 'PreToolUse')) {
+                    if ($null -eq $spec.PSObject.Properties[$eventName]) { continue }
+                    foreach ($group in @($spec.$eventName)) {
+                        $matcher = [string]$group.matcher
+                        foreach ($hook in @($group.hooks)) {
+                            $hType = if ($hook.PSObject.Properties['type']) { [string]$hook.type } else { 'command' }
+                            if ($hType -ne 'command') { continue }
+                            $commands++
+                            $cmd = [string]$hook.command
+                            if ($cmd -notmatch '-File\s+(\S+)') {
+                                $bad += "$($specProp.Name).$eventName hook has no -File target: $cmd"
+                                continue
+                            }
+                            $target = $Matches[1]
+                            if (-not (& $HooksDirPathExists $target)) {
+                                $bad += "$($specProp.Name).$eventName hook names a missing script relative to .agents/: $target"
+                            }
+                            if ($eventName -eq 'PostToolUse' -and $target -match '(?i)(?:^|[\\/])bom-fix\.ps1$') {
+                                foreach ($tool in @('write_file', 'edit_file')) {
+                                    if ($matcher -and $tool -match $matcher) { $postBom[$tool] = $true }
+                                }
+                            }
+                            if ($eventName -eq 'PreToolUse' -and $target -match '(?i)(?:^|[\\/])agy-deny\.ps1$') {
+                                foreach ($tool in @('write_file', 'edit_file', 'run_command')) {
+                                    if ($matcher -and $tool -match $matcher) { $preDeny[$tool] = $true }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if ($commands -eq 0) {
+                $bad += '.agents/hooks.json registers zero command hooks'
+            }
+            foreach ($tool in @('write_file', 'edit_file')) {
+                if (-not $postBom[$tool]) {
+                    $bad += ".agents/hooks.json lacks PostToolUse bom-fix.ps1 matcher covering $tool"
+                }
+            }
+            foreach ($tool in @('write_file', 'edit_file', 'run_command')) {
+                if (-not $preDeny[$tool]) {
+                    $bad += ".agents/hooks.json lacks PreToolUse agy-deny.ps1 matcher covering $tool"
+                }
+            }
+        }
+    }
+
+    if ([string]::IsNullOrWhiteSpace($SkillsJson)) {
+        $bad += 'could not examine .agents/skills.json: file is missing or empty'
+    } else {
+        try {
+            $skills = $SkillsJson | ConvertFrom-Json -ErrorAction Stop
+        } catch {
+            $bad += "could not examine .agents/skills.json: not valid JSON ($($_.Exception.Message))"
+            $skills = $null
+        }
+        if ($null -ne $skills) {
+            $entries = @()
+            if ($null -ne $skills.PSObject.Properties['entries'] -and $null -ne $skills.entries) {
+                $entries = @($skills.entries)
+            }
+            if ($entries.Count -eq 0) {
+                $bad += '.agents/skills.json has no entries'
+            } else {
+                $hasClaudeSkills = $false
+                foreach ($entry in $entries) {
+                    $p = [string]$entry.path
+                    if ([string]::IsNullOrWhiteSpace($p)) {
+                        $bad += '.agents/skills.json entry has an empty path'
+                        continue
+                    }
+                    if (-not (& $RepoPathExists $p)) {
+                        $bad += ".agents/skills.json entry path does not exist: $p"
+                    }
+                    if ($p.Replace('\', '/').TrimEnd('/') -ceq '.claude/skills') {
+                        $hasClaudeSkills = $true
+                    }
+                }
+                if (-not $hasClaudeSkills) {
+                    $bad += '.agents/skills.json does not include .claude/skills'
+                }
+            }
+        }
     }
     return $bad
 }
@@ -153,6 +268,102 @@ try {
         $r = Invoke-Hook $fxHook(@{tool_name='Write';tool_input=@{file_path=$f}} | ConvertTo-Json -Compress)
         Assert ($null -ne $r -and $r.Exit -eq 0) "bom-fix exited $(if($null -eq $r){'SKIP'}else{$r.Exit}) -- a hook that fails is not a hook that declined"
         Assert (-not (Test-Bom $f)) 'should not have rewritten a .txt'
+    }
+    It 'bom-fix adds a BOM to a bomless .ps1 on an Antigravity PostToolUse payload and emits empty JSON' {
+        $f = Join-Path $repoish 'agy-bom.ps1'; Write-NoBom $f "exit 0`n"
+        $payload = @{ hookEventName = 'PostToolUse'; cwd = $fx; toolCall = @{ id = 't1'; name = 'write_file'; args = @{ Path = $f } } } | ConvertTo-Json -Compress -Depth 5
+        $r = Invoke-Hook $fxHook $payload
+        Assert ($null -ne $r -and $r.Exit -eq 0) "bom-fix exited $(if($null -eq $r){'SKIP'}else{$r.Exit})"
+        Assert ($r.Out -ceq '{}') "Antigravity PostToolUse must emit '{}', got '$($r.Out)'"
+        Assert (Test-Bom $f) 'BOM was not added for Antigravity payload'
+        Assert (([IO.File]::ReadAllText($f)).Trim() -eq 'exit 0') 'content changed'
+        $claudeRes = Invoke-Hook $fxHook (@{ tool_name = 'Write'; tool_input = @{ file_path = $f } } | ConvertTo-Json -Compress)
+        Assert ($null -ne $claudeRes -and $claudeRes.Exit -eq 0 -and $claudeRes.Out -ceq '') "Claude payload stdout must remain empty, got '$($claudeRes.Out)'"
+    }
+    It 'bom-fix skips a failed Antigravity PostToolUse call and still emits empty JSON' {
+        $f = Join-Path $repoish 'agy-failed.ps1'; Write-NoBom $f "exit 0`n"
+        $payload = @{ hookEventName = 'PostToolUse'; error = 'exit status 1'; toolCall = @{ id = 't2'; name = 'write_file'; args = @{ Path = $f } } } | ConvertTo-Json -Compress -Depth 5
+        $r = Invoke-Hook $fxHook $payload
+        Assert ($null -ne $r -and $r.Exit -eq 0) "bom-fix exited $(if($null -eq $r){'SKIP'}else{$r.Exit})"
+        Assert ($r.Out -ceq '{}') "Antigravity failed PostToolUse must emit '{}', got '$($r.Out)'"
+        Assert (-not (Test-Bom $f)) 'failed Antigravity call must not rewrite the file'
+    }
+    It 'agy-deny blocks write_file and edit_file under dist/ and allows src/, scripts/, and external paths' {
+        Assert (Test-Path -LiteralPath $agydeny) 'agy-deny.ps1 is missing'
+        $fxDeny = Join-Path $fx '.claude\hooks\agy-deny.ps1'
+        Copy-Item -LiteralPath $agydeny -Destination $fxDeny -Force
+        $denyCases = @(
+            @{ Name = 'write_file backslash dist'; Payload = @{ hookEventName = 'PreToolUse'; cwd = $fx; toolCall = @{ id = 'd1'; name = 'write_file'; args = @{ Path = (Join-Path $fx 'dist\dotnet\README.md') } } } },
+            @{ Name = 'edit_file slash dist';      Payload = @{ hookEventName = 'PreToolUse'; cwd = $fx; toolCall = @{ id = 'd2'; name = 'edit_file';  args = @{ Path = (Join-Path $fx 'dist/angular/AGENTS.md').Replace('\', '/') } } } },
+            @{ Name = 'edit_file relative dist';   Payload = @{ hookEventName = 'PreToolUse'; cwd = $fx; toolCall = @{ id = 'd3'; name = 'edit_file';  args = @{ Path = 'dist/monorepo/README.md' } } } }
+        )
+        foreach ($c in $denyCases) {
+            $r = Invoke-Hook $fxDeny ($c.Payload | ConvertTo-Json -Compress -Depth 5)
+            Assert ($null -ne $r -and $r.Exit -eq 0) "$($c.Name): exited $(if($null -eq $r){'SKIP'}else{$r.Exit})"
+            $parsed = $r.Out | ConvertFrom-Json
+            Assert ($parsed.decision -ceq 'deny') "$($c.Name): expected deny, got '$($r.Out)'"
+        }
+        $allowCases = @(
+            @{ Name = 'edit_file src';        Payload = @{ hookEventName = 'PreToolUse'; cwd = $fx; toolCall = @{ id = 'a1'; name = 'edit_file';  args = @{ Path = (Join-Path $fx 'src\core\AGENTS.md') } } } },
+            @{ Name = 'write_file scripts';   Payload = @{ hookEventName = 'PreToolUse'; cwd = $fx; toolCall = @{ id = 'a2'; name = 'write_file'; args = @{ Path = (Join-Path $fx 'scripts\validate-dist.ps1') } } } },
+            @{ Name = 'write_file external';  Payload = @{ hookEventName = 'PreToolUse'; cwd = $fx; toolCall = @{ id = 'a3'; name = 'write_file'; args = @{ Path = (Join-Path $other 'dist\dotnet\README.md') } } } }
+        )
+        foreach ($c in $allowCases) {
+            $r = Invoke-Hook $fxDeny ($c.Payload | ConvertTo-Json -Compress -Depth 5)
+            Assert ($null -ne $r -and $r.Exit -eq 0) "$($c.Name): exited $(if($null -eq $r){'SKIP'}else{$r.Exit})"
+            $parsed = $r.Out | ConvertFrom-Json
+            Assert ($parsed.decision -ceq 'allow') "$($c.Name): expected allow, got '$($r.Out)'"
+        }
+    }
+    It 'agy-deny blocks git push in run_command and allows push-and-check.ps1, git stash push, and quoted mentions' {
+        Assert (Test-Path -LiteralPath $agydeny) 'agy-deny.ps1 is missing'
+        $fxDeny = Join-Path $fx '.claude\hooks\agy-deny.ps1'
+        Copy-Item -LiteralPath $agydeny -Destination $fxDeny -Force
+        foreach ($cmd in @('git push', 'git push origin master', '& git push', 'git -C . push', 'git status; git push')) {
+            $payload = @{ hookEventName = 'PreToolUse'; cwd = $fx; toolCall = @{ id = 'p1'; name = 'run_command'; args = @{ CommandLine = $cmd } } } | ConvertTo-Json -Compress -Depth 5
+            $r = Invoke-Hook $fxDeny $payload
+            Assert ($null -ne $r -and $r.Exit -eq 0) "deny '$cmd': exited $(if($null -eq $r){'SKIP'}else{$r.Exit})"
+            $parsed = $r.Out | ConvertFrom-Json
+            Assert ($parsed.decision -ceq 'deny') "deny '$cmd': expected deny, got '$($r.Out)'"
+        }
+        foreach ($cmd in @(
+            'pwsh -NoProfile -File .claude/scripts/push-and-check.ps1',
+            'git stash push -u -m slug -- file.txt',
+            'git commit -m "guarded: block bare git push"',
+            'Select-String -Pattern "git push" .claude/settings.json'
+        )) {
+            $payload = @{ hookEventName = 'PreToolUse'; cwd = $fx; toolCall = @{ id = 'a1'; name = 'run_command'; args = @{ CommandLine = $cmd } } } | ConvertTo-Json -Compress -Depth 5
+            $r = Invoke-Hook $fxDeny $payload
+            Assert ($null -ne $r -and $r.Exit -eq 0) "allow '$cmd': exited $(if($null -eq $r){'SKIP'}else{$r.Exit})"
+            $parsed = $r.Out | ConvertFrom-Json
+            Assert ($parsed.decision -ceq 'allow') "allow '$cmd': expected allow, got '$($r.Out)'"
+        }
+    }
+    It 'Antigravity .agents wiring: hooks.json targets resolve from .agents and skills.json points at .claude/skills' {
+        $hooksPath = Join-Path $repoRoot '.agents/hooks.json'
+        $skillsPath = Join-Path $repoRoot '.agents/skills.json'
+        $hooksJson = if (Test-Path -LiteralPath $hooksPath) { Get-Content -Raw -LiteralPath $hooksPath } else { '' }
+        $skillsJson = if (Test-Path -LiteralPath $skillsPath) { Get-Content -Raw -LiteralPath $skillsPath } else { '' }
+        $agentsDir = Join-Path $repoRoot '.agents'
+        $bad = @(Get-AntigravityWiringViolations -HooksJson $hooksJson -SkillsJson $skillsJson `
+            -HooksDirPathExists { param($p) Test-Path -LiteralPath (Join-Path $agentsDir $p) } `
+            -RepoPathExists { param($p) Test-Path -LiteralPath (Join-Path $repoRoot $p) })
+        Assert ($bad.Count -eq 0) ($bad -join '; ')
+    }
+    It 'Antigravity wiring helper separates unparseable JSON from wrong wiring and refuses dead targets' {
+        $goodHooks = '{"bom-fix":{"PostToolUse":[{"matcher":"write_file","hooks":[{"type":"command","command":"pwsh -NoProfile -File ../.claude/hooks/bom-fix.ps1"}]},{"matcher":"edit_file","hooks":[{"type":"command","command":"pwsh -NoProfile -File ../.claude/hooks/bom-fix.ps1"}]}]},"maintainer-speed-bumps":{"PreToolUse":[{"matcher":"write_file","hooks":[{"type":"command","command":"pwsh -NoProfile -File ../.claude/hooks/agy-deny.ps1"}]},{"matcher":"edit_file","hooks":[{"type":"command","command":"pwsh -NoProfile -File ../.claude/hooks/agy-deny.ps1"}]},{"matcher":"run_command","hooks":[{"type":"command","command":"pwsh -NoProfile -File ../.claude/hooks/agy-deny.ps1"}]}]}}'
+        $goodSkills = '{"entries":[{"path":".claude/skills"}]}'
+        $hooksExists = { param($p) @('../.claude/hooks/bom-fix.ps1', '../.claude/hooks/agy-deny.ps1') -contains $p }
+        $repoExists = { param($p) @('.claude/skills') -contains $p }
+        Assert (@(Get-AntigravityWiringViolations -HooksJson $goodHooks -SkillsJson $goodSkills -HooksDirPathExists $hooksExists -RepoPathExists $repoExists).Count -eq 0) 'clean fixture was rejected'
+        $bad = @(Get-AntigravityWiringViolations -HooksJson '' -SkillsJson '{ bad' -HooksDirPathExists $hooksExists -RepoPathExists $repoExists)
+        Assert ($bad.Count -eq 2 -and $bad[0] -match 'could not examine \.agents/hooks\.json' -and $bad[1] -match 'could not examine \.agents/skills\.json') "missing/invalid JSON must be reported as unexaminable: $($bad -join '; ')"
+        $bad = @(Get-AntigravityWiringViolations -HooksJson ($goodHooks.Replace('../.claude/hooks/bom-fix.ps1', '.claude/hooks/bom-fix.ps1')) -SkillsJson $goodSkills -HooksDirPathExists $hooksExists -RepoPathExists $repoExists)
+        Assert (@($bad | Where-Object { $_ -match 'missing script relative to \.agents/' }).Count -ge 1) "a target missing '../' from .agents/ must be refused: $($bad -join '; ')"
+        $bad = @(Get-AntigravityWiringViolations -HooksJson ($goodHooks.Replace('"run_command"', '"noop"')) -SkillsJson $goodSkills -HooksDirPathExists $hooksExists -RepoPathExists $repoExists)
+        Assert ($bad.Count -eq 1 -and $bad[0] -match 'covering run_command') "a missing run_command matcher must be named: $($bad -join '; ')"
+        $bad = @(Get-AntigravityWiringViolations -HooksJson $goodHooks -SkillsJson '{"entries":[{"path":".claude/other"}]}' -HooksDirPathExists $hooksExists -RepoPathExists { param($p) $true })
+        Assert ($bad.Count -eq 1 -and $bad[0] -match 'does not include \.claude/skills') "a skills.json omitting .claude/skills must be named: $($bad -join '; ')"
     }
 
     # This manifest is CI's case-count evidence for each suite leg. Refuse every vacuous or ambiguous
