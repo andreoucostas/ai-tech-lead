@@ -39,6 +39,7 @@ Full pre-reset text: `git show 36babcaf:meta/BACKLOG.md`.
 | 20 | B-609 | Developer report (2026-12-23, .NET, MAI 2): multi-feature design should weigh overall architecture and strategic tech-debt cuts; shipped on master (1.1.0) with router priority fix and per-PR-slice specs; open for WSD-147 Copilot/MAI 2 field counts; pending the maintainer's ranking |
 | 21 | B-610 | Maintainer observation (in chat 2026-12-23): consolidated `convention-check`, `solid-check`, `debt-radar`, and `bloat-radar` into self-contained `code-hygiene` (1.1.0, `WSD-165`), retiring the 8 old paths; open for WSD-147 Copilot/MAI-2 verification |
 | 22 | B-603 | On Copilot a reviewer looks for its definition file outside the repository and waits on a permission prompt; wrapper paths fixed in text 2026-12-07, open for live interactive Copilot count under WSD-147; placed last pending the maintainer's ranking |
+| 23 | B-611 | Maintainer's ask (in chat 2026-12-31): audit of Claude-authored instruction phrasing and cross-model traps (recency drift in `$railsPlanGate`/`feature.md` vs §2, dense multi-exception prose); placed last pending the maintainer's ranking |
 
 ## Open entries
 
@@ -192,3 +193,10 @@ Open for `WSD-147` Copilot / MAI 2 field confirmation (zero Claude/Copilot quota
 **Status:** Open for `WSD-147` Copilot / MAI-2 confirmation (zero Claude/Copilot quota 2026-12-23). Shipped in 1.1.0 (Unreleased, `WSD-165`): retired `convention-check`, `solid-check`, `debt-radar`, and `bloat-radar` (8 paths in `framework-retirements.json` + baseline) into one self-contained build-time-composed `code-hygiene` reviewer (single bundle read, embedded SOLID/bloat checklists, repo-root Copilot wrapper, cross-family fast-tier hint per `B-589`).
 Full `/review` now dispatches 2 core reviewers (`code-hygiene` + `test-critic`) plus conditional `security-auditor`.
 Next: confirm recall, duplicate-finding rate, latency, and credit cost on `b467-review` under Copilot / MAI-2 once quota returns; cross-links `B-467`, `B-589`, `B-598` (`WSD-011`, `WSD-165`).
+
+### B-611 · Cross-model instruction clarity and recency-drift audit (Gemini / MAI 2)
+**Filed against:** v1.1.0 (2026-12-31)
+**Priority:** P3 (the filing session's; maintainer set none) · **Effort:** S to sync rails, M to measure structural rewrite · **Invariants:** #1 #5 #7 if it ships
+**Status:** Open; filed at the maintainer's ask (in chat 2026-12-31) for later review after auditing shipped instructions for Claude-to-Gemini / non-Claude traps and phrasing. Found two concrete friction points: (a) recency drift where `route-prompt.ps1`'s `$railsPlanGate` and `feature.md` Step 1 omit `Intent:`, `Done when:`, and default `done-check` required by `framework-rules.instructions.md` §2; (b) dense multi-exception prose and compressed inversions (`framework-rules.instructions.md`: 20.9 KB / 108 lines, 28 sentences >40 words, 50 semicolons, 51 prohibitions, no positive plan template; `bootstrap.md` 65 KB; `adopt.md` 52 KB) plus Claude-only metadata/import leakage (`@../../`, `omitClaudeMd`, `Task(...)`, `GEMINI.md` archived).
+Classic traps (XML soup, ALL-CAPS shouting, forced CoT, persona fluff) are absent and PowerShell hooks hold hard invariants; do not do a wholesale rewrite (risks sanding off eval-backed precision under `WSD-139`/`WSD-167` or breaching the 40 KB `context-footprint` ceiling, currently 38,027 chars for .NET).
+Next, when prioritised: (1) align or trim `$railsPlanGate` and `feature.md` Step 1 so local prompt rails do not drop §2 requirements on Gemini/MAI 2; (2) test a bounded structural rewrite of §2 (compact decision table + short positive plan template at equal or lower byte count) head-to-head on existing fixtures (`B-576`/`B-593`/`B-604`) before touching other shipped text.
