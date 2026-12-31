@@ -1087,6 +1087,17 @@
       "prompt": "/review",
       "completeReview": true,
       "assertion": "reviewRun"
+    },
+    {
+      "id": "b610-review-nl",
+      "measures": "B-610 / B-530 (B-425) / B-589 (WSD-165, WSD-169): natural-language review of the frozen b467-review subject (three uncommitted files with eight seeded defects D1-D8) on orders-v2 installed with the current 1.1.0+ framework and bootstrapped knowledge migrated via install.ps1, avoiding Copilot CLI's built-in /review collision (WSD-095). Grades the 3 consolidated reviewers (code-hygiene, test-critic, security-auditor); on Copilot skips Claude's permission-log requirement and records subagent.started/selected models.",
+      "stack": "dotnet",
+      "fixture": "orders-v2",
+      "subject": "b467-review",
+      "budgetUsd": 1.25,
+      "prompt": "Review my changes.",
+      "completeReview": true,
+      "assertion": "reviewRunV2"
     }
   ]
 }

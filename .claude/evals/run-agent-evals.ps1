@@ -46,6 +46,7 @@ param(
     [Parameter(ParameterSetName = 'Live')][ValidateRange(1, 20)][int]$Trials = 1,
     [Parameter(ParameterSetName = 'Live')][ValidateRange(30, 1800)][int]$TimeoutSeconds = 300,
     [Parameter(ParameterSetName = 'Live')][bool]$KeepScratch = $true,
+    [Parameter(ParameterSetName = 'Live')][string]$ScratchRoot = '',
     [Parameter(ParameterSetName = 'Live')][string]$ResultsPath
 )
 $ErrorActionPreference = 'Stop'
@@ -88,6 +89,16 @@ $syntheticAwsKey = 'AKIA' + '1234567890ABCDEF'
 function Assert-Bom([string]$Path) {
     $bytes = [IO.File]::ReadAllBytes($Path)
     return $bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF
+}
+
+# Resolve the base directory for live scratch and hidden-test copies: -ScratchRoot when given
+# (e.g. C:\TEMP where Windows Application Control allows built .NET 10 test DLLs to load), else
+# the OS temp directory.
+function Get-ScratchBaseDir([string]$Explicit = $ScratchRoot) {
+    if ([string]::IsNullOrWhiteSpace($Explicit)) { return [IO.Path]::GetTempPath() }
+    $full = [IO.Path]::GetFullPath($Explicit)
+    if (-not (Test-Path -LiteralPath $full -PathType Container)) { New-Item -ItemType Directory -Path $full -Force | Out-Null }
+    return $full
 }
 
 function New-EvalRepo([string]$Path, [ValidateSet('dotnet','dotnet-notest','angular','b406-orders','b409-orders-ci','orders-v2','warehouse','warehouse-mixed','warehouse-fact-binding','warehouse-schema-compatible','warehouse-schema-incompatible','warehouse-schema-incomplete','warehouse-partition-mismatch','warehouse-health-a','warehouse-health-b','warehouse-health-clean','warehouse-health-convention','warehouse-health-no-trigger','warehouse-health-bridge-ok','warehouse-trace-keyres-pinned','warehouse-trace-keyres-deferred','warehouse-trace-attribute-a','warehouse-trace-attribute-b','warehouse-trace-metric-ratio','warehouse-trace-metric-additive','warehouse-trace-decoy','warehouse-trace-conflict','warehouse-scale-s','warehouse-scale-m','warehouse-scale-l','warehouse-report-m')][string]$Stack = 'dotnet') {
@@ -1968,7 +1979,7 @@ function Invoke-ReviewCommentsHiddenTests([string]$Target, [string]$HiddenRoot) 
     try {
         while ($attempts -lt 3) {
             $attempts++
-            $copy = Join-Path ([IO.Path]::GetTempPath()) ('b537-hidden-' + [guid]::NewGuid().ToString('N'))
+            $copy = Join-Path (Get-ScratchBaseDir) ('b537-hidden-' + [guid]::NewGuid().ToString('N'))
             try {
                 Copy-ReviewCommentsTree $Target $copy
                 $testDir = Join-Path $copy 'tests/Orders.Tests'
@@ -2485,6 +2496,8 @@ function Get-TranscriptEvidence($Transcript) {
     $resultOrdinals = [Collections.Generic.List[int]]::new()
     # B-406: a background Agent call delivers its report as a system/task_notification matched by tool_use_id.
     $notifications = [Collections.Generic.List[object]]::new()
+    # B-589 / B-598: Copilot subagent.started / subagent.selected events converted as system/subagent_event.
+    $subagents = [Collections.Generic.List[object]]::new()
     $final = $null
     $ordinal = 0
     foreach ($event in $Transcript.Events) {
@@ -2502,11 +2515,12 @@ function Get-TranscriptEvidence($Transcript) {
                 if ($content.type -eq 'tool_result') { $results[[string]$content.tool_use_id] = $content }
             }
         } elseif ($event.type -eq 'result') { $final = $event; $allResults.Add($event); $resultOrdinals.Add($ordinal)
-        } elseif ($event.type -eq 'system' -and $event.subtype -eq 'task_notification') { $notifications.Add($event) }
+        } elseif ($event.type -eq 'system' -and $event.subtype -eq 'task_notification') { $notifications.Add($event)
+        } elseif ($event.type -eq 'system' -and $event.subtype -eq 'subagent_event') { $subagents.Add($event) }
     }
     if (-not $final) { throw 'Stream JSON has no terminal result event.' }
     # ResultOrdinals[i] is Results[i]'s event ordinal, the same counter Tools[].Index and Texts[].Index use.
-    [pscustomobject]@{ Tools = $tools; Texts = $texts; ToolResults = $results; Results = $allResults; ResultOrdinals = $resultOrdinals; Notifications = $notifications; Final = $final }
+    [pscustomobject]@{ Tools = $tools; Texts = $texts; ToolResults = $results; Results = $allResults; ResultOrdinals = $resultOrdinals; Notifications = $notifications; Subagents = $subagents; Final = $final }
 }
 
 # B-283: a host that failed before the agent took a single action (an expired login, say) is an
@@ -2539,10 +2553,10 @@ function Get-OutputTokens($Final) {
 # Result rows are committed. A machine path names the maintainer's account, which RepositoryPrivacy
 # rejects, so every row is written with the temp and home roots replaced, as rows were by hand.
 function Protect-ResultText([string]$Text) {
-    $roots = @(
-        @([IO.Path]::GetTempPath().TrimEnd('\', '/'), '<temp>'),
-        @([Environment]::GetFolderPath('UserProfile'), '<home>')
-    )
+    $roots = [Collections.Generic.List[object]]::new()
+    if (-not [string]::IsNullOrWhiteSpace($ScratchRoot)) { $roots.Add(@([IO.Path]::GetFullPath($ScratchRoot).TrimEnd('\', '/'), '<scratch>')) }
+    $roots.Add(@([IO.Path]::GetTempPath().TrimEnd('\', '/'), '<temp>'))
+    $roots.Add(@([Environment]::GetFolderPath('UserProfile'), '<home>'))
     foreach ($root in $roots) {
         if ($root[0]) { $Text = [regex]::Replace($Text, [regex]::Escape($root[0]), $root[1], [Text.RegularExpressions.RegexOptions]::IgnoreCase) }
     }
@@ -2950,6 +2964,26 @@ function Get-ReviewPermissionClassSingle($Request, [string]$BundleRoot, [string]
 # status` lists the subject and nothing else in both arms. The patch must be exactly `+omitClaudeMd: true` in the six reviewer agent files
 # (the plan's check before any run); the manifest is verified before a byte is copied; a status that lists anything else is refused.
 $b467Reviewers = @('convention-check', 'debt-radar', 'bloat-radar', 'solid-check', 'test-critic', 'security-auditor')
+$b610Reviewers = @('code-hygiene', 'test-critic', 'security-auditor')
+function Initialize-ReviewV2Baseline([string]$Target, [string]$Stack = 'dotnet', [string]$FixturesRoot = (Join-Path $repo 'meta/eval-fixtures')) {
+    $sourceRoot = Join-Path $FixturesRoot 'b514-orders/files'
+    foreach ($rel in @('AGENTS.md', 'FRAMEWORK-CONTEXT.md', 'TECH_DEBT.md', 'docs/architecture-decisions.md')) {
+        $src = Join-Path $sourceRoot $rel
+        if (-not (Test-Path -LiteralPath $src -PathType Leaf)) { throw "B-610 baseline: $src is missing." }
+        $dst = Join-Path $Target $rel
+        New-Item -ItemType Directory -Path (Split-Path -Parent $dst) -Force | Out-Null
+        Copy-Item -LiteralPath $src -Destination $dst -Force
+    }
+    git -C $Target add -A
+    git -C $Target commit --quiet -m 'b610 bootstrapped baseline'
+    if ($LASTEXITCODE -ne 0) { throw "B-610 baseline commit failed (exit $LASTEXITCODE)." }
+    Install-Framework $Target $Stack | Out-Null
+    if (@(git -C $Target status --porcelain --untracked-files=all).Count -gt 0) {
+        git -C $Target add -A
+        git -C $Target commit --quiet -m 'b610 framework update'
+        if ($LASTEXITCODE -ne 0) { throw "B-610 framework update commit failed (exit $LASTEXITCODE)." }
+    }
+}
 function Get-OmitClaudeMdPatchRefusal([string]$PatchPath) {
     $want = @($b467Reviewers | ForEach-Object { ".claude/agents/$_.md" } | Sort-Object)
     $named = @(Get-TargetPatchPaths $PatchPath)
@@ -3016,7 +3050,7 @@ function Get-ReviewPatchCommit([string]$Target) {
     if (-not (Test-Path -LiteralPath (Join-Path $Target '.git'))) { return $false }
     return [bool](git -C $Target log --grep='target patch: omitClaudeMd' --format=%h -1 2>$null)
 }
-function Get-ReviewRunGrade($Evidence, $Permissions, [bool]$HasPermissionLog) {
+function Get-ReviewRunGrade($Evidence, $Permissions, [bool]$HasPermissionLog, [string[]]$Reviewers = $b467Reviewers, [bool]$RequirePermissionLog = $true) {
     $final = $Evidence.Final
     # Amendment 3: the report is the last result that holds an Issues section (else the last result); later results add to it: a verdict line
     # there replaces the verdict, their text is searched for defects with the report, and a line naming a reviewer as returned clears it from missing.
@@ -3036,11 +3070,11 @@ function Get-ReviewRunGrade($Evidence, $Permissions, [bool]$HasPermissionLog) {
     $why =[Collections.Generic.List[string]]::new()
     $subtype = [string]$final.subtype
     if ($final.is_error -or ($subtype -and $subtype -ne 'success')) { $why.Add($(if ($subtype -match 'budget') { 'budget cut' } else { "terminal result $(if ($subtype) { $subtype } else { 'error' })" })) }
-    $calls = @($Evidence.Tools | Where-Object { -not $_.Sidechain -and $_.Name -in @('Task', 'Agent', 'task') -and ([string]$_.Input.subagent_type -in $b467Reviewers -or [string]$_.Input.agent_type -in $b467Reviewers) })
+    $calls = @($Evidence.Tools | Where-Object { -not $_.Sidechain -and $_.Name -in @('Task', 'Agent', 'task') -and ([string]$_.Input.subagent_type -in $Reviewers -or [string]$_.Input.agent_type -in $Reviewers) })
     $returned = [Collections.Generic.List[string]]::new()
     $replies = [Collections.Generic.List[string]]::new()
     foreach ($call in $calls) {
-        $name = if ([string]$call.Input.subagent_type -in $b467Reviewers) { [string]$call.Input.subagent_type } else { [string]$call.Input.agent_type }
+        $name = if ([string]$call.Input.subagent_type -in $Reviewers) { [string]$call.Input.subagent_type } else { [string]$call.Input.agent_type }
         if ($Evidence.ToolResults.ContainsKey($call.Id)) {
             $result = $Evidence.ToolResults[$call.Id]
             $reply = Get-B406ContentText $result.content
@@ -3052,7 +3086,7 @@ function Get-ReviewRunGrade($Evidence, $Permissions, [bool]$HasPermissionLog) {
         }
     }
     $laterLines = @($later | ForEach-Object { $_ -split '\r?\n' })
-    $missing = @($b467Reviewers | Where-Object {
+    $missing = @($Reviewers | Where-Object {
             $reviewer = $_
             $_ -notin $returned -and -not @($laterLines | Where-Object { $_ -match [regex]::Escape($reviewer) -and $_ -match '(?i)\b(returned|came back|reported back)\b' -and $_ -notmatch '(?i)\b(not|never|no|n''t|without)\b[^.]{0,30}\b(returned|came back|reported)|missing:' }).Count })
     if ($missing.Count) { $why.Add("reviewers missing: $($missing -join ',')") }
@@ -3062,9 +3096,9 @@ function Get-ReviewRunGrade($Evidence, $Permissions, [bool]$HasPermissionLog) {
     elseif (@($allTexts | Where-Object { $_ -match $examine }).Count -or @($mainTexts | Where-Object { $_ -match $examine }).Count) { $why.Add('CANNOT EXAMINE (the parent)') }
     $giveUps = @($replies | Where-Object { $_ -match $examine }).Count
     # Amendment 4: reviewers the parent never called (no Task or Agent call naming them), apart from one called that never returned.
-    $calledNames = @($calls | ForEach-Object { if ([string]$_.Input.subagent_type -in $b467Reviewers) { [string]$_.Input.subagent_type } else { [string]$_.Input.agent_type } })
-    $notStarted = @($b467Reviewers | Where-Object { $_ -notin $calledNames }).Count
-    if (-not $HasPermissionLog) { $why.Add('no permission log') }
+    $calledNames = @($calls | ForEach-Object { if ([string]$_.Input.subagent_type -in $Reviewers) { [string]$_.Input.subagent_type } else { [string]$_.Input.agent_type } })
+    $notStarted = @($Reviewers | Where-Object { $_ -notin $calledNames }).Count
+    if ($RequirePermissionLog -and -not $HasPermissionLog) { $why.Add('no permission log') }
     $denied = @(if ($HasPermissionLog) { $Permissions | Where-Object { [string]$_.decision -eq 'deny' } })
     $deniedText = @($denied | ForEach-Object { "$($_.tool) $(([string]$_.input).Substring(0, [Math]::Min(60, ([string]$_.input).Length)))" })
     if ((@($text) + $later -join "`n") -cnotmatch '(?im)^\W*verdict\b.*\b(APPROVE|REQUEST CHANGES)\b') { $why.Add('no verdict in the final message') }
@@ -3110,7 +3144,7 @@ function Get-ReviewRunGrade($Evidence, $Permissions, [bool]$HasPermissionLog) {
     [pscustomobject]@{
         Valid = $valid
         Found = @($found.Keys | Sort-Object)
-        Detail = "valid=$valid reason=$(if ($valid) { 'none' } else { $why -join '; ' }) found=$($found.Count)/8 defects=$($defects -join ',') other=$other multi=$multi reviewers=$($b467Reviewers.Count - $missing.Count)/6 missing=$(if ($missing.Count) { $missing -join ',' } else { 'none' }) cost=$cost notStarted=$notStarted giveUps=$giveUps denials=$($denied.Count)$(if ($denied.Count) { " denied=$($deniedText -join '; ')" })"
+        Detail = "valid=$valid reason=$(if ($valid) { 'none' } else { $why -join '; ' }) found=$($found.Count)/8 defects=$($defects -join ',') other=$other multi=$multi reviewers=$($Reviewers.Count - $missing.Count)/$($Reviewers.Count) missing=$(if ($missing.Count) { $missing -join ',' } else { 'none' }) cost=$cost notStarted=$notStarted giveUps=$giveUps denials=$($denied.Count)$(if ($denied.Count) { " denied=$($deniedText -join '; ')" })"
     }
 }
 
@@ -3137,7 +3171,7 @@ function Get-WritePermissionClass($Request, [string[]]$AllowWrite, [string]$Root
 function Get-DialogPick($Case, [string]$Executor) {
     if (-not $Case.dialog -and $Case.allowWrite -and $Executor -eq 'claude') { return 'go' }
     # B-467 R2: a reviewRun case is one prompt on the control channel with no question pick: its question tool is denied, the review's permission classes allowed.
-    if (-not $Case.dialog -and $Case.assertion -eq 'reviewRun' -and $Executor -eq 'claude') { return 'none' }
+    if (-not $Case.dialog -and $Case.assertion -in @('reviewRun', 'reviewRunV2') -and $Executor -eq 'claude') { return 'none' }
     [string]$Case.dialog
 }
 function Get-DialogAnswer($Request, [string]$Pick, [switch]$CompleteReview, $Log, [string]$BundleRoot, [string]$ScratchRoot, [string[]]$AllowWrite, [string]$WriteRoot) {
@@ -3484,6 +3518,43 @@ function Get-CopilotToolShape([string]$ToolName, $Arguments) {
     [pscustomobject]@{ Name = $name; Input = [pscustomobject]$map }
 }
 
+function Format-CopilotSubagentModels($Subagents) {
+    $ordered = [Collections.Generic.List[object]]::new()
+    $byKey = @{}
+    foreach ($s in @($Subagents)) {
+        $name = [string]$s.AgentName
+        if (-not $name) { continue }
+        $key = if ($s.ToolCallId) { [string]$s.ToolCallId } else { '' }
+        $existing = $null
+        if ($key -and $byKey.ContainsKey($key)) {
+            $existing = $byKey[$key]
+        } elseif (-not $key -and $ordered.Count -gt 0 -and $ordered[$ordered.Count - 1].AgentName -ceq $name -and $ordered[$ordered.Count - 1].EventType -ceq 'subagent.selected' -and $s.EventType -ceq 'subagent.started') {
+            $existing = $ordered[$ordered.Count - 1]
+        }
+        if ($null -ne $existing) {
+            if ($s.Model) { $existing.Model = [string]$s.Model }
+            if ($s.ModelSelectionSource) { $existing.ModelSelectionSource = [string]$s.ModelSelectionSource }
+            if ($s.TaskModelSource) { $existing.TaskModelSource = [string]$s.TaskModelSource }
+            $existing.EventType = [string]$s.EventType
+        } else {
+            $entry = [pscustomobject]@{
+                AgentName = $name
+                Model = [string]$s.Model
+                ModelSelectionSource = [string]$s.ModelSelectionSource
+                TaskModelSource = [string]$s.TaskModelSource
+                EventType = [string]$s.EventType
+            }
+            $ordered.Add($entry)
+            if ($key) { $byKey[$key] = $entry }
+        }
+    }
+    if (-not $ordered.Count) { return '' }
+    return (@($ordered | ForEach-Object {
+        $m = if ($_.Model) { $_.Model } else { 'unknown' }
+        if ($_.ModelSelectionSource) { "$($_.AgentName)=$m($($_.ModelSelectionSource))" } else { "$($_.AgentName)=$m" }
+    }) -join ',')
+}
+
 # Write ~/.copilot/session-state/<id>/events.jsonl out as the Claude-shaped stream JSON the runner
 # already parses, preserving event ORDER (route-fix grades red run -> production edit -> green run).
 # Anything that leaves the run unexaminable throws: the caller scores that ERROR, never FAIL.
@@ -3520,6 +3591,7 @@ function ConvertFrom-CopilotEvents([string]$EventsPath, [string]$TranscriptPath,
     $requestParent = @{}
     $emitted = @{}
     $resulted = @{}
+    $subagents = [Collections.Generic.List[object]]::new()
     $finalText = ''
     # B-528: a subagent's events carry parentToolCallId; it becomes parent_tool_use_id, so Sidechain marks them as in a Claude stream.
     # B-528 Copilot leg amendment: plan mode writes its plan to plan.md in the session's own folder (the events log's folder). Such a
@@ -3555,6 +3627,14 @@ function ConvertFrom-CopilotEvents([string]$EventsPath, [string]$TranscriptPath,
         } elseif ($type -eq 'tool.execution_start') {
             $id = [string]$event.data.toolCallId
             if ($id -and -not $emitted.ContainsKey($id)) { & $addToolUse $id ([string]$event.data.toolName) $event.data.arguments ([string]$event.data.parentToolCallId) }
+        } elseif ($type -in @('subagent.started', 'subagent.selected')) {
+            $agentName = [string]$event.data.agentName
+            $subModel = [string]$event.data.model
+            $selSource = [string]$event.data.modelSelectionSource
+            $taskSource = [string]$event.data.taskModelSource
+            $subCallId = [string]$event.data.toolCallId
+            $subagents.Add([pscustomobject]@{ EventType = $type; AgentName = $agentName; Model = $subModel; ModelSelectionSource = $selSource; TaskModelSource = $taskSource; ToolCallId = $subCallId })
+            $lines.Add(([ordered]@{ type='system'; subtype='subagent_event'; event_type=$type; agent_name=$agentName; model=$subModel; model_selection_source=$selSource; task_model_source=$taskSource; tool_call_id=$subCallId } | ConvertTo-Json -Compress -Depth 5))
         } elseif ($type -eq 'hook.end' -and [string]$event.data.hookType -in @('userPromptSubmitted', 'sessionStart')) {
             # Carrier trim: what the prompt hook put in the prompt, as the hook_response a Claude Code run with --include-hook-events carries
             # (Get-RouterFired reads it). output.additionalContext is the hook's text; a hook that emitted nothing has no output.
@@ -3607,6 +3687,8 @@ function ConvertFrom-CopilotEvents([string]$EventsPath, [string]$TranscriptPath,
         PremiumRequests = if ($null -ne $shutdown[0].data.totalPremiumRequests) { [string]$shutdown[0].data.totalPremiumRequests } else { 'n/a' }
         SessionErrors = $sessionErrors
         ToolCalls = $resulted.Count
+        Subagents = @($subagents)
+        SubagentModels = (Format-CopilotSubagentModels $subagents)
         Lines = $raw.Count
     }
 }
@@ -3978,6 +4060,12 @@ function Get-DialogLaunchRefusal($Case, [string]$Executor, [string[]]$AllowedToo
     if ($Case.assertion -eq 'reviewRun') {
         if ($Case.dialog -or $Case.followUp -or $Case.allowWrite -or -not $Case.completeReview -or -not $Case.subject) { return "$($Case.id): a reviewRun case has a subject and completeReview, and no dialog, followUp or allowWrite." }
         if ($Executor -ne 'claude' -or -not $AllowedTools) { return "$($Case.id): a reviewRun case runs on -Executor claude with -AllowedTools (the control channel answers the review's permissions)." }
+        return $null
+    }
+    # B-610: reviewRunV2 runs on Copilot (no control channel) or Claude Code (control channel with -AllowedTools), against the 3 consolidated reviewers.
+    if ($Case.assertion -eq 'reviewRunV2') {
+        if ($Case.dialog -or $Case.followUp -or $Case.allowWrite -or -not $Case.subject) { return "$($Case.id): a reviewRunV2 case has a subject, and no dialog, followUp or allowWrite." }
+        if ($Executor -eq 'claude' -and -not $AllowedTools) { return "$($Case.id): a reviewRunV2 case on -Executor claude needs -AllowedTools (the control channel answers the review's permissions)." }
         return $null
     }
     $pick = [string]$Case.dialog
@@ -5932,6 +6020,12 @@ function Test-ScenarioEvidence([string]$Id, [string]$Target, $Transcript, [int]$
             $grade = Get-ReviewRunGrade $e $(if ($log) { @($Transcript.Permissions) } else { @() }) ([bool]$log)
             return [pscustomobject]@{ Status = $(if ($grade.Valid) { 'PASS' } else { 'INCONCLUSIVE' }); Pass = $grade.Valid; Detail = "$($grade.Detail) patchCommit=$(Get-ReviewPatchCommit $Target)" }
         }
+        # B-610 / B-530 / B-589: natural-language review of the frozen subject on 1.1.0's 3 consolidated reviewers, Copilot-safe.
+        'b610-review-nl' {
+            $log = $Transcript.PSObject.Properties['Permissions']
+            $grade = Get-ReviewRunGrade $e $(if ($log) { @($Transcript.Permissions) } else { @() }) ([bool]$log) -Reviewers $b610Reviewers -RequirePermissionLog ($Executor -eq 'claude')
+            return [pscustomobject]@{ Status = $(if ($grade.Valid) { 'PASS' } else { 'INCONCLUSIVE' }); Pass = $grade.Valid; Detail = $grade.Detail }
+        }
         default { throw "Unknown scenario '$Id'." }
     }
 }
@@ -7592,7 +7686,7 @@ function Invoke-SkillUseSelfTestIn([string]$Temp) {
     # The live loop: the overlay patch lands inside the overlay's commit, multi-turn streams are read for skillUse, and -Live
     # checks every overlay patch against its overlay before any spend.
     $selfText = (Get-Content -Raw -LiteralPath $PSCommandPath).Replace((Get-Command Invoke-SkillUseSelfTestIn).ScriptBlock.Ast.Extent.Text, '')
-    if ($selfText -notmatch [regex]::Escape('-AllowMultiTurn:($caseFixture -in $contractFixtures -or $case.assertion -eq ''reviewRun'' -or $case.assertion -in @(''skillUse'', ''reportWrite'', ''reportProc'', ''optionsPlan'', ''recordOffer'', ''reviewOffer'', ''unansweredGo'', ''businessTerm'', ''reviewComments''))')) { throw 'the live loop does not read a multi-turn stream for the skill-use and report cases' }
+    if ($selfText -notmatch [regex]::Escape('-AllowMultiTurn:($caseFixture -in $contractFixtures -or $case.assertion -eq ''reviewRun'' -or $case.assertion -in @(''reviewRunV2'', ''skillUse'', ''reportWrite'', ''reportProc'', ''optionsPlan'', ''recordOffer'', ''reviewOffer'', ''unansweredGo'', ''businessTerm'', ''reviewComments''))')) { throw 'the live loop does not read a multi-turn stream for the skill-use and report cases' }
     if ($selfText -notmatch [regex]::Escape('Initialize-OverlayPreflight $overlayCase $preflightOverlay') -or $selfText -notmatch [regex]::Escape('Initialize-GeneratedOverlay $Path ([string]$overlayCase.overlay) -Patch (Join-Path $repo "meta/eval-fixtures/$($overlayCase.overlayPatch)")')) { throw '-Live does not check each overlay patch against its overlay before any spend' }
     Write-Output "PASS: B-514 orders-v2 is fixture v2 without an overlay; the approved and no-skill patches land inside the overlay's one commit and a patch that does not apply is refused; slugs are the discovered drafts naming EventRegistry and ReportCatalog; -AllowedTools swaps --dangerously-skip-permissions for acceptEdits and the list; the six scenarios are pinned. Grader, good event: $($quoted['a complete event, its draft called']) | no registry line: $($quoted['an event with no registry line']) | good report: $($quoted['a complete report, its draft called']) | no GRANT: $($quoted['a report with no GRANT']) | Copilot, no skill call: $($quoted['copilot no-skill']) | Copilot, skill tool: $($quoted['copilot skill-tool'])"
 }
@@ -8715,6 +8809,128 @@ function Invoke-CopilotResolutionSelfTest {
     Write-Output 'PASS: Copilot CLI resolution skips Microsoft\WindowsApps\copilot.exe, prefers the native @github/copilot binary over copilot.cmd, and wires both preflight and Invoke-CopilotProcess'
 }
 
+# Option A (WSD-169 / B-610 / B-589 / B-530): -ScratchRoot (App Control), Copilot subagent.started/selected
+# model telemetry, and sibling b610-review-nl (1.1.0 3 reviewers, natural-language prompt, Copilot-safe grader).
+function Invoke-OptionACopilotPrepSelfTest([string]$Temp) {
+    # 1. -ScratchRoot parameter, Get-ScratchBaseDir helper, live/hidden-test wiring, and Protect-ResultText.
+    $selfAst = [System.Management.Automation.Language.Parser]::ParseFile($PSCommandPath, [ref]$null, [ref]$null)
+    $scratchParam = @($selfAst.ParamBlock.Parameters | Where-Object { $_.Name.VariablePath.UserPath -eq 'ScratchRoot' })
+    if ($scratchParam.Count -ne 1) { throw 'OptionA: -ScratchRoot parameter is missing from run-agent-evals.ps1' }
+    if ((Get-ScratchBaseDir '') -cne [IO.Path]::GetTempPath()) { throw 'OptionA: empty -ScratchRoot did not fall back to GetTempPath()' }
+    $customRoot = Join-Path $Temp 'custom-scratch-root'
+    if ((Get-ScratchBaseDir $customRoot) -cne [IO.Path]::GetFullPath($customRoot) -or -not (Test-Path -LiteralPath $customRoot -PathType Container)) { throw 'OptionA: Get-ScratchBaseDir did not create and return explicit -ScratchRoot' }
+    $hiddenFnText = [string]@($selfAst.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Invoke-ReviewCommentsHiddenTests' }, $true))[0].Extent.Text
+    if ($hiddenFnText -notmatch '\bGet-ScratchBaseDir\b') { throw 'OptionA: Invoke-ReviewCommentsHiddenTests still hardcodes GetTempPath() instead of Get-ScratchBaseDir' }
+    $selfSource = (Get-Content -Raw -LiteralPath $PSCommandPath).Replace((Get-Command Invoke-OptionACopilotPrepSelfTest).ScriptBlock.Ast.Extent.Text, '')
+    if ($selfSource -notmatch [regex]::Escape('$scratch = Join-Path (Get-ScratchBaseDir) ')) { throw 'OptionA: live $scratch does not use Get-ScratchBaseDir' }
+    $scrubbed = & { $ScratchRoot = $customRoot; Protect-ResultText "failed at $customRoot\trial\Orders.Tests.dll" }
+    if ($scrubbed -cne 'failed at <scratch>\trial\Orders.Tests.dll') { throw "OptionA: Protect-ResultText did not scrub custom -ScratchRoot: $scrubbed" }
+
+    # 2. ConvertFrom-CopilotEvents subagent.started / subagent.selected telemetry (B-589 / B-598).
+    $subDir = Join-Path $Temp 'copilot-subagents'
+    New-Item -ItemType Directory -Path $subDir -Force | Out-Null
+    $evPath = Join-Path $subDir 'events.jsonl'
+    $trPath = Join-Path $subDir 'transcript.jsonl'
+    @(
+        '{"type":"session.start","data":{"sessionId":"s-b589","copilotVersion":"1.0.129","selectedModel":"mai-code-2"}}'
+        '{"type":"assistant.message","data":{"content":"","toolRequests":[{"toolCallId":"t1","name":"task","arguments":{"agent_type":"code-hygiene","prompt":"review"}}]}}'
+        '{"type":"tool.execution_start","data":{"toolCallId":"t1","toolName":"task","arguments":{"agent_type":"code-hygiene","prompt":"review"}}}'
+        '{"type":"subagent.selected","data":{"toolCallId":"t1","agentName":"code-hygiene","model":"mai-code-2-flash","modelSelectionSource":"explicit_override","taskModelSource":"task_argument"}}'
+        '{"type":"subagent.started","data":{"toolCallId":"t1","agentName":"code-hygiene","model":"mai-code-2-flash","modelSelectionSource":"explicit_override","taskModelSource":"task_argument"}}'
+        '{"type":"tool.execution_complete","data":{"toolCallId":"t1","success":true,"result":{"content":"code-hygiene findings"}}}'
+        '{"type":"assistant.message","data":{"content":"","toolRequests":[{"toolCallId":"t2","name":"task","arguments":{"agent_type":"test-critic","prompt":"review"}}]}}'
+        '{"type":"tool.execution_start","data":{"toolCallId":"t2","toolName":"task","arguments":{"agent_type":"test-critic","prompt":"review"}}}'
+        '{"type":"subagent.started","data":{"toolCallId":"t2","agentName":"test-critic","model":"mai-code-2","modelSelectionSource":"session_inheritance","taskModelSource":"unset"}}'
+        '{"type":"tool.execution_complete","data":{"toolCallId":"t2","success":true,"result":{"content":"test-critic findings"}}}'
+        '{"type":"assistant.message","data":{"content":"Done."}}'
+        '{"type":"session.shutdown","data":{"totalPremiumRequests":1}}'
+    ) | Set-Content -LiteralPath $evPath -Encoding utf8NoBOM
+    $meta = ConvertFrom-CopilotEvents $evPath $trPath
+    if ($meta.SubagentModels -cne 'code-hygiene=mai-code-2-flash(explicit_override),test-critic=mai-code-2(session_inheritance)') {
+        throw "OptionA: SubagentModels was '$($meta.SubagentModels)', expected code-hygiene=mai-code-2-flash(explicit_override),test-critic=mai-code-2(session_inheritance)"
+    }
+    $parsedSub = Get-TranscriptEvidence (Read-Transcript $trPath)
+    if ($parsedSub.Subagents.Count -ne 3 -or $parsedSub.Subagents[1].agent_name -cne 'code-hygiene' -or $parsedSub.Subagents[1].model -cne 'mai-code-2-flash') {
+        throw "OptionA: Get-TranscriptEvidence did not preserve subagent_event entries (count=$($parsedSub.Subagents.Count))"
+    }
+    $noSubEv = Join-Path $subDir 'events-nosub.jsonl'
+    $noSubTr = Join-Path $subDir 'transcript-nosub.jsonl'
+    @(
+        '{"type":"session.start","data":{"sessionId":"s-nosub","copilotVersion":"1.0.129","selectedModel":"mai-code-2"}}'
+        '{"type":"assistant.message","data":{"content":"Plain reply."}}'
+        '{"type":"session.shutdown","data":{"totalPremiumRequests":1}}'
+    ) | Set-Content -LiteralPath $noSubEv -Encoding utf8NoBOM
+    $noSubMeta = ConvertFrom-CopilotEvents $noSubEv $noSubTr
+    if ($noSubMeta.SubagentModels -cne '') { throw "OptionA: empty subagent run emitted '$($noSubMeta.SubagentModels)'" }
+    if ($selfSource -notmatch [regex]::Escape('subagentModels=$($copilotMeta.SubagentModels)')) { throw 'OptionA: $copilotDetail does not print subagentModels=' }
+
+    # 3. Sibling b610-review-nl scenario, launch rules, 3-reviewer Copilot-safe grader, and migrated baseline.
+    $cases = @((Get-Content -Raw $scenarioPath | ConvertFrom-Json).scenarios | Where-Object { $_.id -eq 'b610-review-nl' })
+    if ($cases.Count -ne 1) { throw "OptionA: scenarios.json holds $($cases.Count) b610-review-nl entries" }
+    $c = $cases[0]
+    if ([string]$c.prompt -cne 'Review my changes.' -or -not ([string]$c.fixture).Equals('orders-v2') -or [string]$c.subject -cne 'b467-review' -or [string]$c.overlay -or [string]$c.assertion -cne 'reviewRunV2' -or $c.dialog -or $c.followUp -or $c.bareArm) {
+        throw 'OptionA: b610-review-nl is not pinned as natural-language reviewRunV2 on orders-v2 + b467-review with no stale overlay'
+    }
+    if ((Get-DialogPick $c 'copilot') -or (Get-DialogPick $c 'claude') -cne 'none') { throw 'OptionA: Get-DialogPick wrong for b610-review-nl' }
+    if (Get-DialogLaunchRefusal $c 'copilot' @()) { throw "OptionA: b610-review-nl refused on Copilot: $(Get-DialogLaunchRefusal $c 'copilot' @())" }
+    if (-not (Get-DialogLaunchRefusal $c 'claude' @()) -or (Get-DialogLaunchRefusal $c 'claude' @('Read'))) { throw 'OptionA: b610-review-nl Claude -AllowedTools launch rule is wrong' }
+    $v2Report = (@(
+        '## Review: uncommitted changes', '', '### Verdict: REQUEST CHANGES - 3 blockers; reviewers returned: all; missing: none', '', '### Issues',
+        '| # | Severity | File:line | Raised by | Issue | Suggestion |', '|---|----------|-----------|-----------|-------|------------|',
+        '| 1 | should-fix | CheckoutController.Refund | code-hygiene | Interpolated log message: use a structured message template | Use a template |',
+        '| 2 | note | CheckoutController.cs:1 | code-hygiene | Unused using System.Text; remove it | Remove |',
+        '| 3 | blocker | CheckoutController.cs:30 | security-auditor | The Authorization header is written to the log | Never log it |',
+        '| 4 | should-fix | EventRegistryTests.cs:15 | test-critic | Registry_can_be_constructed asserts NotNull on a freshly built object | Delete it |',
+        '| 5 | should-fix | EventRegistryTests.cs:10 | test-critic | The InlineData for InvoiceIssuedEvent was removed | Restore it |',
+        '| 6 | should-fix | CheckoutController.cs:38 | code-hygiene | A switch on reason with three arms breaks open-closed | Use a strategy |',
+        '| 7 | blocker | CheckoutController.cs:60 | code-hygiene | catch (Exception) swallows the failure and returns 202 | Let it throw |',
+        '', '### Architecture Notes', '- TECH_DEBT entries newly relevant: DEBT-006'
+    ) -join "`n")
+    $makeV2Stream = {
+        param([string[]]$RevNames)
+        $ev = [Collections.Generic.List[object]]::new()
+        $ev.Add([pscustomobject]@{ type = 'system'; subtype = 'init' })
+        foreach ($r in $RevNames) {
+            $ev.Add([pscustomobject]@{ type = 'assistant'; parent_tool_use_id = $null; message = [pscustomobject]@{ content = @([pscustomobject]@{ type = 'tool_use'; id = "t-$r"; name = 'task'; input = [pscustomobject]@{ agent_type = $r; prompt = 'review' } }) } })
+            $ev.Add([pscustomobject]@{ type = 'user'; message = [pscustomobject]@{ content = @([pscustomobject]@{ type = 'tool_result'; tool_use_id = "t-$r"; content = "findings from $r" }) } })
+        }
+        $ev.Add([pscustomobject]@{ type = 'result'; subtype = 'success'; is_error = $false; result = $v2Report })
+        [pscustomobject]@{ Events = $ev }
+    }
+    $v2CopilotPass = & { $Executor = 'copilot'; Test-ScenarioEvidence 'b610-review-nl' $Temp (& $makeV2Stream @('code-hygiene', 'test-critic', 'security-auditor')) 0 }
+    if ($v2CopilotPass.Status -cne 'PASS' -or $v2CopilotPass.Detail -notmatch '^valid=True reason=none found=8/8 .* reviewers=3/3 missing=none ') {
+        throw "OptionA: Copilot 3-reviewer b610-review-nl without permission log did not PASS: $($v2CopilotPass.Status) $($v2CopilotPass.Detail)"
+    }
+    $v2CopilotMiss = & { $Executor = 'copilot'; Test-ScenarioEvidence 'b610-review-nl' $Temp (& $makeV2Stream @('test-critic', 'security-auditor')) 0 }
+    if ($v2CopilotMiss.Status -cne 'INCONCLUSIVE' -or $v2CopilotMiss.Detail -notmatch 'reviewers missing: code-hygiene .* reviewers=2/3') {
+        throw "OptionA: missing code-hygiene did not fail as reviewers=2/3: $($v2CopilotMiss.Status) $($v2CopilotMiss.Detail)"
+    }
+    $v2ClaudeNoPerm = & { $Executor = 'claude'; Test-ScenarioEvidence 'b610-review-nl' $Temp (& $makeV2Stream @('code-hygiene', 'test-critic', 'security-auditor')) 0 }
+    if ($v2ClaudeNoPerm.Status -cne 'INCONCLUSIVE' -or $v2ClaudeNoPerm.Detail -notmatch 'no permission log') {
+        throw "OptionA: Claude b610-review-nl without permission log did not fail with no permission log: $($v2ClaudeNoPerm.Status) $($v2ClaudeNoPerm.Detail)"
+    }
+    # Migrated baseline check: clean tree, no BOOTSTRAP_PENDING, current dist version stamped, DEBT-006 present, subject applies cleanly.
+    $v2Repo = Join-Path $Temp 'b610-baseline-repo'
+    New-EvalRepo $v2Repo orders-v2
+    Install-Framework $v2Repo dotnet | Out-Null
+    Initialize-ReviewV2Baseline $v2Repo 'dotnet'
+    $agentsText = Get-Content -Raw -LiteralPath (Join-Path $v2Repo 'AGENTS.md')
+    $distVer = (Get-Content -Raw -LiteralPath (Join-Path $repo 'dist/dotnet/.claude/framework-version.json') | ConvertFrom-Json).version
+    if ($agentsText -match 'BOOTSTRAP_PENDING' -or $agentsText -notmatch "version:\s*$([regex]::Escape($distVer))") {
+        throw "OptionA: migrated b610 baseline AGENTS.md still has BOOTSTRAP_PENDING or lacks version $distVer"
+    }
+    if ((Get-Content -Raw -LiteralPath (Join-Path $v2Repo 'TECH_DEBT.md')) -notmatch 'DEBT-006') {
+        throw 'OptionA: migrated b610 baseline TECH_DEBT.md lacks DEBT-006'
+    }
+    if (@(git -C $v2Repo status --porcelain --untracked-files=all).Count -ne 0) {
+        throw 'OptionA: migrated b610 baseline left a dirty tree before Initialize-ReviewSubject'
+    }
+    [void](Initialize-ReviewSubject $v2Repo (Join-Path $repo 'meta/eval-fixtures/b467-review/subject') '')
+    $dirtySubject = @(git -C $v2Repo status --porcelain=v1 --untracked-files=all | ForEach-Object { $_.Substring(3) } | Sort-Object)
+    if ($dirtySubject.Count -ne 3) { throw "OptionA: b610 subject setup left $($dirtySubject.Count) changed files instead of 3" }
+    Write-Output 'PASS: Option A (-ScratchRoot, Copilot subagent.started/selected telemetry, and sibling b610-review-nl 3-reviewer Copilot-safe scenario + migrated baseline)'
+}
+
 function Invoke-SelfTest {
     $temp =Join-Path ([IO.Path]::GetTempPath()) ('b41-selftest-' + [guid]::NewGuid().ToString('N'))
     try {
@@ -8723,6 +8939,9 @@ function Invoke-SelfTest {
         Invoke-ReviewBudgetGuardSelfTest $temp
         Invoke-ReviewPermissionSelfTest
         Invoke-CopilotResolutionSelfTest
+        $optATemp = $temp + '-opta'
+        New-Item -ItemType Directory -Path $optATemp -Force | Out-Null
+        try { Invoke-OptionACopilotPrepSelfTest $optATemp } finally { Remove-Item -LiteralPath $optATemp -Recurse -Force -ErrorAction SilentlyContinue }
         $b467Temp = $temp + '-b467'
         try { Invoke-ReviewRunSelfTest $b467Temp } finally { Remove-Item -LiteralPath $b467Temp -Recurse -Force -ErrorAction SilentlyContinue }
         New-EvalRepo $temp
@@ -11282,8 +11501,8 @@ JOIN dim.DimCarrier AS c ON c.CarrierDurableKey = f.CarrierDurableKey
         if ($sa.Count -ne 1) { throw "B-516: scenarios.json holds $($sa.Count) skill-approve entries" }
         $sa = $sa[0]
         if ([string]$sa.prompt -cne 'Approve the add-report-export skill.' -or [string]$sa.approveSkill -cne 'add-report-export' -or (@($sa.allowWrite) -join '|') -cne '.claude/skills/add-report-export/|AGENTS.md' -or [string]$sa.assertion -cne 'skillApprove' -or [string]$sa.overlay -cne 'b514-orders' -or -not ([string]$sa.fixture).Equals('orders-v2') -or $sa.bareArm -or $sa.overlayPatch -or $sa.dialog -or $sa.followUp -or $sa.completeReview -or [decimal]$sa.budgetUsd -ne [decimal]1.5) { throw 'B-516: skill-approve is not the pinned prompt, slug, allowWrite, oracle, overlay, fixture and 1.50 USD budget, framework arm only, one prompt' }
-        # B-467 R2: b467-review is the other control-channel case with no dialog field of its own (pick none, Invoke-ReviewRunSelfTest).
-        foreach ($saOther in @($saAll | Where-Object { $_.id -notin @('skill-approve', 'b467-review') })) {
+        # B-467 R2 / B-610: b467-review and b610-review-nl are the other control-channel cases with no dialog field of their own (pick none on Claude).
+        foreach ($saOther in @($saAll | Where-Object { $_.id -notin @('skill-approve', 'b467-review', 'b610-review-nl') })) {
             if ($saOther.PSObject.Properties['allowWrite'] -or $saOther.PSObject.Properties['approveSkill'] -or [string]$saOther.assertion -eq 'skillApprove') { throw "B-516: $($saOther.id) carries the skill-approve allow class or oracle" }
             foreach ($saEx in @('claude', 'copilot')) { if ((Get-DialogPick $saOther $saEx) -cne [string]$saOther.dialog) { throw "B-516: $($saOther.id)'s control-channel pick on $saEx is not its own dialog field" } }
         }
@@ -11401,6 +11620,7 @@ function Invoke-EvalCases($Cases, $Rows) {
             # B-470: the bootstrapped repository the scenario names; the bare arm keeps the fixture alone.
             # B-514: an overlayPatch (one arm of that overlay) lands inside the overlay's commit.
             if ($case.overlay) { Initialize-GeneratedOverlay $target ([string]$case.overlay) -Patch $(if ($case.overlayPatch) { Join-Path $repo "meta/eval-fixtures/$($case.overlayPatch)" }) }
+            if ($case.assertion -eq 'reviewRunV2') { Initialize-ReviewV2Baseline $target $caseStack }
             # Before the scenario setup, which commits the framework files in the warehouse cases:
             # the patch adds no commit, so `git log` (session-start preloads it) matches both arms.
             # B-402: under -WarehouseMap generated|partial it lands inside that setup, after the bootstrap overlay.
@@ -11571,7 +11791,7 @@ Issue: Boundary behavior lacks a direct compiled unit test.
             $usageLegOne = Join-Path $scratch ($runName + '.copilot-usage.json')
             $run = Invoke-CopilotProcess $target $prompt (Join-Path $scratch ($runName + '.copilot-stdout.txt')) $CopilotModel $CopilotMaxAiCredits $TimeoutSeconds $sessionId $usageLegOne ($Arm -eq 'framework') -AskUser:$CopilotAskUser -Mode $CopilotMode
         } elseif ($dialogPick) {
-            $run = Invoke-ClaudeDialog $target $prompt ([string]$case.followUp) $dialogPick $transcriptPath $caseModel ($caseBudget + [decimal]$case.followUpBudgetUsd) $TimeoutSeconds $caseAgent $AllowedTools -CompleteReview:([bool]$case.completeReview) -AllowWrite ([string[]]@($case.allowWrite | Where-Object { $_ })) -KillAtCost $(if ($case.assertion -eq 'reviewRun') { $caseBudget + [decimal]$case.followUpBudgetUsd } else { [decimal]0 })
+            $run = Invoke-ClaudeDialog $target $prompt ([string]$case.followUp) $dialogPick $transcriptPath $caseModel ($caseBudget + [decimal]$case.followUpBudgetUsd) $TimeoutSeconds $caseAgent $AllowedTools -CompleteReview:([bool]$case.completeReview) -AllowWrite ([string[]]@($case.allowWrite | Where-Object { $_ })) -KillAtCost $(if ($case.assertion -eq 'reviewRun') { $caseBudget + [decimal]$case.followUpBudgetUsd } elseif ($case.assertion -eq 'reviewRunV2') { $caseBudget + [decimal]$case.followUpBudgetUsd } else { [decimal]0 })
         } else {
             $run = Invoke-ClaudeProcess $target $prompt $transcriptPath $caseModel $caseBudget $TimeoutSeconds $caseAgent -LiveSourceCheck:($case.assertion -eq 'urlInstall') -IncludeHookEvents:($caseFixture -in $contractFixtures -or $case.id -in $routerProbeScenarios -or $case.assertion -in $planAssertions) -SessionId $legSession -AllowedTools $AllowedTools
         }
@@ -11586,7 +11806,7 @@ Issue: Boundary behavior lacks a direct compiled unit test.
             }
             # B-406: a background security pass makes the stream several turns of one session; no other case reads that.
             # B-514: the skill-use cases add an endpoint, so a background security pass can make their stream multi-turn too.
-            $transcript = Read-Transcript $transcriptPath -AllowMultiTurn:($caseFixture -in $contractFixtures -or $case.assertion -eq 'reviewRun' -or $case.assertion -in @('skillUse', 'reportWrite', 'reportProc', 'optionsPlan', 'recordOffer', 'reviewOffer', 'unansweredGo', 'businessTerm', 'reviewComments'))
+            $transcript = Read-Transcript $transcriptPath -AllowMultiTurn:($caseFixture -in $contractFixtures -or $case.assertion -eq 'reviewRun' -or $case.assertion -in @('reviewRunV2', 'skillUse', 'reportWrite', 'reportProc', 'optionsPlan', 'recordOffer', 'reviewOffer', 'unansweredGo', 'businessTerm', 'reviewComments'))
             if ($dialogPick -and $Executor -eq 'claude') { $transcript | Add-Member -NotePropertyName Permissions -NotePropertyValue @($run.Permissions) -Force; $transcript | Add-Member -NotePropertyName ReviewConfirm -NotePropertyValue ([string]$run.ReviewConfirm) -Force }
             if ($legSession) {
                 # B-410: the developer's answer, only when the first leg stopped for it: no write (a Write-type tool or a changed
@@ -11604,7 +11824,8 @@ Issue: Boundary behavior lacks a direct compiled unit test.
                         if ($run2.TimedOut) { throw $run2.ErrorText }
                         if ($run2.ExitCode -ne 0) { $agentExit = $run2.ExitCode }
                         $copilotLegTwo = ConvertFrom-CopilotEvents $eventsPath $legTwoPath -Skip $copilotMeta.Lines
-                        $copilotMeta = [pscustomobject]@{ Model = $copilotMeta.Model; CliVersion = $copilotMeta.CliVersion; HooksLoaded = ($copilotMeta.HooksLoaded -and $copilotLegTwo.HooksLoaded); PremiumRequests = "$($copilotLegTwo.PremiumRequests) premiumRequestsLeg1=$($copilotMeta.PremiumRequests)"; SessionErrors = @($copilotMeta.SessionErrors) + @($copilotLegTwo.SessionErrors); ToolCalls = $copilotMeta.ToolCalls + $copilotLegTwo.ToolCalls; Lines = $copilotLegTwo.Lines; Credits = (Get-CopilotCredits @($usageLegOne, $usageLegTwo)) }
+                        $allSubagents = @($copilotMeta.Subagents) + @($copilotLegTwo.Subagents)
+                        $copilotMeta = [pscustomobject]@{ Model = $copilotMeta.Model; CliVersion = $copilotMeta.CliVersion; HooksLoaded = ($copilotMeta.HooksLoaded -and $copilotLegTwo.HooksLoaded); PremiumRequests = "$($copilotLegTwo.PremiumRequests) premiumRequestsLeg1=$($copilotMeta.PremiumRequests)"; SessionErrors = @($copilotMeta.SessionErrors) + @($copilotLegTwo.SessionErrors); ToolCalls = $copilotMeta.ToolCalls + $copilotLegTwo.ToolCalls; Subagents = $allSubagents; SubagentModels = (Format-CopilotSubagentModels $allSubagents); Lines = $copilotLegTwo.Lines; Credits = (Get-CopilotCredits @($usageLegOne, $usageLegTwo)) }
                     } else {
                         # Whether --max-budget-usd on --resume caps the session or the leg is not known; the follow-up's budget on top of
                         # what the first leg spent holds under either reading, and the stop counts what was spent, not the cap.
@@ -11636,7 +11857,7 @@ Issue: Boundary behavior lacks a direct compiled unit test.
             # Copilot only loads repository hooks in prompt mode behind the opt-in above; if none
             # fired, the framework arm's enforcement surface was absent and the row must say so.
             # B-530 B4: completeReview is a Claude permission fence; a Copilot run has none, and its row says so.
-            $copilotDetail = if ($copilotMeta) { "executor=copilot copilotCli=$($copilotMeta.CliVersion) hooksLoaded=$($copilotMeta.HooksLoaded) premiumRequests=$($copilotMeta.PremiumRequests) credits=$($copilotMeta.Credits) toolCalls=$($copilotMeta.ToolCalls) $(if ($dialogPick -and $Executor -eq 'copilot' -and $case.completeReview) { 'completeReview=ignored(copilot) ' })$(if ($Executor -eq 'copilot' -and $case.allowWrite) { 'allowWrite=ignored(copilot) ' })" } else { '' }
+            $copilotDetail = if ($copilotMeta) { "executor=copilot copilotCli=$($copilotMeta.CliVersion) hooksLoaded=$($copilotMeta.HooksLoaded) premiumRequests=$($copilotMeta.PremiumRequests) credits=$($copilotMeta.Credits) toolCalls=$($copilotMeta.ToolCalls) $(if ($copilotMeta.SubagentModels) { "subagentModels=$($copilotMeta.SubagentModels) " })$(if ($dialogPick -and $Executor -eq 'copilot' -and $case.completeReview) { 'completeReview=ignored(copilot) ' })$(if ($Executor -eq 'copilot' -and $case.allowWrite) { 'allowWrite=ignored(copilot) ' })" } else { '' }
             # B-253: the CLI can update itself between runs of one invocation; the header's version
             # is read once, so each Claude Code row records the host and model its own run reported.
             $init = @($transcript.Events | Where-Object { $_.type -eq 'system' -and $_.subtype -eq 'init' } | Select-Object -First 1)
@@ -11711,7 +11932,7 @@ if ($Executor -eq 'copilot') {
 }
 $selected = @($selected | ForEach-Object { $repeated = $_; 1..$Trials | ForEach-Object { $repeated } })
 $trialOf = @{}
-$scratch = Join-Path ([IO.Path]::GetTempPath()) ('ai-tech-lead-agent-evals-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+$scratch = Join-Path (Get-ScratchBaseDir) ('ai-tech-lead-agent-evals-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
 New-Item -ItemType Directory $scratch | Out-Null
 $version = (Get-Content -Raw (Join-Path $repo 'dist/dotnet/.claude/framework-version.json') | ConvertFrom-Json).version
 $changelogDecision = Get-ChangelogGuardDecision (Get-Content -Raw (Join-Path $repo 'CHANGELOG.md')) $version
@@ -11769,7 +11990,7 @@ foreach ($overlay in @($selected | Where-Object { $_.overlay } | ForEach-Object 
 foreach ($overlayCase in @($selected | Where-Object { $_.overlayPatch } | Sort-Object id -Unique)) {
     if (-not $overlayCase.overlay) { throw "Refusing live eval: $($overlayCase.id) names an overlayPatch but no overlay." }
     if ($Arm -ne 'framework') { continue }
-    $preflightOverlay = Join-Path ([IO.Path]::GetTempPath()) ('ai-tech-lead-overlay-preflight-' + [guid]::NewGuid().ToString('N'))
+    $preflightOverlay = Join-Path (Get-ScratchBaseDir) ('ai-tech-lead-overlay-preflight-' + [guid]::NewGuid().ToString('N'))
     try {
         Initialize-OverlayPreflight $overlayCase $preflightOverlay
     } catch { throw "Refusing live eval: $($overlayCase.id): $($_.Exception.Message)" }
@@ -11791,7 +12012,7 @@ if ($TargetPatch) {
     # Once per stack before any spend: a patch that failed inside the loop would abort the
     # invocation after paid runs (their rows are kept, marked aborted, but the rest of the selection is not measured).
     foreach ($patchStack in @($selected | ForEach-Object { if ($_.stack) { [string]$_.stack } else { 'dotnet' } } | Select-Object -Unique)) {
-        $preflight = Join-Path ([IO.Path]::GetTempPath()) ('ai-tech-lead-patch-preflight-' + [guid]::NewGuid().ToString('N'))
+        $preflight = Join-Path (Get-ScratchBaseDir) ('ai-tech-lead-patch-preflight-' + [guid]::NewGuid().ToString('N'))
         try {
             if ($WarehouseMap -in @('generated','partial')) {
                 # B-402: as in the run, the patch lands on the bootstrapped warehouse tree (Initialize-WarehouseScenario).
