@@ -249,6 +249,19 @@ paths, for scripts that must not depend on `PATH`:
 | pwsh 7 | `C:\Program Files\PowerShell\7\pwsh.exe` |
 | node | `C:\Program Files\nodejs\node.exe` |
 
+**Copilot CLI resolution and quota check.** On Windows 11, bare `copilot` can resolve to the broken
+`$env:LOCALAPPDATA\Microsoft\WindowsApps\copilot.exe` desktop-app alias (`The process has no package
+identity`) when `WindowsApps` precedes `$env:APPDATA\npm` on `PATH`; invoke `& "$env:APPDATA\npm\copilot.cmd"`
+(or the native binary under `$env:APPDATA\npm\node_modules\@github\copilot\node_modules\@github\copilot-win32-x64\copilot.exe`
+when passing multi-line `-p` prompts, since `cmd.exe` cuts `.cmd` arguments at a newline). `gh` CLI and
+`copilot` CLI store separate logins (`gh auth status` vs `copilot login`), so `gh api /copilot_internal/user`
+may report a different account or tier than evaluation runs use. One-command monthly AI-credit readiness
+probe (`0` credits when exhausted, `<0.2` when active):
+
+```powershell
+& "$env:APPDATA\npm\copilot.cmd" -C ([IO.Path]::GetTempPath()) -p "Reply OK" --model claude-haiku-4.5 --no-ask-user --sync-session=off --no-color
+```
+
 For the required hostile-code-page run, use this shape (substitute the focused suite):
 
 ```powershell

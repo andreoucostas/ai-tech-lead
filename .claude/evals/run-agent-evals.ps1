@@ -3361,9 +3361,35 @@ function Get-CopilotLegTwoMode([string]$Mode, [string]$FollowUpMode) {
     if ($FollowUpMode) { return $FollowUpMode }
     return $Mode
 }
+# Resolve the real Copilot CLI executable on Windows, skipping the Microsoft\WindowsApps\copilot.exe
+# desktop-app execution alias ("The process has no package identity") and preferring the native
+# @github/copilot platform binary over copilot.cmd so cmd.exe cannot cut multi-line prompts at newlines.
+function Resolve-CopilotExecutable([string]$AppData = $env:APPDATA, [object[]]$Candidates = $null) {
+    if (-not [string]::IsNullOrWhiteSpace($AppData)) {
+        $arch = if ([Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq [Runtime.InteropServices.Architecture]::Arm64) { 'arm64' } else { 'x64' }
+        foreach ($rel in @(
+            "npm\node_modules\@github\copilot\node_modules\@github\copilot-win32-$arch\copilot.exe",
+            "npm\node_modules\@github\copilot-win32-$arch\copilot.exe",
+            'npm\copilot.cmd'
+        )) {
+            $candidate = Join-Path $AppData $rel
+            if (Test-Path -LiteralPath $candidate -PathType Leaf) { return (Resolve-Path -LiteralPath $candidate).Path }
+        }
+    }
+    $list = if ($PSBoundParameters.ContainsKey('Candidates')) { @($Candidates) } else { @(Get-Command copilot -All -CommandType Application -ErrorAction SilentlyContinue) }
+    foreach ($entry in $list) {
+        $source = if ($entry -is [string]) { $entry } else { [string]$entry.Source }
+        if ([string]::IsNullOrWhiteSpace($source)) { continue }
+        if ($source -match '(?i)[\\/]Microsoft[\\/]WindowsApps[\\/]') { continue }
+        if (Test-Path -LiteralPath $source -PathType Leaf) { return (Resolve-Path -LiteralPath $source).Path }
+    }
+    return ''
+}
 function Invoke-CopilotProcess([string]$WorkingDirectory, [string]$Prompt, [string]$StdoutPath, [string]$ModelId, [int]$MaxAiCredits, [int]$Timeout, [string]$SessionId, [string]$UsagePath, [bool]$LoadRepoHooks, [switch]$AskUser, [string]$Mode) {
+    $copilotExe = Resolve-CopilotExecutable
+    if (-not $copilotExe) { throw 'copilot CLI is not installed or not on PATH.' }
     $psi = [Diagnostics.ProcessStartInfo]::new()
-    $psi.FileName = (Get-Command copilot).Source
+    $psi.FileName = $copilotExe
     $psi.WorkingDirectory = $WorkingDirectory
     $psi.UseShellExecute = $false
     $psi.RedirectStandardOutput = $true
@@ -7017,7 +7043,7 @@ function Invoke-ReviewAskSelfTest([string]$Temp) {
     if ((@(Get-TargetPatchPaths $unPatch) -join ',') -ne '.github/instructions/framework-rules.instructions.md') { throw 'B-416 dialog the unanswered patch does not name the carrier alone' }
     $unLines = @([IO.File]::ReadAllLines($unPatch) | Where-Object { $_ -match '^(?:\+(?!\+\+ )|-(?!-- ))' })
     $unAnchor = 'and take the answer as the developer''s go-ahead. '
-    if ($unLines.Count -ne 2 -or -not $unLines[0].StartsWith('-- Close the plan by asking for the go-ahead') -or -not $unLines[1].StartsWith('+- Close the plan by asking for the go-ahead') -or -not $unLines[0].Contains($unAnchor) -or $unLines[1] -cne ('+' + $unLines[0].Substring(1).Replace($unAnchor, $unAnchor + $sentence + ' '))) { throw "B-416 dialog the unanswered patch is not one line with the one sentence inserted after the go-ahead sentence: $($unLines -join ' | ')" }
+    if ($unLines.Count -ne 2 -or -not $unLines[0].StartsWith('-- Close the plan by asking ') -or -not $unLines[1].StartsWith('+- Close the plan by asking ') -or -not $unLines[0].Contains($unAnchor) -or $unLines[1] -cne ('+' + $unLines[0].Substring(1).Replace($unAnchor, $unAnchor + $sentence + ' '))) { throw "B-416 dialog the unanswered patch is not one line with the one sentence inserted after the go-ahead sentence: $($unLines -join ' | ')" }
     if ([Array]::IndexOf([IO.File]::ReadAllBytes($unPatch), [byte]13) -ge 0) { throw 'B-416 dialog the unanswered patch has CR line endings' }
     $unApply = Join-Path $Temp 'b416-unanswered-apply'
     try {
@@ -8641,6 +8667,54 @@ function Invoke-WarehouseScaleSelfTest([string]$Temp) {
     Write-Output 'PASS: B-466 I1 is red on an X1 loader called from a job and I2 is red on an outer-joined X2 view'
 }
 
+function Invoke-CopilotResolutionSelfTest {
+    $resDir = Join-Path ([IO.Path]::GetTempPath()) "copilot-resolve-$PID"
+    New-Item -ItemType Directory -Force $resDir | Out-Null
+    try {
+        $resArch = if ([Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq [Runtime.InteropServices.Architecture]::Arm64) { 'arm64' } else { 'x64' }
+        $winAppsStub = Join-Path $resDir 'Microsoft\WindowsApps\copilot.exe'
+        $pathReal = Join-Path $resDir 'tools\copilot.exe'
+        $roaming = Join-Path $resDir 'Roaming'
+        $npmCmd = Join-Path $roaming 'npm\copilot.cmd'
+        $npmHoistedExe = Join-Path $roaming "npm\node_modules\@github\copilot-win32-$resArch\copilot.exe"
+        $npmNestedExe = Join-Path $roaming "npm\node_modules\@github\copilot\node_modules\@github\copilot-win32-$resArch\copilot.exe"
+        foreach ($f in @($winAppsStub, $pathReal, $npmCmd)) {
+            New-Item -ItemType Directory -Force (Split-Path -Parent $f) | Out-Null
+            'stub' | Set-Content -LiteralPath $f -Encoding utf8NoBOM
+        }
+        $emptyAppData = Join-Path $resDir 'EmptyRoaming'
+        if ((Resolve-CopilotExecutable -AppData $emptyAppData -Candidates @($winAppsStub)) -cne '') {
+            throw 'Resolve-CopilotExecutable accepted the broken Microsoft\WindowsApps\copilot.exe alias when no real CLI existed'
+        }
+        if ((Resolve-CopilotExecutable -AppData $emptyAppData -Candidates @([pscustomobject]@{ Source = $winAppsStub }, [pscustomobject]@{ Source = $pathReal })) -cne (Resolve-Path -LiteralPath $pathReal).Path) {
+            throw 'Resolve-CopilotExecutable did not skip Microsoft\WindowsApps\copilot.exe in favour of a real PATH binary'
+        }
+        if ((Resolve-CopilotExecutable -AppData $roaming -Candidates @($winAppsStub, $pathReal)) -cne (Resolve-Path -LiteralPath $npmCmd).Path) {
+            throw 'Resolve-CopilotExecutable did not prefer %APPDATA%\npm\copilot.cmd when no native platform binary was present'
+        }
+        New-Item -ItemType Directory -Force (Split-Path -Parent $npmHoistedExe) | Out-Null
+        'stub' | Set-Content -LiteralPath $npmHoistedExe -Encoding utf8NoBOM
+        if ((Resolve-CopilotExecutable -AppData $roaming -Candidates @($winAppsStub)) -cne (Resolve-Path -LiteralPath $npmHoistedExe).Path) {
+            throw 'Resolve-CopilotExecutable did not prefer the hoisted native copilot.exe over copilot.cmd'
+        }
+        New-Item -ItemType Directory -Force (Split-Path -Parent $npmNestedExe) | Out-Null
+        'stub' | Set-Content -LiteralPath $npmNestedExe -Encoding utf8NoBOM
+        if ((Resolve-CopilotExecutable -AppData $roaming -Candidates @($winAppsStub)) -cne (Resolve-Path -LiteralPath $npmNestedExe).Path) {
+            throw 'Resolve-CopilotExecutable did not prefer the nested @github/copilot native copilot.exe over copilot.cmd'
+        }
+    } finally { Remove-Item -LiteralPath $resDir -Recurse -Force -ErrorAction SilentlyContinue }
+    $selfAst = [System.Management.Automation.Language.Parser]::ParseFile($PSCommandPath, [ref]$null, [ref]$null)
+    $copilotProcessText = [string]@($selfAst.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Invoke-CopilotProcess' }, $true))[0].Extent.Text
+    $selfSource = (Get-Content -Raw -LiteralPath $PSCommandPath).Replace((Get-Command Invoke-CopilotResolutionSelfTest).ScriptBlock.Ast.Extent.Text, '')
+    if ($copilotProcessText -match [regex]::Escape('(Get-Command copilot)') -or $copilotProcessText -notmatch '\bResolve-CopilotExecutable\b') {
+        throw 'Invoke-CopilotProcess still resolves bare Get-Command copilot instead of Resolve-CopilotExecutable'
+    }
+    if ($selfSource -notmatch [regex]::Escape('$agentCli = if ($Executor -eq ''copilot'') { Resolve-CopilotExecutable } else { ''claude'' }')) {
+        throw 'Live preflight does not resolve $agentCli through Resolve-CopilotExecutable for -Executor copilot'
+    }
+    Write-Output 'PASS: Copilot CLI resolution skips Microsoft\WindowsApps\copilot.exe, prefers the native @github/copilot binary over copilot.cmd, and wires both preflight and Invoke-CopilotProcess'
+}
+
 function Invoke-SelfTest {
     $temp =Join-Path ([IO.Path]::GetTempPath()) ('b41-selftest-' + [guid]::NewGuid().ToString('N'))
     try {
@@ -8648,6 +8722,7 @@ function Invoke-SelfTest {
         Invoke-ReviewRunGradeSelfTest $temp
         Invoke-ReviewBudgetGuardSelfTest $temp
         Invoke-ReviewPermissionSelfTest
+        Invoke-CopilotResolutionSelfTest
         $b467Temp = $temp + '-b467'
         try { Invoke-ReviewRunSelfTest $b467Temp } finally { Remove-Item -LiteralPath $b467Temp -Recurse -Force -ErrorAction SilentlyContinue }
         New-EvalRepo $temp
@@ -11602,8 +11677,8 @@ if (-not $Live) {
     Write-Output 'Run: pwsh -NoProfile -File .claude/evals/run-agent-evals.ps1 -Live [-Scenario route-fix] [-Model sonnet]'
     exit 2
 }
-$agentCli = if ($Executor -eq 'copilot') { 'copilot' } else { 'claude' }
-if (-not (Get-Command $agentCli -ErrorAction SilentlyContinue)) { throw "$agentCli CLI is not installed or not on PATH." }
+$agentCli = if ($Executor -eq 'copilot') { Resolve-CopilotExecutable } else { 'claude' }
+if (-not $agentCli -or -not (Get-Command $agentCli -ErrorAction SilentlyContinue)) { throw "$Executor CLI is not installed or not on PATH." }
 if (git -C $repo status --porcelain -- dist/) { throw 'Refusing live eval: dist/ differs from the checked-out release.' }
 
 $config = Get-Content -Raw $scenarioPath | ConvertFrom-Json
