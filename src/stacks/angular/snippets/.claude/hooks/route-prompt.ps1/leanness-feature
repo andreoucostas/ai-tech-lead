@@ -1,2 +1,1 @@
 - Preserve a project-evidenced service seam; otherwise add no interface, abstract class, pipe, or directive without a second consumer or correctness need. State the evidence.
-- Wrappers must add behavior. Inline shallow service methods that just call HttpClient.

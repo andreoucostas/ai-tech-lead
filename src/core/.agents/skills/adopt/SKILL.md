@@ -1,6 +1,6 @@
 ---
 name: adopt
-description: "Consolidate pre-existing AI tooling (Cursor rules, Copilot instructions, AGENTS.md, ADRs, generic docs) into the canonical framework structure with provenance review. Developer-initiated only."
+description: "Consolidate pre-existing AI instructions and docs into framework files with provenance review."
 disable-model-invocation: true
 ---
 

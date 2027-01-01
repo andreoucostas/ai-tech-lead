@@ -1,7 +1,7 @@
 ---
 name: security-gate
-description: "Security gate on changed code: spawns the security-auditor subagent, cross-checks tenant isolation and shared-library auth patterns, and records only repository-safe critical/high findings in SECURITY_FINDINGS.md. Credential incidents require restricted human handling and never mutate Git automatically."
-argument-hint: "[files (uncommitted filter) | whole-files: files | A..B | A...B; empty = uncommitted changes]"
+description: "Security gate on changed code: runs security-auditor on a frozen bundle, checks auth/tenancy patterns, and records safe critical/high findings."
+argument-hint: "[files | whole-files: files | git range]"
 ---
 
 Read `AGENTS.md`, `FRAMEWORK-CONTEXT.md`, and `.claude/commands/security-gate.md`, then execute the security review workflow defined there for the scope below. Plain files restrict `Uncommitted`; reserve `whole-files:` for explicitly labelled whole-file review, using the one JSON-array `-PathFile` shape. Use its frozen `-ScopePath` bundle and manifest SHA-256 handoff; recompute `manifest.json` SHA-256 and reject mismatch as `CANNOT EXAMINE`. Do not recompute a Git diff or look up a PR. If `Task` is unavailable, invoke the security auditor sequentially; auditor error, timeout, non-return, or unusable output is `CANNOT EXAMINE`, never `APPROVE`. Invalid or unreadable capture is `CANNOT EXAMINE`.

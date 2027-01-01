@@ -1,7 +1,7 @@
 ---
 name: design
-description: "Design-only workflow: produce a design with at least two approaches, a recommendation, and open questions; persist larger specs to specs/<slug>.md. Writes NO code. Invoke when the user wants to think through an approach before implementing."
-argument-hint: "[change to design]"
+description: "Read-only design workflow: weigh at least two approaches with recommendation, PR slices (specs/<slug>.md), and open questions; writes no code."
+argument-hint: "[change]"
 ---
 
 Read `AGENTS.md` (Repository Structure, Conventions, Architecture Decisions) and `.claude/commands/design.md`, then execute the design workflow defined there for the requirement below.

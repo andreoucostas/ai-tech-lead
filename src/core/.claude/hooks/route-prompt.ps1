@@ -30,33 +30,33 @@ $railsFix = @'
 1. Diagnose root cause first; state it before writing any code.
 2. When the repository evidences an applicable test harness, write a failing regression test BEFORE touching production code; otherwise reproduce with the strongest evidenced validation and report tests as not available — never introduce a foreign harness solely for this fix.
 3. Scope edits to requested behavior, existing caller/extension compatibility, or meaningful verification; requested cleanup/refactoring is allowed. A touched file authorizes no other cleanup/TODO. Check changed public/protected and virtual/override contracts for unrequested breaks.
-4. Derive exact regression and suite commands plus applicable build, test, format, lint, migration/deploy, and data-validation commands from repository evidence; run only safely executable applicable commands under the execution boundary above and report each unsupported category as not available.
-5. Keep unrelated Boy Scout edits out of the fix diff; list worthwhile touched-file cleanup candidates at wrap-up for a stacked follow-up branch after the base commit.
+4. Derive exact build/test/format/lint/migration-deploy/data-validation commands from repository evidence; run safely executable ones above, reporting unsupported categories as not available.
+5. Defer unrelated Boy Scout edits to wrap-up for a stacked follow-up PR.
 6. Report root cause, fix, regression-test coverage, blast radius.
 '@
 
 $railsFeature = @'
 1. Design check first — list affected layers, files to create/modify, failure modes, and the smallest high-value tests pinning Done when criteria or real branching/boundary risks when an applicable harness exists (no tests for data carriers, 1:1 mapping, or pass-throughs covered by an integration test); never add a harness incidentally.
-2. Decompose into ordered subtasks; derive exact build, test, format, lint, migration/deploy, and data-validation commands from repository evidence, then run only safely executable applicable commands under the execution boundary above after each before continuing (report unsupported categories as not available).
-3. Keep the base diff strictly scoped to requested behavior, compatibility, and verification — make no unrelated Boy Scout or unapproved tech-debt edits; list deferred Boy Scout candidates at wrap-up for a stacked follow-up branch after the base commit.
+2. Decompose into ordered subtasks; derive build/test/format/lint/migration-deploy/data-validation commands from repository evidence, running safely executable ones after each subtask (mark unsupported categories not available).
+3. Keep diff scoped to requested behavior/compatibility/verification — defer unrelated Boy Scout and unapproved debt edits to wrap-up for a stacked follow-up PR.
 4. Self-review against AGENTS.md > Conventions; flag new patterns or resolved tech debt.
 5. Present what was implemented and tested.
 
-Leanness constraints (the framework rules (`.github/instructions/framework-rules.instructions.md` › Leanness)):
+Leanness (framework rules › Leanness):
 - Place code by responsibility (Leanness #1): a new responsibility gets its own service or class even with one consumer; never bolt it onto the nearest service or subclass one.
 # @stack:leanness-feature
-- No defensive code for impossible states; no comments that restate code; no future-proofing.
+- No defensive code for impossible states; validate only at system boundaries.
 '@
 
 $railsRefactor = @'
-1. Derive exact build, test, format, lint, migration/deploy, and data-validation commands from repository evidence and establish a green baseline BEFORE touching anything; report unsupported categories as not available.
+1. Derive build/test/format/lint/migration-deploy/data-validation commands from repository evidence; establish a green baseline first (mark unsupported categories not available).
 2. If the repository has an applicable test harness but the target lacks coverage, write baseline tests FIRST; otherwise report tests as not available, use the strongest evidenced validation, and never introduce a foreign harness solely for this refactor.
 3. Refactor incrementally; run applicable checks after each meaningful change.
 4. Apply Boy Scout to every file you touched.
 5. Verify final state — no behavior should have changed.
 6. Present a before/after summary INCLUDING net LOC delta.
 
-Leanness constraints (the framework rules (`.github/instructions/framework-rules.instructions.md` › Leanness)):
+Leanness (framework rules › Leanness):
 - Trend toward less code: delete dead branches, inline single-use interfaces, abstract bases, wrappers and helpers, remove now-redundant types.
 - A refactor that grows the codebase needs an explicit reason in the summary.
 # @stack:leanness-refactor
@@ -67,7 +67,7 @@ $railsTest = @'
 2. Choose the smallest risk-relevant set: the principal behavior plus only consequential error, edge, or boundary cases; skip data carriers (DTOs/properties/constructors/enums), 1:1 mapping, duplicate same-branch inputs, and pass-throughs already covered by an integration test.
 3. Do not test framework behavior — test public behavior only.
 4. See each new behavioral test fail correctly before trusting it.
-5. Derive exact applicable build, test, format, lint, migration/deploy, and data-validation commands from repository evidence; run only safely executable applicable commands under the execution boundary above and report every unsupported category as not available.
+5. Derive build/test/format/lint/migration-deploy/data-validation commands from repository evidence; run safely executable ones above (mark unsupported categories not available).
 6. Report what was tested and what's still uncovered.
 '@
 
@@ -83,10 +83,10 @@ $railsDesign = @'
 $railsDebt = @'
 1. Read TECH_DEBT.md, including dismissed-proposal decision memory, and find active items in the specified area.
 2. Confirm each item still exists in the code (it may have been fixed already).
-3. Derive applicable tests and other validation from repository evidence; when no test harness exists, report tests as not available and use the strongest evidenced validation — never introduce a foreign harness solely for debt cleanup.
+3. Derive validation from repository evidence; without a test harness, report tests not available and use the strongest evidenced validation — never add a foreign harness for debt cleanup.
 4. Recommend fix-now vs defer per item, with reason.
 5. After fixes: update TECH_DEBT.md — remove resolved items, preserve dismissals, and do not re-propose one without naming materially changed evidence.
-6. Keep edits scoped to the approved debt items; list unrelated Boy Scout candidates on touched files at wrap-up for a stacked follow-up branch after the base commit.
+6. Keep edits scoped to approved debt items; defer unrelated Boy Scout candidates to wrap-up for a stacked follow-up PR.
 7. Report what was fixed/deferred plus the validation results and updated TECH_DEBT diff.
 '@
 
@@ -94,7 +94,7 @@ $railsReview = @'
 This is a quality gate, not a rubber stamp.
 1. Check correctness and every AGENTS.md > Conventions item per changed file.
 2. Check test quality — behavior coverage, descriptive names, regression detection.
-3. Derive and run only safely executable build, test, format, lint, migration/deploy, and data-validation commands supported by repository evidence yourself, subject to the execution boundary above; do not trust they pass, and report unsupported categories as not available.
+3. Derive and run safely executable build/test/format/lint/migration-deploy/data-validation commands from repository evidence yourself (mark unsupported categories not available).
 4. Check architecture/debt and task scope. For fixes, reject touch-only cleanup and unrequested public/protected or virtual/override breaks.
 Output: APPROVE or REQUEST CHANGES with a severity-tagged issues table.
 '@
@@ -115,7 +115,7 @@ Before writing code: if the request leaves a material gap, ASK FIRST — at most
 
 $railsExecutionSafety = @'
 ## Verification execution boundary
-Derive all six command categories, but run only safely executable verification. A recorded migration/deploy command is manual/CI-only unless repository evidence identifies that exact invocation as non-mutating validation/dry-run, or the developer explicitly authorizes execution against a known target. Otherwise report it as recorded but not run.
+Derive all six categories; run only safely executable checks. Migration/deploy is manual/CI-only unless repository evidence marks it a non-mutating dry-run/validation or the developer authorizes a known target (otherwise report recorded, not run).
 '@
 
 # The agents send the event as UTF-8. [Console]::In would decode it with the console's input code page (437, 850 or
@@ -201,7 +201,7 @@ $parts = New-Object System.Collections.Generic.List[string]
 if (-not [string]::IsNullOrEmpty($intent)) {
     $parts.Add("## Routed intent: ``$intent``")
     $parts.Add('')
-    $parts.Add("This natural-language prompt was classified as **$intent**. The rails below mirror the framework rules (``.github/instructions/framework-rules.instructions.md`` › Agentic Workflow) section 1 — the canonical definition, already in your context; they are repeated here for salience. Apply them before responding. If the actual intent differs, say so and proceed normally.")
+    $parts.Add("Classified as **$intent** (mirrors ``.github/instructions/framework-rules.instructions.md`` › Agentic Workflow §1; if actual intent differs, say so and proceed normally).")
     $parts.Add('')
     $parts.Add($railsExecutionSafety)
     $parts.Add('')

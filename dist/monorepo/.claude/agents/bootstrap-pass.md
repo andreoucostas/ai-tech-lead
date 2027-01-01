@@ -1,6 +1,6 @@
 ---
 name: bootstrap-pass
-description: Read-only worker for one selected `/bootstrap` pass (.NET A1–A7, Angular A1–A6, warehouse W1–W3, or shared A8 repository-knowledge discovery). Returns structured findings; never invoke directly.
+description: "Read-only worker for one `/bootstrap` analysis pass (.NET, Angular, warehouse, or repo-knowledge)."
 tools: Read, Grep, Glob, PowerShell
 model: inherit
 ---

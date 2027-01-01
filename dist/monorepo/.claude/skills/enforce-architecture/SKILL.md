@@ -1,12 +1,8 @@
 ---
 name: enforce-architecture
 description: >
-  Use to wire the DETERMINISTIC backstop for SOLID's Dependency Inversion and layering — fail the
-  build on dependency-direction violations. For repository-evidenced .NET and/or Angular code,
-  that can mean NetArchTest on the .NET side and dependency-cruiser on the Angular side.
-  USE FOR: "enforce architecture/layering in CI", "add NetArchTest", "add dependency-cruiser",
-  making DIP / Clean-Architecture / feature-boundary rules build-breaking rather than review-only.
-  DO NOT USE FOR: the semantic SOLID review of a diff — that is the `code-hygiene` agent / `/review`.
+  Wire deterministic CI architecture/layering checks (NetArchTest for .NET, dependency-cruiser
+  for Angular) to fail builds on dependency-direction violations. Not for diff review (/review).
 ---
 
 # Enforce architecture deterministically

@@ -1,7 +1,7 @@
 ---
 name: test
-description: "Test workflow: follow project conventions; add the smallest risk-relevant behavior set; reuse existing fixtures. Invoke when the user wants tests added or coverage raised."
-argument-hint: "[file, class, or area]"
+description: "Test workflow: add the smallest risk-relevant behavioral test set using existing fixtures and conventions."
+argument-hint: "[target]"
 ---
 
 Read `AGENTS.md` (especially Conventions > Testing and Common Tasks) and `.claude/commands/test.md`, then execute the test workflow defined there for the target below.

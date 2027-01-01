@@ -1,11 +1,9 @@
 ---
 name: enforce-architecture
 description: >
-  Use to wire the DETERMINISTIC backstop for SOLID's Dependency Inversion and layering — fail the
-  build on dependency-direction violations using a NetArchTest test project.
-  USE FOR: "enforce architecture/layering in CI", "add NetArchTest", making DIP / Clean-Architecture
-  rules build-breaking rather than review-only.
-  DO NOT USE FOR: the semantic SOLID review of a diff — that is the `code-hygiene` agent / `/review`.
+  Wire deterministic CI architecture/layering tests (NetArchTest) to fail builds on
+  dependency-direction violations. Use for "enforce architecture/layering in CI" or "add
+  NetArchTest", not diff review (/review).
 ---
 
 # Enforce architecture deterministically (.NET — NetArchTest)

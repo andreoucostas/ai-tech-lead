@@ -1,6 +1,6 @@
 ---
 name: debt
-description: "Tech-debt workflow: match TECH_DEBT.md entries for an area, confirm each still exists in code, fix or defer with rationale, update the register. Invoke for debt-cleanup requests."
+description: "Tech-debt workflow: verify TECH_DEBT.md items in code, recommend fix-now vs defer, fix approved items, and update the register."
 argument-hint: "[area or DEBT-ID]"
 ---
 

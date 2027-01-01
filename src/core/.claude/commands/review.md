@@ -1,6 +1,6 @@
 ---
-description: "Tech-lead quality gate on one frozen review bundle: dispatches applicable auditors, which read and search and are told to change nothing, derives and runs repository-evidenced verification, applies senior judgement, and returns APPROVE or REQUEST CHANGES. Invoke when completed work needs the full gate, not for a quick inline question."
-argument-hint: "[files (uncommitted filter) | whole-files: files | A..B | A...B; empty = uncommitted changes]"
+description: "Full quality gate on a frozen diff bundle: dispatches review agents, runs evidenced checks, and returns APPROVE or REQUEST CHANGES."
+argument-hint: "[files | whole-files: files | git range]"
 ---
 
 Review code as a senior tech lead. This is a quality gate, not a rubber stamp — hold every changed line to AGENTS.md > Conventions.

@@ -1,6 +1,6 @@
 ---
-description: "Security gate on changed code: spawns the security-auditor subagent, cross-checks tenant isolation and shared-library auth patterns, and records only repository-safe critical/high findings in SECURITY_FINDINGS.md. Credential incidents require restricted human handling and never mutate Git automatically."
-argument-hint: "[files (uncommitted filter) | whole-files: files | A..B | A...B; empty = uncommitted changes]"
+description: "Security gate on changed code: runs security-auditor on a frozen bundle, checks auth/tenancy patterns, and records safe critical/high findings."
+argument-hint: "[files | whole-files: files | git range]"
 ---
 
 Run a security review of changed code as a senior tech lead. This is a quality gate, not a rubber stamp — every finding must be acted on, deferred with rationale, or rejected with rationale.

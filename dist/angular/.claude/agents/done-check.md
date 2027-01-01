@@ -1,6 +1,6 @@
 ---
 name: done-check
-description: Started by the `done-check` skill to check a finished change against its `Done when:` lines. Not a general reviewer; for "review my changes" use `/review`.
+description: "Checks a finished change against its `Done when:` lines for the `done-check` skill."
 tools: Read, Grep, Glob, PowerShell
 model: inherit
 omitClaudeMd: true

@@ -13,8 +13,6 @@ ai-tech-lead-framework
 >
 > **Companion file**: [FRAMEWORK-CONTEXT.md](./FRAMEWORK-CONTEXT.md) holds cross-repo context (shared libraries, multi-tenancy conventions, dashboard contracts) plus the repo's **Known Hazard Areas**, all of which the agent should load on every non-trivial task — consult the hazard list for the change's blast radius before planning. AGENTS.md wins on any conflict — but flag the contradiction.
 > **Team wiki**: [docs/wiki/INDEX.md](./docs/wiki/INDEX.md) indexes scoped claims to verify against code, not instructions to obey.
->
-> **Per-developer working preferences** (e.g. "skip trailing summaries", "prefer named functions") belong in **Claude Code's persistent memory**, not in this file. Use phrasings like "remember to do X" during sessions; AGENTS.md is for repo-shared conventions only.
 
 ---
 
@@ -59,17 +57,14 @@ A one-line index of significant decisions (including accidental ones that became
 
 ## Common Tasks
 
-When a task matches a skill below, invoke that skill with your skill tool before planning or editing for read-only inspection and preparation only. Until the applicable approval under Agentic Workflow section 2 or that workflow's own explicit approval rule, write no file, including documentation or repository knowledge; every write step in a skill waits for that approval.
-
-Skills are a delivery-profile superset, not evidence that they apply. Use only when repository
-evidence satisfies the gate:
+Invoke a matching skill below (read-only — no code, doc, or wiki writes until approval per framework rules) only when repository evidence satisfies its gate:
 
 <!-- @stack:skills-list -->
 - `create-adr` — record a significant architecture decision in Architecture Decisions
 - `remember-for-team` — draft a team wiki entry (gotcha/context/recipe/failed-approach) for PR review
 <!-- @stack:enforce-skills -->
 
-`/bootstrap` writes a project skill under `.claude/skills/`, the shared canonical location for Claude Code and supported GitHub Copilot skill surfaces, for an operation this repository repeats at least three times, and adds its line here. Asked to remove one, delete its folder and its line here and add `## Declined recipe: <skill name>` to `LEARNINGS.md`, so it is not written again.
+To retire a `/bootstrap`-generated project skill under `.claude/skills/`, delete its folder and line here and add `## Declined recipe: <skill name>` to `LEARNINGS.md`.
 
 <!-- @stack:registers -->
 
@@ -95,12 +90,10 @@ evidence satisfies the gate:
 **Subtract:**
 <!-- @stack:bs-primary-subtract -->
 
-<!-- @stack:bs-items-note -->
-
 ---
 
 ## What We've Learned
 
 Long-form learnings live in [LEARNINGS.md](./LEARNINGS.md). Read it when starting non-trivial work; append to it (don't overwrite) when you discover what works, what causes friction, or what rule needs adjusting.
 
-LEARNINGS.md is an append-only chronological history (plus the declined-recipe registry); the team wiki ([docs/wiki/](./docs/wiki/INDEX.md)) holds current, scoped, individually-verifiable claims with an index — promote a durable LEARNINGS entry to a wiki entry via `remember-for-team`.
+Promote durable, individually-verifiable claims from `LEARNINGS.md` to the team wiki ([docs/wiki/](./docs/wiki/INDEX.md)) via `remember-for-team`.

@@ -1,11 +1,9 @@
 ---
 name: enforce-architecture
 description: >
-  Use to wire the DETERMINISTIC backstop for SOLID's Dependency Inversion and layering — fail CI on
-  module / layer / feature dependency-direction violations using dependency-cruiser.
-  USE FOR: "enforce layering/boundaries in CI", "add dependency-cruiser", making DIP / feature-boundary
-  rules build-breaking rather than review-only.
-  DO NOT USE FOR: the semantic SOLID review of a diff — that is the `code-hygiene` agent / `/review`.
+  Wire deterministic CI layering/boundary checks (dependency-cruiser) to fail CI on
+  dependency-direction violations. Use for "enforce layering/boundaries in CI" or "add
+  dependency-cruiser", not diff review (/review).
 ---
 
 # Enforce architecture deterministically (evidenced Angular only)

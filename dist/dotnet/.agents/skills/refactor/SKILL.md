@@ -1,7 +1,7 @@
 ---
 name: refactor
-description: "Behavior-preserving refactor workflow: derive applicable verification from repository evidence, establish a green baseline, add characterization coverage where a harness exists, refactor incrementally, and report net LOC delta."
-argument-hint: "[target code and goal]"
+description: "Behavior-preserving refactor: green baseline, characterization tests where a harness exists, verified steps, and net LOC delta."
+argument-hint: "[target and goal]"
 ---
 
 Read `AGENTS.md` and `.claude/commands/refactor.md` in this repository, then execute the refactor workflow defined there for the target below.

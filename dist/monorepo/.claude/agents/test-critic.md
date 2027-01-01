@@ -1,6 +1,6 @@
 ---
 name: test-critic
-description: Integrity audit of in-scope tests/specs, using profile guidance only when evidenced. Finds tests that survive broken code, weak assertions, over-mocking, coupling, and nondeterminism; used by `/review`.
+description: "Test/spec-integrity auditor for `/review` (catches tests surviving broken code, weak assertions, over-mocking)."
 tools: Read, Grep, Glob, PowerShell
 model: inherit
 omitClaudeMd: true

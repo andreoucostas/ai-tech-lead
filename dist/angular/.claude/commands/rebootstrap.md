@@ -1,5 +1,5 @@
 ---
-description: "Re-align the framework after drift: refresh conventions, hazards, and bounded repository-knowledge discovery against the current codebase; respects declined-recipe history in LEARNINGS.md. Developer-initiated only."
+description: "Refresh conventions, hazards, and repo-knowledge discovery after codebase drift."
 disable-model-invocation: true
 ---
 

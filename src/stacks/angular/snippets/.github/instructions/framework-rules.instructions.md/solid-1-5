@@ -1,3 +1,3 @@
 1. **Single Responsibility** — one reason to change; honour the smart/dumb split; more than ~5 injected collaborators, or a name needing "And"/"Manager", means split.
 2. **Open/Closed** — a `switch`/`if` over a type/enum code gets polymorphism at its **third** arm, not before.
-5. **Dependency Inversion** — as Leanness #2: a seam only where project evidence or a correctness need requires one; data carriers get none.
+5. **Dependency Inversion** — per Leanness #2 (seams from project evidence only).

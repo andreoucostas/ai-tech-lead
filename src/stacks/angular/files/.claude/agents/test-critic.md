@@ -1,6 +1,6 @@
 ---
 name: test-critic
-description: Integrity audit of in-scope specs, using Angular guidance only when evidenced. Finds specs that survive broken code, weak expectations, over-mocking, coupling, and nondeterminism; used by `/review`.
+description: "Spec-integrity auditor for `/review` (catches specs surviving broken code, weak expectations, over-mocking)."
 tools: Read, Grep, Glob, PowerShell
 model: inherit
 omitClaudeMd: true

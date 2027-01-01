@@ -1,6 +1,6 @@
 ---
-description: "Behavior-preserving refactor workflow: derive applicable verification from repository evidence, establish a green baseline, add characterization coverage where a harness exists, refactor incrementally, and report net LOC delta."
-argument-hint: "[target code and goal]"
+description: "Behavior-preserving refactor: green baseline, characterization tests where a harness exists, verified steps, and net LOC delta."
+argument-hint: "[target and goal]"
 ---
 
 Refactor code in this repository without changing behavior. Select only the technologies evidenced in the target area; do not infer both application stacks from this framework distribution. Every decision must comply with the conventions in AGENTS.md.

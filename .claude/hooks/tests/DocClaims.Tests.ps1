@@ -347,7 +347,7 @@ function Assert-VerificationOwnershipContracts {
             $text = Read-Utf8Text $path
             $normalized = [regex]::Replace($text, '\s+', ' ')
             $requiredOwnership = if ($relative -eq '.github/instructions/framework-rules.instructions.md') {
-                @('framework-owned/overwritten', 'framework-retirements.json', 'application-command, evidence', 'report separately from application verification')
+                @('framework-owned/overwritten', 'framework-retirements.json', 'never application verification', 'report separately from application verification')
             } else {
                 @('framework-owned/overwritten', 'framework-retirements.json', 'application-command evidence', 'report framework checks separately')
             }
@@ -760,18 +760,17 @@ function Assert-PrePlanSkillWritesWaitForApproval {
     foreach ($dist in $DistEntries) {
         $carriers = @(
             @{ Path = 'AGENTS.md'; Required = @(
-                'before planning or editing for read-only inspection and preparation only',
-                'Agentic Workflow section 2',
-                'write no file, including documentation or repository knowledge',
-                'every write step in a skill waits for that approval',
-                'own explicit approval rule'
+                'read-only',
+                'no code, doc, or wiki writes until approval',
+                'framework rules',
+                'only when repository evidence satisfies its gate'
             ) }
             @{ Path = '.github/instructions/framework-rules.instructions.md'; Required = @(
                 'before planning or editing for read-only inspection and preparation only',
-                'applicable approval under section 2',
-                'write no file, including documentation or repository knowledge',
-                'every write step in a skill waits for that approval',
-                'own explicit approval rule'
+                'approval under section 2',
+                'write no file (code, docs, or repository knowledge)',
+                'every skill write step waits for approval',
+                'explicit approval rule'
             ) }
             @{ Path = '.claude/skills/create-adr/SKILL.md'; Required = @(
                 'prepare the ADR in chat only',

@@ -1,6 +1,6 @@
 ---
 name: security-auditor
-description: .NET security audit, used only when that profile is evidenced. Covers injection, auth, secrets, sensitive data, and crypto; used by `/security-gate`.
+description: ".NET security auditor for `/security-gate` (injection, auth, secrets, data exposure, crypto)."
 tools: Read, Grep, Glob, PowerShell
 model: inherit
 omitClaudeMd: true

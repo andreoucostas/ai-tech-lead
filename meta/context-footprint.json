@@ -13,93 +13,93 @@
       "static.claude": [
         {
           "path": ".claude/agents/bootstrap-pass.md#frontmatter",
-          "chars": 277,
-          "tok": 69
+          "chars": 185,
+          "tok": 46
         },
         {
           "path": ".claude/agents/code-hygiene.md#frontmatter",
-          "chars": 292,
-          "tok": 73
+          "chars": 213,
+          "tok": 53
         },
         {
           "path": ".claude/agents/done-check.md#frontmatter",
-          "chars": 264,
-          "tok": 66
+          "chars": 194,
+          "tok": 48
         },
         {
           "path": ".claude/agents/security-auditor.md#frontmatter",
-          "chars": 264,
-          "tok": 66
+          "chars": 210,
+          "tok": 52
         },
         {
           "path": ".claude/agents/test-critic.md#frontmatter",
-          "chars": 303,
-          "tok": 76
+          "chars": 218,
+          "tok": 54
         },
         {
           "path": ".claude/commands/address-comments.md#frontmatter",
-          "chars": 329,
-          "tok": 82
+          "chars": 223,
+          "tok": 56
         },
         {
           "path": ".claude/commands/adopt.md#frontmatter",
-          "chars": 247,
-          "tok": 62
+          "chars": 149,
+          "tok": 37
         },
         {
           "path": ".claude/commands/bootstrap.md#frontmatter",
-          "chars": 247,
-          "tok": 62
+          "chars": 149,
+          "tok": 37
         },
         {
           "path": ".claude/commands/debt.md#frontmatter",
-          "chars": 237,
-          "tok": 59
+          "chars": 186,
+          "tok": 46
         },
         {
           "path": ".claude/commands/design.md#frontmatter",
-          "chars": 300,
-          "tok": 75
+          "chars": 192,
+          "tok": 48
         },
         {
           "path": ".claude/commands/docs-sync.md#frontmatter",
-          "chars": 259,
-          "tok": 65
+          "chars": 132,
+          "tok": 33
         },
         {
           "path": ".claude/commands/feature.md#frontmatter",
-          "chars": 236,
-          "tok": 59
+          "chars": 165,
+          "tok": 41
         },
         {
           "path": ".claude/commands/fix.md#frontmatter",
-          "chars": 263,
-          "tok": 66
+          "chars": 192,
+          "tok": 48
         },
         {
           "path": ".claude/commands/rebootstrap.md#frontmatter",
-          "chars": 269,
-          "tok": 67
+          "chars": 135,
+          "tok": 34
         },
         {
           "path": ".claude/commands/refactor.md#frontmatter",
-          "chars": 291,
-          "tok": 73
+          "chars": 186,
+          "tok": 46
         },
         {
           "path": ".claude/commands/review.md#frontmatter",
-          "chars": 471,
-          "tok": 118
+          "chars": 213,
+          "tok": 53
         },
         {
           "path": ".claude/commands/security-gate.md#frontmatter",
-          "chars": 439,
-          "tok": 110
+          "chars": 225,
+          "tok": 56
         },
         {
           "path": ".claude/commands/test.md#frontmatter",
-          "chars": 235,
-          "tok": 59
+          "chars": 156,
+          "tok": 39
         },
         {
           "path": ".claude/rules/framework.md",
@@ -133,8 +133,8 @@
         },
         {
           "path": ".claude/skills/enforce-architecture/SKILL.md#frontmatter",
-          "chars": 480,
-          "tok": 120
+          "chars": 266,
+          "tok": 66
         },
         {
           "path": ".claude/skills/enforce-standards/SKILL.md#frontmatter",
@@ -158,13 +158,13 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 20879,
-          "tok": 5220
+          "chars": 18793,
+          "tok": 4698
         },
         {
           "path": "AGENTS.md",
-          "chars": 7571,
-          "tok": 1893
+          "chars": 6199,
+          "tok": 1550
         }
       ],
       "static.copilot": [
@@ -175,13 +175,13 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 20879,
-          "tok": 5220
+          "chars": 18793,
+          "tok": 4698
         },
         {
           "path": "AGENTS.md",
-          "chars": 7571,
-          "tok": 1893
+          "chars": 6199,
+          "tok": 1550
         }
       ],
       "instructed": [
@@ -261,38 +261,38 @@
       "prompt": [
         {
           "path": "fixture/route-prompt/intent/debt",
-          "chars": 1480,
-          "tok": 370
+          "chars": 1085,
+          "tok": 271
         },
         {
           "path": "fixture/route-prompt/intent/design",
-          "chars": 1760,
-          "tok": 440
+          "chars": 1460,
+          "tok": 365
         },
         {
           "path": "fixture/route-prompt/intent/feature",
-          "chars": 3452,
-          "tok": 863
+          "chars": 2830,
+          "tok": 708
         },
         {
           "path": "fixture/route-prompt/intent/fix",
-          "chars": 2944,
-          "tok": 736
+          "chars": 2443,
+          "tok": 611
         },
         {
           "path": "fixture/route-prompt/intent/refactor",
-          "chars": 2982,
-          "tok": 746
+          "chars": 2568,
+          "tok": 642
         },
         {
           "path": "fixture/route-prompt/intent/review",
-          "chars": 1480,
-          "tok": 370
+          "chars": 1085,
+          "tok": 271
         },
         {
           "path": "fixture/route-prompt/intent/test",
-          "chars": 2601,
-          "tok": 650
+          "chars": 2215,
+          "tok": 554
         },
         {
           "path": "fixture/route-prompt/security-only",
@@ -301,8 +301,8 @@
         },
         {
           "path": "fixture/route-prompt/worst/fix-security",
-          "chars": 4297,
-          "tok": 1074
+          "chars": 3796,
+          "tok": 949
         }
       ],
       "ondemand-info": [
@@ -452,93 +452,93 @@
       "static.claude": [
         {
           "path": ".claude/agents/bootstrap-pass.md#frontmatter",
-          "chars": 244,
-          "tok": 61
+          "chars": 156,
+          "tok": 39
         },
         {
           "path": ".claude/agents/code-hygiene.md#frontmatter",
-          "chars": 300,
-          "tok": 75
+          "chars": 221,
+          "tok": 55
         },
         {
           "path": ".claude/agents/done-check.md#frontmatter",
-          "chars": 264,
-          "tok": 66
+          "chars": 194,
+          "tok": 48
         },
         {
           "path": ".claude/agents/security-auditor.md#frontmatter",
-          "chars": 260,
-          "tok": 65
+          "chars": 206,
+          "tok": 52
         },
         {
           "path": ".claude/agents/test-critic.md#frontmatter",
-          "chars": 308,
-          "tok": 77
+          "chars": 220,
+          "tok": 55
         },
         {
           "path": ".claude/commands/address-comments.md#frontmatter",
-          "chars": 329,
-          "tok": 82
+          "chars": 223,
+          "tok": 56
         },
         {
           "path": ".claude/commands/adopt.md#frontmatter",
-          "chars": 247,
-          "tok": 62
+          "chars": 149,
+          "tok": 37
         },
         {
           "path": ".claude/commands/bootstrap.md#frontmatter",
-          "chars": 256,
-          "tok": 64
+          "chars": 156,
+          "tok": 39
         },
         {
           "path": ".claude/commands/debt.md#frontmatter",
-          "chars": 237,
-          "tok": 59
+          "chars": 186,
+          "tok": 46
         },
         {
           "path": ".claude/commands/design.md#frontmatter",
-          "chars": 300,
-          "tok": 75
+          "chars": 192,
+          "tok": 48
         },
         {
           "path": ".claude/commands/docs-sync.md#frontmatter",
-          "chars": 259,
-          "tok": 65
+          "chars": 132,
+          "tok": 33
         },
         {
           "path": ".claude/commands/feature.md#frontmatter",
-          "chars": 236,
-          "tok": 59
+          "chars": 165,
+          "tok": 41
         },
         {
           "path": ".claude/commands/fix.md#frontmatter",
-          "chars": 263,
-          "tok": 66
+          "chars": 192,
+          "tok": 48
         },
         {
           "path": ".claude/commands/rebootstrap.md#frontmatter",
-          "chars": 269,
-          "tok": 67
+          "chars": 135,
+          "tok": 34
         },
         {
           "path": ".claude/commands/refactor.md#frontmatter",
-          "chars": 291,
-          "tok": 73
+          "chars": 186,
+          "tok": 46
         },
         {
           "path": ".claude/commands/review.md#frontmatter",
-          "chars": 471,
-          "tok": 118
+          "chars": 213,
+          "tok": 53
         },
         {
           "path": ".claude/commands/security-gate.md#frontmatter",
-          "chars": 439,
-          "tok": 110
+          "chars": 225,
+          "tok": 56
         },
         {
           "path": ".claude/commands/test.md#frontmatter",
-          "chars": 235,
-          "tok": 59
+          "chars": 156,
+          "tok": 39
         },
         {
           "path": ".claude/rules/framework.md",
@@ -567,8 +567,8 @@
         },
         {
           "path": ".claude/skills/enforce-architecture/SKILL.md#frontmatter",
-          "chars": 493,
-          "tok": 123
+          "chars": 271,
+          "tok": 68
         },
         {
           "path": ".claude/skills/enforce-standards/SKILL.md#frontmatter",
@@ -582,13 +582,13 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 20054,
-          "tok": 5014
+          "chars": 18117,
+          "tok": 4529
         },
         {
           "path": "AGENTS.md",
-          "chars": 8325,
-          "tok": 2081
+          "chars": 6851,
+          "tok": 1713
         }
       ],
       "static.copilot": [
@@ -599,13 +599,13 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 20054,
-          "tok": 5014
+          "chars": 18117,
+          "tok": 4529
         },
         {
           "path": "AGENTS.md",
-          "chars": 8325,
-          "tok": 2081
+          "chars": 6851,
+          "tok": 1713
         }
       ],
       "instructed": [
@@ -685,38 +685,38 @@
       "prompt": [
         {
           "path": "fixture/route-prompt/intent/debt",
-          "chars": 1480,
-          "tok": 370
+          "chars": 1085,
+          "tok": 271
         },
         {
           "path": "fixture/route-prompt/intent/design",
-          "chars": 1760,
-          "tok": 440
+          "chars": 1460,
+          "tok": 365
         },
         {
           "path": "fixture/route-prompt/intent/feature",
-          "chars": 3485,
-          "tok": 871
+          "chars": 2831,
+          "tok": 708
         },
         {
           "path": "fixture/route-prompt/intent/fix",
-          "chars": 2944,
-          "tok": 736
+          "chars": 2443,
+          "tok": 611
         },
         {
           "path": "fixture/route-prompt/intent/refactor",
-          "chars": 2989,
-          "tok": 747
+          "chars": 2575,
+          "tok": 644
         },
         {
           "path": "fixture/route-prompt/intent/review",
-          "chars": 1480,
-          "tok": 370
+          "chars": 1085,
+          "tok": 271
         },
         {
           "path": "fixture/route-prompt/intent/test",
-          "chars": 2601,
-          "tok": 650
+          "chars": 2215,
+          "tok": 554
         },
         {
           "path": "fixture/route-prompt/security-only",
@@ -725,8 +725,8 @@
         },
         {
           "path": "fixture/route-prompt/worst/fix-security",
-          "chars": 4100,
-          "tok": 1025
+          "chars": 3599,
+          "tok": 900
         }
       ],
       "ondemand-info": [
@@ -861,93 +861,93 @@
       "static.claude": [
         {
           "path": ".claude/agents/bootstrap-pass.md#frontmatter",
-          "chars": 294,
-          "tok": 74
+          "chars": 194,
+          "tok": 48
         },
         {
           "path": ".claude/agents/code-hygiene.md#frontmatter",
-          "chars": 309,
-          "tok": 77
+          "chars": 226,
+          "tok": 56
         },
         {
           "path": ".claude/agents/done-check.md#frontmatter",
-          "chars": 264,
-          "tok": 66
+          "chars": 194,
+          "tok": 48
         },
         {
           "path": ".claude/agents/security-auditor.md#frontmatter",
-          "chars": 287,
-          "tok": 72
+          "chars": 225,
+          "tok": 56
         },
         {
           "path": ".claude/agents/test-critic.md#frontmatter",
-          "chars": 312,
-          "tok": 78
+          "chars": 223,
+          "tok": 56
         },
         {
           "path": ".claude/commands/address-comments.md#frontmatter",
-          "chars": 329,
-          "tok": 82
+          "chars": 223,
+          "tok": 56
         },
         {
           "path": ".claude/commands/adopt.md#frontmatter",
-          "chars": 247,
-          "tok": 62
+          "chars": 149,
+          "tok": 37
         },
         {
           "path": ".claude/commands/bootstrap.md#frontmatter",
-          "chars": 269,
-          "tok": 67
+          "chars": 150,
+          "tok": 38
         },
         {
           "path": ".claude/commands/debt.md#frontmatter",
-          "chars": 237,
-          "tok": 59
+          "chars": 186,
+          "tok": 46
         },
         {
           "path": ".claude/commands/design.md#frontmatter",
-          "chars": 300,
-          "tok": 75
+          "chars": 192,
+          "tok": 48
         },
         {
           "path": ".claude/commands/docs-sync.md#frontmatter",
-          "chars": 259,
-          "tok": 65
+          "chars": 132,
+          "tok": 33
         },
         {
           "path": ".claude/commands/feature.md#frontmatter",
-          "chars": 236,
-          "tok": 59
+          "chars": 165,
+          "tok": 41
         },
         {
           "path": ".claude/commands/fix.md#frontmatter",
-          "chars": 263,
-          "tok": 66
+          "chars": 192,
+          "tok": 48
         },
         {
           "path": ".claude/commands/rebootstrap.md#frontmatter",
-          "chars": 269,
-          "tok": 67
+          "chars": 135,
+          "tok": 34
         },
         {
           "path": ".claude/commands/refactor.md#frontmatter",
-          "chars": 291,
-          "tok": 73
+          "chars": 186,
+          "tok": 46
         },
         {
           "path": ".claude/commands/review.md#frontmatter",
-          "chars": 471,
-          "tok": 118
+          "chars": 213,
+          "tok": 53
         },
         {
           "path": ".claude/commands/security-gate.md#frontmatter",
-          "chars": 439,
-          "tok": 110
+          "chars": 225,
+          "tok": 56
         },
         {
           "path": ".claude/commands/test.md#frontmatter",
-          "chars": 235,
-          "tok": 59
+          "chars": 156,
+          "tok": 39
         },
         {
           "path": ".claude/rules/framework.md",
@@ -981,8 +981,8 @@
         },
         {
           "path": ".claude/skills/enforce-architecture/SKILL.md#frontmatter",
-          "chars": 632,
-          "tok": 158
+          "chars": 242,
+          "tok": 60
         },
         {
           "path": ".claude/skills/enforce-standards/SKILL.md#frontmatter",
@@ -1006,13 +1006,13 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 21578,
-          "tok": 5394
+          "chars": 19492,
+          "tok": 4873
         },
         {
           "path": "AGENTS.md",
-          "chars": 9617,
-          "tok": 2404
+          "chars": 8142,
+          "tok": 2036
         }
       ],
       "static.copilot": [
@@ -1023,13 +1023,13 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 21578,
-          "tok": 5394
+          "chars": 19492,
+          "tok": 4873
         },
         {
           "path": "AGENTS.md",
-          "chars": 9617,
-          "tok": 2404
+          "chars": 8142,
+          "tok": 2036
         }
       ],
       "instructed": [
@@ -1109,38 +1109,38 @@
       "prompt": [
         {
           "path": "fixture/route-prompt/intent/debt",
-          "chars": 1480,
-          "tok": 370
+          "chars": 1085,
+          "tok": 271
         },
         {
           "path": "fixture/route-prompt/intent/design",
-          "chars": 1760,
-          "tok": 440
+          "chars": 1460,
+          "tok": 365
         },
         {
           "path": "fixture/route-prompt/intent/feature",
-          "chars": 3515,
-          "tok": 879
+          "chars": 2847,
+          "tok": 712
         },
         {
           "path": "fixture/route-prompt/intent/fix",
-          "chars": 2944,
-          "tok": 736
+          "chars": 2443,
+          "tok": 611
         },
         {
           "path": "fixture/route-prompt/intent/refactor",
-          "chars": 2989,
-          "tok": 747
+          "chars": 2575,
+          "tok": 644
         },
         {
           "path": "fixture/route-prompt/intent/review",
-          "chars": 1480,
-          "tok": 370
+          "chars": 1085,
+          "tok": 271
         },
         {
           "path": "fixture/route-prompt/intent/test",
-          "chars": 2601,
-          "tok": 650
+          "chars": 2215,
+          "tok": 554
         },
         {
           "path": "fixture/route-prompt/security-only",
@@ -1149,8 +1149,8 @@
         },
         {
           "path": "fixture/route-prompt/worst/fix-security",
-          "chars": 4712,
-          "tok": 1178
+          "chars": 4211,
+          "tok": 1053
         }
       ],
       "ondemand-info": [
@@ -1299,30 +1299,30 @@
   },
   "derived": {
     "dotnet": {
-      "static.claude.chars": 38027,
-      "static.claude.tok": 9507,
-      "static.copilot.chars": 28527,
-      "static.copilot.tok": 7132,
-      "prompt.max.chars": 4297,
-      "prompt.max.tok": 1074
+      "static.claude.chars": 32455,
+      "static.claude.tok": 8114,
+      "static.copilot.chars": 25069,
+      "static.copilot.tok": 6267,
+      "prompt.max.chars": 3796,
+      "prompt.max.tok": 949
     },
     "angular": {
-      "static.claude.chars": 36190,
-      "static.claude.tok": 9048,
-      "static.copilot.chars": 28456,
-      "static.copilot.tok": 7114,
-      "prompt.max.chars": 4100,
-      "prompt.max.tok": 1025
+      "static.claude.chars": 30656,
+      "static.claude.tok": 7664,
+      "static.copilot.chars": 25045,
+      "static.copilot.tok": 6261,
+      "prompt.max.chars": 3599,
+      "prompt.max.tok": 900
     },
     "monorepo": {
-      "static.claude.chars": 41103,
-      "static.claude.tok": 10276,
-      "static.copilot.chars": 31272,
-      "static.copilot.tok": 7818,
-      "prompt.max.chars": 4712,
-      "prompt.max.tok": 1178
+      "static.claude.chars": 35207,
+      "static.claude.tok": 8802,
+      "static.copilot.chars": 27711,
+      "static.copilot.tok": 6928,
+      "prompt.max.chars": 4211,
+      "prompt.max.tok": 1053
     },
-    "monorepo-claude-ratio-permille": 1081
+    "monorepo-claude-ratio-permille": 1085
   },
   "_notes": [
     "Claude frontmatter is a stable over-approximation of harness injection.",

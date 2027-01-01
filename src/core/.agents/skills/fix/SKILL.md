@@ -1,7 +1,7 @@
 ---
 name: fix
-description: "Bug-fix workflow: diagnose and reproduce first, use a red regression test when an evidenced harness exists, apply the minimal fix, and defer unrelated Boy Scout candidates to a stacked PR."
-argument-hint: "[bug description or failing test]"
+description: "Bug-fix workflow: diagnose root cause, write a failing regression test first when a harness exists, apply minimal fix, and defer cleanup."
+argument-hint: "[bug or test]"
 ---
 
 Read `AGENTS.md` and `.claude/commands/fix.md` in this repository, then execute the fix workflow defined there for the bug below.

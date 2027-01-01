@@ -3015,9 +3015,10 @@ $cdReworded = '- Services: scoped, except the cache, which is a singleton.'
 }
 # Old-layout angular installs, committed: after the layout move AGENTS.md holds this release's Common Tasks lines and the
 # Architecture Decisions comment line; a team line right under the old /bootstrap line (not a rename) keeps it, named.
-$oslCtIntro = @('Skills are a delivery-profile superset, not evidence that they apply. Use only when repository', 'evidence satisfies the gate:')
-$oslCtBootstrap = '`/bootstrap` writes a project skill under `.claude/skills/`, the shared canonical location for Claude Code and supported GitHub Copilot skill surfaces, for an operation this repository repeats at least three times, and adds its line here. Asked to remove one, delete its folder and its line here and add `## Declined recipe: <skill name>` to `LEARNINGS.md`, so it is not written again.'
-$oslCtRegisters = '**Registers**: [TECH_DEBT.md](./TECH_DEBT.md) tracks delivery debt. [SECURITY_FINDINGS.md](./SECURITY_FINDINGS.md) tracks security findings separately with remediation SLAs (Critical = 7 days, High = 30 days). Do not merge them — audit teams treat these differently. Security findings come from `/security-gate` and the `security-auditor` agent, not from feature work. AI-assisted file changes are appended to [.claude/ai-audit.log](./.claude/ai-audit.log) automatically by the PostToolUse hook.'
+$oslCtIntro = @('Invoke a matching skill below (read-only — no code, doc, or wiki writes until approval per framework rules) only when repository evidence satisfies its gate:')
+$oslCtBootstrap = 'To retire a `/bootstrap`-generated project skill under `.claude/skills/`, delete its folder and line here and add `## Declined recipe: <skill name>` to `LEARNINGS.md`.'
+$oslCtRegistersOld = '**Registers**: [TECH_DEBT.md](./TECH_DEBT.md) tracks delivery debt. [SECURITY_FINDINGS.md](./SECURITY_FINDINGS.md) tracks security findings separately with remediation SLAs (Critical = 7 days, High = 30 days). Do not merge them — audit teams treat these differently. Security findings come from `/security-review` and the `security-auditor` agent, not from feature work. AI-assisted file changes are appended to [.claude/ai-audit.log](./.claude/ai-audit.log) automatically by the PostToolUse hook.'
+$oslCtRegisters = '**Registers**: [TECH_DEBT.md](./TECH_DEBT.md) tracks delivery debt; [SECURITY_FINDINGS.md](./SECURITY_FINDINGS.md) tracks security findings separately via `/security-gate` — never merge them.'
 $oslAdComment = '     added by the create-adr skill. Rationale: AGENTS.md loads on nearly every agent turn and'
 function Get-OslSection {
     param([string]$Text, [string]$Heading)
@@ -3058,13 +3059,12 @@ function Invoke-OslOldLayout {
         Assert ($run.Claude.Contains('Recipes live as **skills**') -and $run.Claude.Contains('Skills are mirrored to `.github/skills/`') -and $run.Claude.Contains('`/security-review` and the `security-auditor`')) 'calibration: the v0.76.0 CLAUDE.md lacks the old Common Tasks lines'
         Assert ((Get-CopilotLines $run.Out '^\s*moved: CLAUDE\.md -> AGENTS\.md').Count -eq 1) "calibration: the layout move did not run. Output:`n$($run.Out)"
         $tasks = Get-OslSection $run.Agents '## Common Tasks'
-        $at = [array]::IndexOf($tasks, $oslCtIntro[0])
-        Assert ($at -ge 0 -and $tasks[$at + 1] -ceq $oslCtIntro[1]) "Common Tasks lacks today's two-line opening: $($tasks -join ' | ')"
+        Assert ($tasks -ccontains $oslCtIntro[0]) "Common Tasks lacks today's opening: $($tasks -join ' | ')"
         Assert ($tasks -ccontains $oslCtBootstrap -and $tasks -ccontains $oslCtRegisters) "Common Tasks lacks today's /bootstrap or Registers line: $($tasks -join ' | ')"
         Assert (@($tasks | Where-Object { $_.Contains('Recipes live as') -or $_.Contains('.github/skills') -or $_.Contains('/security-review') }).Count -eq 0) "an old Common Tasks line is left: $($tasks -join ' | ')"
         Assert ((Get-OslSection $run.Agents '## Architecture Decisions') -ccontains $oslAdComment) "the Architecture Decisions comment does not name AGENTS.md: $((Get-OslSection $run.Agents '## Architecture Decisions') -join ' | ')"
-        # B-595: its old placeholder lines and skill lines are updated in the same NOTICE.
-        Assert ((Get-CopilotLines $run.Out "updating 11 old template lines in AGENTS\.md > Codebase Context, > Repository Structure, > Conventions, > Architecture Decisions and > Common Tasks to this release's wording").Count -eq 1) "expected one NOTICE counting 11 lines. Output:`n$($run.Out)"
+        Assert (-not $run.Agents.Contains('Per-developer working preferences')) 'old Per-developer working preferences line remained after v0.76.0 update'
+        Assert ((Get-CopilotLines $run.Out "updating 13 old template lines in AGENTS\.md > Codebase Context, > Repository Structure, > Conventions, > Architecture Decisions, > Common Tasks and > What We've Learned and above its first section: 12 to this release's wording and 1 removed").Count -eq 1) "expected one NOTICE counting 13 lines. Output:`n$($run.Out)"
         Assert ((Get-CopilotLines $run.Out 'kept old template text').Count -eq 0) "a line was kept by the hanging-line guard. Output:`n$($run.Out)"
     }
 }
@@ -3082,7 +3082,7 @@ function Invoke-OslOldLayout {
         Assert ($tasks -ccontains $oslCtRegisters -and (Get-OslSection $run.Agents '## Architecture Decisions') -ccontains $oslAdComment) "the Registers or comment line is not today's. AGENTS.md:`n$($run.Agents)"
         $kept = Get-CopilotLines $run.Out "NOTICE: kept old template text in AGENTS\.md as it is: the line '``/bootstrap`` adds project-specific skill\.\.\.' under Common Tasks \(under it: 'Our team drafts skills in docs/skill-dra\.\.\.'\)\."
         Assert ($kept.Count -eq 1) "expected one NOTICE naming the kept line and the team line. Output:`n$($run.Out)"
-        Assert ((Get-CopilotLines $run.Out "updating 6 old template lines in AGENTS\.md > Conventions, > Architecture Decisions and > Common Tasks").Count -eq 1) "expected one NOTICE counting 6 lines. Output:`n$($run.Out)"
+        Assert ((Get-CopilotLines $run.Out "updating 10 old template lines in AGENTS\.md > Conventions, > Architecture Decisions, > Common Tasks and > What We've Learned and above its first section: 8 to this release's wording and 2 removed").Count -eq 1) "expected one NOTICE counting 10 lines. Output:`n$($run.Out)"
     }
 }
 
@@ -3108,7 +3108,6 @@ function Invoke-OslOldLayout {
 # B-573 repair: a fenced copy of an old line at its own place, above the first heading (FRAMEWORK-CONTEXT.md's Precedence line)
 # and inside its section (AGENTS.md > Common Tasks, the old Registers line), stays byte for byte, while the real line beside it
 # gets this release's wording.
-$oslCtRegistersOld = $oslCtRegisters.Replace('`/security-gate`', '`/security-review`')
 & {
     $fence = "``````text`n"
     $fcText = $copilotUtf8.GetString($oslFcTeam).Replace("$oslFcOld`n", "$oslFcOld`n`n$fence$oslFcOld`n```````n")
@@ -3861,6 +3860,134 @@ function Assert-S3Removed {
             Assert ((Get-CopilotLines $out "updating 2 old template lines in FRAMEWORK-CONTEXT\.md to this release's wording \(the package-version table FRAMEWORK-CONTEXT\.md no longer keeps\)").Count -eq 1) "expected one NOTICE counting 2 lines in FRAMEWORK-CONTEXT.md. Output:`n$out"
         }
     } finally { Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue }
+}
+
+# Always-loaded slimming (Group B): updating a v1.1.0 dotnet install retires/rewords unmodified shipped AGENTS.md template lines
+# while preserving the Claude Code bridge header, custom team conventions, the closed Architecture Decisions HTML comment, and any line with a hanging team line directly underneath it.
+& {
+    $v110Agents = (& git -C $repoRoot show '6358c1d2:dist/dotnet/AGENTS.md' 2>&1) -join "`n"
+    $v110Agents = $v110Agents.Replace("`r`n", "`n") + "`n"
+    $teamRule = '- Use explicit UTC timestamps for all audit records (team convention).'
+    $seeded = $v110Agents.Replace('_Not yet populated.', "$teamRule`n`n_Not yet populated.")
+    $t = New-StampConsumer -Agents $copilotUtf8.GetBytes($seeded) -Stamp ($copilotUtf8.GetString((Get-CopilotReleasedBytes '6358c1d2:dist/dotnet/.claude/framework-version.json'))) -Git
+    try {
+        $out = Invoke-Installer -Dist 'dotnet' -Target $t
+        $exit = $LASTEXITCODE
+        $after = $copilotUtf8.GetString([IO.File]::ReadAllBytes((Join-Path $t 'AGENTS.md')))
+        It 'always-loaded slimming: updating a v1.1.0 dotnet AGENTS.md removes/rewords unmodified template prose and keeps custom conventions' {
+            Assert ($exit -eq 0) "update exited ${exit}: $out"
+            Assert ($after.Contains($teamRule)) 'custom team convention was lost'
+            Assert ($after.Contains('Edit it here; Claude Code loads it through `.claude/rules/framework.md`.')) 'Claude Code bridge header pointer was unexpectedly removed'
+            Assert (-not $after.Contains('Per-developer working preferences')) 'old Per-developer working preferences line remained'
+            Assert (-not $after.Contains(">`n`n---")) 'dangling trailing blockquote separator remained in upgraded AGENTS.md header'
+            Assert ($after.Contains('anchors the prompt cache')) 'multi-line Architecture Decisions HTML comment must stay closed on brownfield line cleanup'
+            Assert (-not $after.Contains('every write step in a skill waits for that approval.')) 'old duplicate Common Tasks paragraph remained'
+            Assert (-not $after.Contains('shared canonical location for Claude Code and supported GitHub Copilot skill surfaces')) 'old /bootstrap project-skill paragraph remained'
+            Assert (-not $after.Contains('audit teams treat these differently.')) 'old verbose Registers line remained'
+            Assert (-not $after.Contains('Items 8–12 can significantly expand or reshape a diff.')) 'old Boy Scout trailing note remained'
+            Assert (-not $after.Contains('append-only chronological history (plus the declined-recipe registry)')) 'old What We''ve Learned 2nd paragraph remained'
+            Assert ($after.Contains('Invoke a matching skill below (read-only — no code, doc, or wiki writes until approval per framework rules) only when repository evidence satisfies its gate:')) 'new concise Common Tasks intro missing'
+            Assert ($after.Contains('To retire a `/bootstrap`-generated project skill under `.claude/skills/`')) 'new concise Declined recipe line missing'
+            Assert ($after.Contains('via `/security-gate` — never merge them.')) 'new concise Registers line missing'
+        }
+    } finally { Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue }
+}
+& {
+    $v104Agents = (& git -C $repoRoot show 'v1.0.4:dist/dotnet/AGENTS.md' 2>&1) -join "`n"
+    $v104Agents = $v104Agents.Replace("`r`n", "`n") + "`n"
+    $t = New-StampConsumer -Agents $copilotUtf8.GetBytes($v104Agents) -Stamp ($copilotUtf8.GetString((Get-CopilotReleasedBytes 'v1.0.4:dist/dotnet/.claude/framework-version.json'))) -Git
+    try {
+        $out1 = Invoke-Installer -Dist 'dotnet' -Target $t
+        $exit1 = $LASTEXITCODE
+        $after1 = $copilotUtf8.GetString([IO.File]::ReadAllBytes((Join-Path $t 'AGENTS.md')))
+        & git -C $t add -A
+        & git -C $t commit -q -m 'update 1'
+        $out2 = Invoke-Installer -Dist 'dotnet' -Target $t
+        $exit2 = $LASTEXITCODE
+        $after2 = $copilotUtf8.GetString([IO.File]::ReadAllBytes((Join-Path $t 'AGENTS.md')))
+        $newIntro = 'Invoke a matching skill below (read-only — no code, doc, or wiki writes until approval per framework rules) only when repository evidence satisfies its gate:'
+        $introCount = ([regex]::Matches($after1, [regex]::Escape($newIntro))).Count
+        It 'always-loaded slimming: updating a v1.0.4 dotnet AGENTS.md produces the new Common Tasks gate line once and is idempotent' {
+            Assert ($exit1 -eq 0 -and $exit2 -eq 0) "update exited $exit1 / $exit2"
+            Assert ($introCount -eq 1) "expected new Common Tasks intro exactly once, got $introCount. AGENTS.md:`n$after1"
+            Assert (-not $after1.Contains('When a task matches a skill below, invoke that skill with your skill tool before planning or editing.')) 'old v1.0.4 Common Tasks intro remained'
+            Assert (-not $after1.Contains('Skills are a delivery-profile superset')) 'old superset line remained'
+            Assert (-not $after1.Contains('evidence satisfies the gate:')) 'old wrapped evidence-gate continuation remained'
+            Assert ($after1 -ceq $after2) 'second install.ps1 run was not idempotent on v1.0.4 AGENTS.md'
+        }
+    } finally { Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue }
+}
+& {
+    $v110Agents = (& git -C $repoRoot show '6358c1d2:dist/dotnet/AGENTS.md' 2>&1) -join "`n"
+    $v110Agents = $v110Agents.Replace("`r`n", "`n") + "`n"
+    $oldBoot = '`/bootstrap` writes a project skill under `.claude/skills/`, the shared canonical location for Claude Code and supported GitHub Copilot skill surfaces, for an operation this repository repeats at least three times, and adds its line here. Asked to remove one, delete its folder and its line here and add `## Declined recipe: <skill name>` to `LEARNINGS.md`, so it is not written again.'
+    $teamHang = 'Our team stores skill drafts in docs/skill-notes before enabling them.'
+    $seeded = $v110Agents.Replace("$oldBoot`n", "$oldBoot`n$teamHang`n")
+    $t = New-StampConsumer -Agents $copilotUtf8.GetBytes($seeded) -Stamp ($copilotUtf8.GetString((Get-CopilotReleasedBytes '6358c1d2:dist/dotnet/.claude/framework-version.json'))) -Git
+    try {
+        $out = Invoke-Installer -Dist 'dotnet' -Target $t
+        $exit = $LASTEXITCODE
+        $after = $copilotUtf8.GetString([IO.File]::ReadAllBytes((Join-Path $t 'AGENTS.md')))
+        It 'always-loaded slimming: a team line hanging directly below the v1.1.0 /bootstrap paragraph keeps both intact with a NOTICE' {
+            Assert ($exit -eq 0) "update exited ${exit}: $out"
+            Assert ($after.Contains("$oldBoot`n$teamHang`n")) 'old /bootstrap line or hanging team line was not kept intact'
+            Assert ($out -match 'NOTICE: kept old template text in AGENTS\.md as it is:') "missing kept-template NOTICE. Output:`n$out"
+        }
+    } finally { Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue }
+}
+& {
+    $v104Agents = (& git -C $repoRoot show 'v1.0.4:dist/dotnet/AGENTS.md' 2>&1) -join "`n"
+    $v104Agents = $v104Agents.Replace("`r`n", "`n") + "`n"
+    $l1 = 'Skills are a delivery-profile superset, not evidence that they apply. Use only when repository'
+    $l2 = 'evidence satisfies the gate:'
+    $teamBelow = 'Our team requires tech-lead sign-off before enabling any new skill gate.'
+    $seededBelow = $v104Agents.Replace("$l1`n$l2`n", "$l1`n$l2`n$teamBelow`n")
+    $t1 = New-StampConsumer -Agents $copilotUtf8.GetBytes($seededBelow) -Stamp ($copilotUtf8.GetString((Get-CopilotReleasedBytes 'v1.0.4:dist/dotnet/.claude/framework-version.json'))) -Git
+    try {
+        $out1 = Invoke-Installer -Dist 'dotnet' -Target $t1
+        $exit1 = $LASTEXITCODE
+        $after1 = $copilotUtf8.GetString([IO.File]::ReadAllBytes((Join-Path $t1 'AGENTS.md')))
+        It 'always-loaded slimming: Attack 1A team line below wrapped Common Tasks keeps both lines verbatim' {
+            Assert ($exit1 -eq 0) "update exited ${exit1}: $out1"
+            Assert ($after1.Contains("$l1`n$l2`n$teamBelow`n")) "wrapped Common Tasks pair was corrupted:`n$after1"
+            Assert (-not $after1.Contains('Invoke a matching skill below')) 'wrapped pair was half-rewritten'
+            Assert ($out1 -match 'NOTICE: kept old template text in AGENTS\.md as it is:') "missing kept-template NOTICE. Output:`n$out1"
+        }
+    } finally { Remove-Item -Recurse -Force $t1 -ErrorAction SilentlyContinue }
+
+    $teamAbove = 'Our team enforces a stricter skill policy:'
+    $seededAbove = $v104Agents.Replace("$l1`n$l2`n", "$teamAbove`n$l1`n$l2`n")
+    $t2 = New-StampConsumer -Agents $copilotUtf8.GetBytes($seededAbove) -Stamp ($copilotUtf8.GetString((Get-CopilotReleasedBytes 'v1.0.4:dist/dotnet/.claude/framework-version.json'))) -Git
+    try {
+        $out2 = Invoke-Installer -Dist 'dotnet' -Target $t2
+        $exit2 = $LASTEXITCODE
+        $after2 = $copilotUtf8.GetString([IO.File]::ReadAllBytes((Join-Path $t2 'AGENTS.md')))
+        It 'always-loaded slimming: Attack 1B team line above wrapped Common Tasks keeps both lines verbatim' {
+            Assert ($exit2 -eq 0) "update exited ${exit2}: $out2"
+            Assert ($after2.Contains("$teamAbove`n$l1`n$l2`n")) "wrapped Common Tasks pair was truncated:`n$after2"
+            Assert ($out2 -match 'NOTICE: kept old template text in AGENTS\.md as it is:') "missing kept-template NOTICE. Output:`n$out2"
+        }
+    } finally { Remove-Item -Recurse -Force $t2 -ErrorAction SilentlyContinue }
+
+    $v110Agents = (& git -C $repoRoot show '6358c1d2:dist/dotnet/AGENTS.md' 2>&1) -join "`n"
+    $v110Agents = $v110Agents.Replace("`r`n", "`n") + "`n"
+    $oldReg = '**Registers**: [TECH_DEBT.md](./TECH_DEBT.md) tracks delivery debt. [SECURITY_FINDINGS.md](./SECURITY_FINDINGS.md) tracks security findings separately with remediation SLAs (Critical = 7 days, High = 30 days). Do not merge them — audit teams treat these differently. AI-assisted file changes are appended to [.claude/ai-audit.log](./.claude/ai-audit.log) automatically by the PostToolUse hook.'
+    $oldPerDev = '> **Per-developer working preferences** (e.g. "skip trailing summaries", "prefer named functions") belong in **Claude Code''s persistent memory**, not in this file. Use phrasings like "remember to do X" during sessions; AGENTS.md is for repo-shared conventions only.'
+    $regHang = 'Medium findings carry a 90-day SLA alongside Critical/High above.'
+    $perDevHang = '> Exception: team-wide formatting preferences DO belong in this file.'
+    $seededC = $v110Agents.Replace("$oldReg`n", "$oldReg`n$regHang`n").Replace("$oldPerDev`n", "$oldPerDev`n$perDevHang`n")
+    $t3 = New-StampConsumer -Agents $copilotUtf8.GetBytes($seededC) -Stamp ($copilotUtf8.GetString((Get-CopilotReleasedBytes '6358c1d2:dist/dotnet/.claude/framework-version.json'))) -Git
+    try {
+        $out3 = Invoke-Installer -Dist 'dotnet' -Target $t3
+        $exit3 = $LASTEXITCODE
+        $after3 = $copilotUtf8.GetString([IO.File]::ReadAllBytes((Join-Path $t3 'AGENTS.md')))
+        It 'always-loaded slimming: Attack 1C hanging lines under Registers and Per-developer keep both intact with NOTICE' {
+            Assert ($exit3 -eq 0) "update exited ${exit3}: $out3"
+            Assert ($after3.Contains("$oldReg`n$regHang`n")) 'old Registers line or team SLA continuation was lost'
+            Assert ($after3.Contains("$oldPerDev`n$perDevHang`n")) 'old Per-developer line or team exception was lost'
+            Assert ($out3 -match 'NOTICE: kept old template text in AGENTS\.md as it is:') "missing kept-template NOTICE. Output:`n$out3"
+        }
+    } finally { Remove-Item -Recurse -Force $t3 -ErrorAction SilentlyContinue }
 }
 
 exit (Write-TestSummary 'UpdateDelivery4.Tests')

@@ -1,5 +1,5 @@
 ---
-description: "One-time framework setup: select evidenced technology profiles, analyse them, then populate project setup artifacts and report bounded repository-knowledge discovery. Developer-initiated only."
+description: "Initial setup: detect evidenced profiles, run analysis passes, and populate project artifacts."
 disable-model-invocation: true
 ---
 

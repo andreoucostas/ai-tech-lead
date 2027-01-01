@@ -1,6 +1,6 @@
 ---
 name: code-hygiene
-description: "Runs the consolidated /review pass over conventions, SOLID (against project evidence), bloat (including newly added trivial tests), and TECH_DEBT.md trajectory in one bundle read."
+description: "Reviews conventions, SOLID (against project evidence), bloat, and TECH_DEBT.md over a frozen bundle."
 tools: Read, Grep, Glob, PowerShell
 model: inherit
 omitClaudeMd: true

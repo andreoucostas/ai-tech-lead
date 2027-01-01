@@ -1072,8 +1072,8 @@ try {
         Assert-Case 'frontmatter-unquoted-argument-hint' {
             param($d)
             foreach ($path in (Join-Path $d '.claude\commands\fix.md'), (Join-Path $d '.agents\skills\fix\SKILL.md')) {
-                Assert ([IO.File]::ReadAllText($path).Contains('argument-hint: "[bug description or failing test]"')) 'fixture fix no longer quotes its argument-hint'
-                Replace-Text $path 'argument-hint: "[bug description or failing test]"' 'argument-hint: [bug description or failing test]'
+                Assert ([IO.File]::ReadAllText($path).Contains('argument-hint: "[bug or test]"')) 'fixture fix no longer quotes its argument-hint'
+                Replace-Text $path 'argument-hint: "[bug or test]"' 'argument-hint: [bug or test]'
             }
         } 'shipped frontmatter values Copilot CLI refuses' 'skill-frontmatter' -AlsoPattern @('\.claude/commands/fix\.md : argument-hint is an unquoted', '\.agents/skills/fix/SKILL\.md : argument-hint is an unquoted')
     }

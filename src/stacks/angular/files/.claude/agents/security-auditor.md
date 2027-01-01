@@ -1,6 +1,6 @@
 ---
 name: security-auditor
-description: Angular security audit, used only when that profile is evidenced. Covers XSS, auth/tokens, secrets, and sensitive data; used by `/security-gate`.
+description: "Angular security auditor for `/security-gate` (XSS, auth/tokens, secrets, data exposure)."
 tools: Read, Grep, Glob, PowerShell
 model: inherit
 omitClaudeMd: true

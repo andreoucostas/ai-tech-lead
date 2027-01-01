@@ -1,7 +1,7 @@
 ---
 name: feature
-description: "Full feature workflow: plan gate, ordered subtasks with build+test after each, self-review against AGENTS.md Conventions, and deferred Boy Scout candidates for a stacked PR."
-argument-hint: "[feature description]"
+description: "Feature workflow: plan gate, ordered verified subtasks, convention self-review, and deferred Boy Scout candidates."
+argument-hint: "[feature]"
 ---
 
 Read `AGENTS.md` and `.claude/commands/feature.md` in this repository, then execute the feature workflow defined there for the request below.

@@ -1,6 +1,6 @@
 ---
-description: "Test workflow: follow project conventions; add the smallest risk-relevant behavior set; reuse existing fixtures. Invoke when the user wants tests added or coverage raised."
-argument-hint: "[file, class, or area]"
+description: "Test workflow: add the smallest risk-relevant behavioral test set using existing fixtures and conventions."
+argument-hint: "[target]"
 ---
 
 Generate tests for code in this repository. Derive its technology and test conventions from repository evidence; do not infer Angular from this framework distribution. Follow AGENTS.md > Conventions > Testing and the test-related Common Tasks recipes.

@@ -1,6 +1,6 @@
 ---
 name: docs-sync
-description: "Documentation drift check: cross-checks AGENTS.md, FRAMEWORK-CONTEXT.md, registers, and skills against the codebase and each other; reports drift, contradictions, and stale entries with proposed fixes. Read-mostly; safe to run anytime."
+description: "Cross-check AGENTS.md, FRAMEWORK-CONTEXT.md, registers, and skills against code for drift or contradictions."
 ---
 
 Read `AGENTS.md` and `.claude/commands/docs-sync.md`, then execute the docs-sync workflow defined there.

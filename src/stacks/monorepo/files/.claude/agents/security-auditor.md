@@ -1,6 +1,6 @@
 ---
 name: security-auditor
-description: Profile-evidenced security audit. Covers injection/XSS, auth, secrets, sensitive data, crypto, financial concurrency, and vulnerable dependencies; used by `/security-gate`.
+description: "Profile-evidenced security auditor for `/security-gate` (injection/XSS, auth, secrets, crypto, concurrency)."
 tools: Read, Grep, Glob, PowerShell
 model: inherit
 omitClaudeMd: true

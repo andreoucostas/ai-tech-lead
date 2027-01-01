@@ -1,7 +1,7 @@
 ---
 name: address-comments
-description: "Address the review comments / PR feedback on a pull request: read every open comment, check each claim against the code, propose Fix, Decline, Defer or Ask per claim, then make the fixes. Use for 'address the review comments', 'fix the PR comments'."
-argument-hint: "[pull request, or the pasted comments]"
+description: "Check open PR review comments against code, propose Fix/Decline/Defer/Ask per claim, and apply fixes. Use for 'address the review comments' or 'fix the PR comments'."
+argument-hint: "[PR or comments]"
 ---
 
 Read `AGENTS.md` and `.claude/commands/address-comments.md` in this repository, then execute the address-comments workflow defined there for the pull request below.

@@ -1,6 +1,6 @@
 ---
-description: "Full feature workflow: plan gate, ordered subtasks with build+test after each, self-review against AGENTS.md Conventions, and deferred Boy Scout candidates for a stacked PR."
-argument-hint: "[feature description]"
+description: "Feature workflow: plan gate, ordered verified subtasks, convention self-review, and deferred Boy Scout candidates."
+argument-hint: "[feature]"
 ---
 
 Implement a new feature in this repository. Derive its technologies, layers, and verification from repository evidence; do not infer .NET or Angular from this framework distribution. Every decision must comply with the conventions and patterns in AGENTS.md.

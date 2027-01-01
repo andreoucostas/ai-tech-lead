@@ -715,17 +715,39 @@ function Get-SeedLineCleanup {
             if ($null -eq $entry) { continue }
             $cr = if ($lines[$i].EndsWith([string][char]13, [StringComparison]::Ordinal)) { [string][char]13 } else { '' }
             if ($entry.Guard) {
-                # The Boy Scout clean-up's test: a line the ledger does not list right under this one that continues it or hangs
-                # on it (not empty, a heading or an unindented list item), or one right above a paragraph line that leads into it.
+                # The Boy Scout clean-up's test, applied atomically across contiguous wrapped paragraph lines in the same
+                # place so a sibling line hanging above or below a wrapped template sentence keeps the entire sentence
+                # intact (never half-rewritten or truncated). Non-paragraph list items stay single-line so adjacent
+                # bullets never freeze each other. For blockquote lines, a bare '>' separator directly above is blank.
+                $isPara = $core -cnotmatch '^(#{1,6}(\s|$)|(\d+\.|[-*+])\s)'
+                $isQuote = $core.StartsWith('>', [StringComparison]::Ordinal)
+                $runStart = $i; $runEnd = $i
+                if ($isPara -and -not $isQuote) {
+                    while ($runStart - 1 -ge $region.First -and -not $parsed.Fenced[$runStart - 1]) {
+                        $prevCore = Get-InstructionLineCore -Line $lines[$runStart - 1]
+                        if ($prevCore.Length -eq 0 -or $prevCore.StartsWith('>', [StringComparison]::Ordinal) -or
+                            $prevCore -cmatch '^(#{1,6}(\s|$)|(\d+\.|[-*+])\s)' -or
+                            $null -eq $byDigest[(Get-InstructionDigest -Text $prevCore)]) { break }
+                        $runStart--
+                    }
+                    while ($runEnd + 1 -lt $region.End -and -not $parsed.Fenced[$runEnd + 1]) {
+                        $nextCore = Get-InstructionLineCore -Line $lines[$runEnd + 1]
+                        if ($nextCore.Length -eq 0 -or $nextCore.StartsWith('>', [StringComparison]::Ordinal) -or
+                            $nextCore -cmatch '^(#{1,6}(\s|$)|(\d+\.|[-*+])\s)' -or
+                            $null -eq $byDigest[(Get-InstructionDigest -Text $nextCore)]) { break }
+                        $runEnd++
+                    }
+                }
                 $hang = $null
-                if ($i + 1 -lt $region.End) {
-                    $next = Get-InstructionLineCore -Line $lines[$i + 1]
-                    if ($next.Length -gt 0 -and ($parsed.Fenced[$i + 1] -or $next -cmatch '^\s' -or $next -cnotmatch '^(#{1,6}(\s|$)|(\d+\.|[-*+])\s)') -and
+                if ($runEnd + 1 -lt $region.End) {
+                    $next = Get-InstructionLineCore -Line $lines[$runEnd + 1]
+                    if ($next.Length -gt 0 -and ($parsed.Fenced[$runEnd + 1] -or $next -cmatch '^\s' -or $next -cnotmatch '^(#{1,6}(\s|$)|(\d+\.|[-*+])\s)') -and
                         -not $listed.Contains((Get-InstructionDigest -Text $next))) { $hang = "under it: '$(& $short $next)'" }
                 }
-                if (-not $hang -and $core -cnotmatch '^(#{1,6}(\s|$)|(\d+\.|[-*+])\s)' -and $i - 1 -ge $region.First -and -not $parsed.Fenced[$i - 1]) {
-                    $above = Get-InstructionLineCore -Line $lines[$i - 1]
-                    if ($above.Length -gt 0 -and $above -cnotmatch '^#{1,6}(\s|$)' -and -not $listed.Contains((Get-InstructionDigest -Text $above))) { $hang = "above it: '$(& $short $above)'" }
+                if (-not $hang -and $isPara -and $runStart - 1 -ge $region.First -and -not $parsed.Fenced[$runStart - 1]) {
+                    $above = Get-InstructionLineCore -Line $lines[$runStart - 1]
+                    $aboveIsBlank = ($above.Length -eq 0) -or ($isQuote -and $above -ceq '>')
+                    if (-not $aboveIsBlank -and $above -cnotmatch '^#{1,6}(\s|$)' -and -not $listed.Contains((Get-InstructionDigest -Text $above))) { $hang = "above it: '$(& $short $above)'" }
                 }
                 if ($hang) { $result.HungKept.Add("the line '$(& $short $core)'$where ($hang)"); if ($entry.Copied) { $result.HungCopied++ }; if ($null -eq $entry.Replacement) { $result.HungDropped++ }; continue }
             }
@@ -736,6 +758,9 @@ function Get-SeedLineCleanup {
                 $result.Dropped++
                 if ($i + 1 -lt $region.End -and $i -gt $region.First -and (Get-InstructionLineCore -Line $lines[$i - 1]).Length -eq 0 -and
                     (Get-InstructionLineCore -Line $lines[$i + 1]).Length -eq 0 -and -not $parsed.Fenced[$i + 1]) { $drop[$i + 1] = $true }
+                elseif ($core.StartsWith('>', [StringComparison]::Ordinal) -and $i -gt $region.First -and -not $parsed.Fenced[$i - 1] -and
+                    (Get-InstructionLineCore -Line $lines[$i - 1]) -ceq '>' -and
+                    ($i + 1 -ge $region.End -or (Get-InstructionLineCore -Line $lines[$i + 1]).Length -eq 0)) { $drop[$i - 1] = $true }
             }
             if ($entry.Copied) { $result.Copied++ }
             $result.Changed++
