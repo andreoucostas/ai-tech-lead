@@ -3865,8 +3865,7 @@ function Assert-S3Removed {
 # Always-loaded slimming (Group B): updating a v1.1.0 dotnet install retires/rewords unmodified shipped AGENTS.md template lines
 # while preserving the Claude Code bridge header, custom team conventions, the closed Architecture Decisions HTML comment, and any line with a hanging team line directly underneath it.
 & {
-    $v110Agents = (& git -C $repoRoot show '6358c1d2:dist/dotnet/AGENTS.md' 2>&1) -join "`n"
-    $v110Agents = $v110Agents.Replace("`r`n", "`n") + "`n"
+    $v110Agents = $copilotUtf8.GetString((Get-CopilotReleasedBytes '6358c1d2:dist/dotnet/AGENTS.md')).Replace("`r`n", "`n")
     $teamRule = '- Use explicit UTC timestamps for all audit records (team convention).'
     $seeded = $v110Agents.Replace('_Not yet populated.', "$teamRule`n`n_Not yet populated.")
     $t = New-StampConsumer -Agents $copilotUtf8.GetBytes($seeded) -Stamp ($copilotUtf8.GetString((Get-CopilotReleasedBytes '6358c1d2:dist/dotnet/.claude/framework-version.json'))) -Git
@@ -3893,8 +3892,7 @@ function Assert-S3Removed {
     } finally { Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue }
 }
 & {
-    $v104Agents = (& git -C $repoRoot show 'v1.0.4:dist/dotnet/AGENTS.md' 2>&1) -join "`n"
-    $v104Agents = $v104Agents.Replace("`r`n", "`n") + "`n"
+    $v104Agents = $copilotUtf8.GetString((Get-CopilotReleasedBytes 'v1.0.4:dist/dotnet/AGENTS.md')).Replace("`r`n", "`n")
     $t = New-StampConsumer -Agents $copilotUtf8.GetBytes($v104Agents) -Stamp ($copilotUtf8.GetString((Get-CopilotReleasedBytes 'v1.0.4:dist/dotnet/.claude/framework-version.json'))) -Git
     try {
         $out1 = Invoke-Installer -Dist 'dotnet' -Target $t
@@ -3918,8 +3916,7 @@ function Assert-S3Removed {
     } finally { Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue }
 }
 & {
-    $v110Agents = (& git -C $repoRoot show '6358c1d2:dist/dotnet/AGENTS.md' 2>&1) -join "`n"
-    $v110Agents = $v110Agents.Replace("`r`n", "`n") + "`n"
+    $v110Agents = $copilotUtf8.GetString((Get-CopilotReleasedBytes '6358c1d2:dist/dotnet/AGENTS.md')).Replace("`r`n", "`n")
     $oldBoot = '`/bootstrap` writes a project skill under `.claude/skills/`, the shared canonical location for Claude Code and supported GitHub Copilot skill surfaces, for an operation this repository repeats at least three times, and adds its line here. Asked to remove one, delete its folder and its line here and add `## Declined recipe: <skill name>` to `LEARNINGS.md`, so it is not written again.'
     $teamHang = 'Our team stores skill drafts in docs/skill-notes before enabling them.'
     $seeded = $v110Agents.Replace("$oldBoot`n", "$oldBoot`n$teamHang`n")
@@ -3930,14 +3927,14 @@ function Assert-S3Removed {
         $after = $copilotUtf8.GetString([IO.File]::ReadAllBytes((Join-Path $t 'AGENTS.md')))
         It 'always-loaded slimming: a team line hanging directly below the v1.1.0 /bootstrap paragraph keeps both intact with a NOTICE' {
             Assert ($exit -eq 0) "update exited ${exit}: $out"
+            Assert ($seeded.Contains("$oldBoot`n$teamHang`n")) 'calibration: hanging line was not injected into v1.1.0 fixture'
             Assert ($after.Contains("$oldBoot`n$teamHang`n")) 'old /bootstrap line or hanging team line was not kept intact'
             Assert ($out -match 'NOTICE: kept old template text in AGENTS\.md as it is:') "missing kept-template NOTICE. Output:`n$out"
         }
     } finally { Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue }
 }
 & {
-    $v104Agents = (& git -C $repoRoot show 'v1.0.4:dist/dotnet/AGENTS.md' 2>&1) -join "`n"
-    $v104Agents = $v104Agents.Replace("`r`n", "`n") + "`n"
+    $v104Agents = $copilotUtf8.GetString((Get-CopilotReleasedBytes 'v1.0.4:dist/dotnet/AGENTS.md')).Replace("`r`n", "`n")
     $l1 = 'Skills are a delivery-profile superset, not evidence that they apply. Use only when repository'
     $l2 = 'evidence satisfies the gate:'
     $teamBelow = 'Our team requires tech-lead sign-off before enabling any new skill gate.'
@@ -3969,8 +3966,7 @@ function Assert-S3Removed {
         }
     } finally { Remove-Item -Recurse -Force $t2 -ErrorAction SilentlyContinue }
 
-    $v110Agents = (& git -C $repoRoot show '6358c1d2:dist/dotnet/AGENTS.md' 2>&1) -join "`n"
-    $v110Agents = $v110Agents.Replace("`r`n", "`n") + "`n"
+    $v110Agents = $copilotUtf8.GetString((Get-CopilotReleasedBytes '6358c1d2:dist/dotnet/AGENTS.md')).Replace("`r`n", "`n")
     $oldReg = '**Registers**: [TECH_DEBT.md](./TECH_DEBT.md) tracks delivery debt. [SECURITY_FINDINGS.md](./SECURITY_FINDINGS.md) tracks security findings separately with remediation SLAs (Critical = 7 days, High = 30 days). Do not merge them — audit teams treat these differently. AI-assisted file changes are appended to [.claude/ai-audit.log](./.claude/ai-audit.log) automatically by the PostToolUse hook.'
     $oldPerDev = '> **Per-developer working preferences** (e.g. "skip trailing summaries", "prefer named functions") belong in **Claude Code''s persistent memory**, not in this file. Use phrasings like "remember to do X" during sessions; AGENTS.md is for repo-shared conventions only.'
     $regHang = 'Medium findings carry a 90-day SLA alongside Critical/High above.'
@@ -3983,6 +3979,7 @@ function Assert-S3Removed {
         $after3 = $copilotUtf8.GetString([IO.File]::ReadAllBytes((Join-Path $t3 'AGENTS.md')))
         It 'always-loaded slimming: Attack 1C hanging lines under Registers and Per-developer keep both intact with NOTICE' {
             Assert ($exit3 -eq 0) "update exited ${exit3}: $out3"
+            Assert ($seededC.Contains("$oldReg`n$regHang`n") -and $seededC.Contains("$oldPerDev`n$perDevHang`n")) 'calibration: hanging lines were not injected into v1.1.0 fixture'
             Assert ($after3.Contains("$oldReg`n$regHang`n")) 'old Registers line or team SLA continuation was lost'
             Assert ($after3.Contains("$oldPerDev`n$perDevHang`n")) 'old Per-developer line or team exception was lost'
             Assert ($out3 -match 'NOTICE: kept old template text in AGENTS\.md as it is:') "missing kept-template NOTICE. Output:`n$out3"
