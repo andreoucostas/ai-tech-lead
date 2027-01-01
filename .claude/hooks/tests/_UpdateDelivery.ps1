@@ -1,5 +1,5 @@
-﻿# Definitions shared by UpdateDelivery.Tests.ps1 and UpdateDelivery2, 3 and 4.Tests.ps1, which dot-source this file;
-# it runs no test. One file was split in four so CI runs the quarters in parallel (B-510). Does NOT ship.
+﻿# Definitions shared by UpdateDelivery.Tests.ps1..UpdateDelivery7.Tests.ps1, which dot-source this file;
+# it runs no test. Split so CI runs the slices in parallel (B-510, B-612). Does NOT ship.
 . (Join-Path $PSScriptRoot '_HookHarness.ps1')
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 
@@ -463,4 +463,70 @@ function Invoke-TargetHealth {
     Push-Location $Target
     try { $checks = & (Get-PsExe) -NoProfile -File (Join-Path $Target 'scripts/template-checks.ps1') 2>&1 | Out-String; $checksExit = $LASTEXITCODE } finally { Pop-Location }
     return [pscustomobject]@{ DoctorExit = $doctorExit; Doctor = $doctor; ChecksExit = $checksExit; Checks = $checks }
+}
+
+# Shared helpers for UpdateDelivery5..7.Tests.ps1 (promoted from UpdateDelivery4.Tests.ps1 in B-612;
+# released blob reads reuse Get-GitBlobBytes above).
+$copilotUtf8 = [Text.UTF8Encoding]::new($false)
+$copilotRel = '.github/copilot-instructions.md'
+$copilotReleased = Get-GitBlobBytes -Spec 'v0.89.2:dist/dotnet/.github/copilot-instructions.md'
+# A consumer on the current layout with a .github/copilot-instructions.md, optionally committed to Git.
+function New-CopilotConsumer {
+    param([byte[]]$Copilot, [switch]$Git)
+    $t = Join-Path ([IO.Path]::GetTempPath()) "copilot-$(Get-Random)"
+    New-Item -ItemType Directory -Force -Path (Join-Path $t '.claude'), (Join-Path $t '.github') | Out-Null
+    [IO.File]::WriteAllBytes((Join-Path $t 'CLAUDE.md'), (Get-ReleasedStubBytes))
+    [IO.File]::WriteAllText((Join-Path $t 'AGENTS.md'), "# Acme`n`n## Conventions`n`nTeam text.`n", $copilotUtf8)
+    [IO.File]::WriteAllText((Join-Path $t '.claude/framework-version.json'), "{`"version`": `"0.89.2`"}`n", $copilotUtf8)
+    if ($null -ne $Copilot) { [IO.File]::WriteAllBytes((Join-Path $t $copilotRel), $Copilot) }
+    if ($Git) {
+        & git -C $t init -q 2>&1 | Out-Null
+        & git -C $t config user.email 'fixture@example.test'
+        & git -C $t config user.name 'Fixture'
+        & git -C $t config core.autocrlf false
+        & git -C $t add -A 2>&1 | Out-Null
+        & git -C $t commit -qm 'team files' 2>&1 | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'calibration: could not commit the copilot consumer' }
+    }
+    return $t
+}
+function Get-CopilotLines { param([string]$Output, [string]$Pattern) return , @($Output -split '\r?\n' | Where-Object { $_ -match $Pattern }) }
+function New-SeedConsumer {
+    param([hashtable]$Files, [switch]$Git)
+    $t = New-CopilotConsumer -Copilot $null
+    foreach ($relative in $Files.Keys) {
+        $path = Join-Path $t $relative
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $path) | Out-Null
+        [IO.File]::WriteAllBytes($path, $Files[$relative])
+    }
+    if ($Git) {
+        & git -C $t init -q 2>&1 | Out-Null
+        & git -C $t config user.email 'fixture@example.test'
+        & git -C $t config user.name 'Fixture'
+        & git -C $t config core.autocrlf false
+        & git -C $t add -A 2>&1 | Out-Null
+        & git -C $t commit -qm 'team files' 2>&1 | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'calibration: could not commit the seed consumer' }
+    }
+    return $t
+}
+function Get-SeedBytes { param([string]$Target, [string]$Relative) $p = Join-Path $Target $Relative; if (Test-Path -LiteralPath $p -PathType Leaf) { return , [IO.File]::ReadAllBytes($p) } else { return , [byte[]]@() } }
+function New-StampConsumer {
+    param([byte[]]$Agents, [byte[]]$Claude, [string]$Stamp = "{`"version`": `"0.99.0`"}`n", [switch]$Git)
+    $t = Join-Path ([IO.Path]::GetTempPath()) "stamp-$(Get-Random)"
+    New-Item -ItemType Directory -Force -Path (Join-Path $t '.claude') | Out-Null
+    if ($null -eq $Claude) { $Claude = (Get-ReleasedStubBytes) }
+    [IO.File]::WriteAllBytes((Join-Path $t 'CLAUDE.md'), $Claude)
+    [IO.File]::WriteAllBytes((Join-Path $t 'AGENTS.md'), $Agents)
+    [IO.File]::WriteAllText((Join-Path $t '.claude/framework-version.json'), $Stamp, $copilotUtf8)
+    if ($Git) {
+        & git -C $t init -q 2>&1 | Out-Null
+        & git -C $t config user.email 'fixture@example.test'
+        & git -C $t config user.name 'Fixture'
+        & git -C $t config core.autocrlf false
+        & git -C $t add -A 2>&1 | Out-Null
+        & git -C $t commit -qm 'team files' 2>&1 | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'calibration: could not commit the stamp consumer' }
+    }
+    return $t
 }

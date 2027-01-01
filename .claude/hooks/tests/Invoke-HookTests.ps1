@@ -87,6 +87,9 @@ $expectedTestFiles = @(
     'UpdateDelivery2.Tests.ps1',
     'UpdateDelivery3.Tests.ps1',
     'UpdateDelivery4.Tests.ps1',
+    'UpdateDelivery5.Tests.ps1',
+    'UpdateDelivery6.Tests.ps1',
+    'UpdateDelivery7.Tests.ps1',
     'ValidateDist.Tests.ps1',
     'VendorClaims.Tests.ps1',
     'WorkspaceBom.Tests.ps1'
@@ -125,12 +128,17 @@ if ($File) {
 # dearest listed one, so it launches early; guessing cheap is what left UpdateDelivery.Tests.ps1
 # priced at 83.7 s while it took 917 to 1,304 s (B-510). That file was then split in four at its cost
 # quarters; the four entries share the mean of its halves' sum on the two sharded CI runs (1,490.0 and
-# 1,259.1 s, 2026-11-15/16) by a local per-case timing (28.1 / 25.3 / 23.7 / 22.9%).
+# 1,259.1 s, 2026-11-15/16) by a local per-case timing (28.1 / 25.3 / 23.7 / 22.9%). The fourth quarter
+# (UpdateDelivery4.Tests.ps1, 385.8 s) was then split in four topical files (B-612) priced by
+# CI-scaled local timings (T_local * 314.9 / 1321.1).
 $costHint = @{
-    'UpdateDelivery4.Tests.ps1'          = 385.8
     'UpdateDelivery2.Tests.ps1'          = 347.5
     'UpdateDelivery3.Tests.ps1'          = 326.4
     'UpdateDelivery.Tests.ps1'           = 314.9
+    'UpdateDelivery7.Tests.ps1'          = 150.8
+    'UpdateDelivery4.Tests.ps1'          = 113.1
+    'UpdateDelivery5.Tests.ps1'          = 53.9
+    'UpdateDelivery6.Tests.ps1'          = 38.0
     'ValidateDist.Tests.ps1'             = 234.7
     'GuardPatternErrors.Tests.ps1'       = 207.6
     'AdoptionArchiveIntegrity.Tests.ps1' = 162.9
