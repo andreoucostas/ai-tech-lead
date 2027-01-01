@@ -171,6 +171,15 @@ pwsh -NoProfile -File dist/angular/tests/hooks/Invoke-HookTests.ps1
 pwsh -NoProfile -File dist/monorepo/tests/hooks/Invoke-HookTests.ps1
 # repo meta suite (bom-fix, BOM sweep, + the two behavioral gates below; does NOT ship)
 pwsh -NoProfile -File .claude/hooks/tests/Invoke-HookTests.ps1
+# single-file runs: meta uses -File; dist Invoke-HookTests.ps1 has NO -File switch, so invoke the test file directly
+pwsh -NoProfile -File .claude/hooks/tests/Invoke-HookTests.ps1 -File B215OwnershipBoundary.Tests.ps1
+pwsh -NoProfile -File dist/dotnet/tests/hooks/Guard.Tests.ps1
+# fast meta smoke (records, hooks wiring, BOM, ownership/retirements) — run one suite at a time, never concurrently
+pwsh -NoProfile -File .claude/hooks/tests/Invoke-HookTests.ps1 -File DocTruth.Tests.ps1
+pwsh -NoProfile -File .claude/hooks/tests/Invoke-HookTests.ps1 -File RepositoryPrivacy.Tests.ps1
+pwsh -NoProfile -File .claude/hooks/tests/Invoke-HookTests.ps1 -File BacklogHygiene.Tests.ps1
+pwsh -NoProfile -File .claude/hooks/tests/Invoke-HookTests.ps1 -File MetaHooks.Tests.ps1
+pwsh -NoProfile -File .claude/hooks/tests/Invoke-HookTests.ps1 -File WorkspaceBom.Tests.ps1
 ```
 
 ### The behavioral gates (meta suite — auto-discovered, no wiring needed)
@@ -288,6 +297,10 @@ two-host observation (WSD-125).
 # fixtures (malformed streams, keyword echoes, developer checkpoints, inverted tool-result
 # semantics, ...). It signals by exception, so check EXIT -- do not grep for FAIL lines:
 pwsh -NoProfile -File .claude/evals/run-agent-evals.ps1 -SelfTest
+
+# dot-source without running -SelfTest or -Live (exposes Copilot helpers such as Resolve-CopilotExecutable,
+# Get-CopilotArguments, Invoke-CopilotProcess, Get-CopilotUsage, ConvertFrom-CopilotEvents):
+. .claude/evals/run-agent-evals.ps1
 
 # spends real budget — requires dist/ to match the checked-out release (version == root
 # CHANGELOG head) with no local diff

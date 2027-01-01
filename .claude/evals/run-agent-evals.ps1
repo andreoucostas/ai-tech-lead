@@ -11892,6 +11892,7 @@ function Invoke-EvalRun($Cases, $Rows, [string]$Path) {
     finally { Save-EvalResults $Path $Rows $complete }
 }
 
+if ($MyInvocation.InvocationName -eq '.') { return }
 if ($SelfTest) { Invoke-SelfTest | Write-Output; exit 0 }
 if (-not $Live) {
     Write-Output 'No agent was run. This harness incurs model usage and requires explicit consent.'

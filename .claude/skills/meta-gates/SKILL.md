@@ -72,7 +72,9 @@ write may have appeared; otherwise report every stage as **could not examine**.
 
 **A hook or script**
 1. Its test file, as a direct run under `pwsh`
-   (`… Invoke-HookTests.ps1 -File <Name>.Tests.ps1`; for a shipped hook, the **dist** copy's runner).
+   (`.claude/hooks/tests/Invoke-HookTests.ps1 -File <Name>.Tests.ps1`; for a shipped hook, run
+   `pwsh -NoProfile -File dist/<dist>/tests/hooks/<Name>.Tests.ps1` directly — the dist
+   `Invoke-HookTests.ps1` has no `-File` switch).
 2. When the change is guarded and a `.ps1` changed: one CP437 leg of the same test file under `pwsh`
    (`DEVELOPING.md`, "the hostile-code-page leg").
 3. Report the red observation (a `Red-first:` trailer's `RED_FIRST PASS` line, or the failing line)

@@ -50,6 +50,7 @@ function New-B215Target {
 }
 
 Reset-Tests
+try {
 
 It 'all distributions retain the suite but exclude it from consumer ownership' {
     foreach ($stack in @('dotnet','angular','monorepo')) {
@@ -186,6 +187,173 @@ function Invoke-GitBytes {
     }
 }
 
+function Open-GitBatch {
+    param([string]$RepoPath = $repoRoot)
+    $git = @(Get-Command git -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1)
+    Assert ($git.Count -eq 1) 'git executable is unavailable'
+    $startInfo = New-Object Diagnostics.ProcessStartInfo
+    $startInfo.FileName = $git[0].Source
+    $startInfo.ArgumentList.Add('-C')
+    $startInfo.ArgumentList.Add($RepoPath)
+    $startInfo.ArgumentList.Add('cat-file')
+    $startInfo.ArgumentList.Add('--batch')
+    $startInfo.UseShellExecute = $false
+    $startInfo.CreateNoWindow = $true
+    $startInfo.RedirectStandardInput = $true
+    $startInfo.RedirectStandardOutput = $true
+    $startInfo.RedirectStandardError = $true
+    $process = New-Object Diagnostics.Process
+    $process.StartInfo = $startInfo
+    Assert ($process.Start()) "could not start git cat-file --batch for $RepoPath"
+    $stderrTask = $process.StandardError.ReadToEndAsync()
+    return [pscustomobject]@{
+        RepoPath   = $RepoPath
+        Process    = $process
+        Stdin      = $process.StandardInput.BaseStream
+        Stdout     = $process.StandardOutput.BaseStream
+        StderrTask = $stderrTask
+    }
+}
+
+function Close-GitBatch {
+    param($Session)
+    if ($null -eq $Session) { return }
+    try { if ($Session.Stdin) { $Session.Stdin.Close() } } catch { }
+    try {
+        if ($Session.Process -and -not $Session.Process.HasExited) {
+            if (-not $Session.Process.WaitForExit(5000)) {
+                $Session.Process.Kill()
+                [void]$Session.Process.WaitForExit(2000)
+            }
+        }
+    } catch { }
+    try { if ($Session.StderrTask) { [void]$Session.StderrTask.GetAwaiter().GetResult() } } catch { }
+    try { if ($Session.Process) { $Session.Process.Dispose() } } catch { }
+}
+
+function Read-GitBatchObject {
+    param([Parameter(Mandatory)]$Session, [Parameter(Mandatory)][string]$Spec)
+    if ($Spec -match '[\r\n]') { throw "git batch spec contains newline: $Spec" }
+    $requestBytes = [Text.UTF8Encoding]::new($false).GetBytes($Spec + "`n")
+    $Session.Stdin.Write($requestBytes, 0, $requestBytes.Length)
+    $Session.Stdin.Flush()
+
+    $headerBytes = New-Object 'System.Collections.Generic.List[byte]'
+    while ($true) {
+        $b = $Session.Stdout.ReadByte()
+        if ($b -lt 0) {
+            $errText = if ($Session.StderrTask.IsCompleted) { $Session.StderrTask.Result } else { '' }
+            throw "git cat-file --batch reached EOF reading header for '$Spec'. $errText"
+        }
+        if ($b -eq 0x0A) { break }
+        if ($b -ne 0x0D) { $headerBytes.Add([byte]$b) }
+    }
+    $header = [Text.Encoding]::UTF8.GetString($headerBytes.ToArray())
+    if ($header -cmatch '^([0-9a-f]{40}) ([a-z]+) ([0-9]+)$') {
+        $oid = $Matches[1]
+        $type = $Matches[2]
+        $size = [int64]$Matches[3]
+        if ($size -lt 0 -or $size -gt [int]::MaxValue) { throw "git batch object '$Spec' has unsupported size $size" }
+        $buffer = New-Object byte[] ([int]$size)
+        $offset = 0
+        while ($offset -lt $buffer.Length) {
+            $read = $Session.Stdout.Read($buffer, $offset, $buffer.Length - $offset)
+            if ($read -le 0) { throw "git cat-file --batch reached EOF reading body for '$Spec' ($offset of $($buffer.Length) bytes)" }
+            $offset += $read
+        }
+        $trailer = $Session.Stdout.ReadByte()
+        if ($trailer -ne 0x0A) { throw "git cat-file --batch missing trailing LF for '$Spec' (got $trailer)" }
+        return [pscustomobject]@{ Found = $true; Oid = $oid; Type = $type; Size = $size; Bytes = $buffer; Header = $header }
+    }
+    if ($header.EndsWith(' missing', [StringComparison]::Ordinal)) {
+        return [pscustomobject]@{ Found = $false; Oid = ''; Type = ''; Size = 0; Bytes = [byte[]]@(); Header = $header }
+    }
+    throw "git cat-file --batch unexpected header for '$Spec': $header"
+}
+
+$script:RepoGitBatch = $null
+function Get-RepoGitBatch {
+    if ($null -eq $script:RepoGitBatch) { $script:RepoGitBatch = Open-GitBatch -RepoPath $repoRoot }
+    return $script:RepoGitBatch
+}
+
+function Get-GitBatchBlob {
+    param([Parameter(Mandatory)][string]$Spec, $Session = $null)
+    $active = if ($null -ne $Session) { $Session } else { Get-RepoGitBatch }
+    $obj = Read-GitBatchObject -Session $active -Spec $Spec
+    if (-not $obj.Found) {
+        return [pscustomobject]@{ Exit = 1; Bytes = [byte[]]@(); Error = $obj.Header }
+    }
+    if ($obj.Type -cne 'blob') {
+        return [pscustomobject]@{ Exit = 1; Bytes = [byte[]]@(); Error = "object '$Spec' is type $($obj.Type), expected blob" }
+    }
+    return [pscustomobject]@{ Exit = 0; Bytes = $obj.Bytes; Error = '' }
+}
+
+$script:ReleaseTagsCache = $null
+function Get-ReleaseTags {
+    if ($null -ne $script:ReleaseTagsCache) { return $script:ReleaseTagsCache }
+    $tagResult = Invoke-GitBytes @('tag', '--list', 'v*')
+    Assert ($tagResult.Exit -eq 0) "could not enumerate release tags: $($tagResult.Error)"
+    [string[]]$tags = @([Text.Encoding]::UTF8.GetString($tagResult.Bytes) -split "`r?`n" | Where-Object {
+        $_ -match '^v(\d+\.\d+\.\d+)$'
+    } | Sort-Object { [version]$_.Substring(1) })
+    $script:ReleaseTagsCache = $tags
+    return $tags
+}
+
+$script:TreeOidCache = @{}
+function Get-GitBatchTreeBlobsByOid {
+    param([Parameter(Mandatory)]$Session, [Parameter(Mandatory)][string]$Oid)
+    if ($script:TreeOidCache.ContainsKey($Oid)) { return $script:TreeOidCache[$Oid] }
+    $tree = Read-GitBatchObject -Session $Session -Spec $Oid
+    Assert ($tree.Found -and $tree.Type -ceq 'tree') "expected tree for '$Oid', got $($tree.Header)"
+    $entries = New-Object 'System.Collections.Generic.List[object]'
+    $bytes = $tree.Bytes
+    $pos = 0
+    while ($pos -lt $bytes.Length) {
+        $space = [Array]::IndexOf($bytes, [byte]0x20, $pos)
+        Assert ($space -gt $pos) "malformed tree entry mode in '$Oid'"
+        $mode = [Text.Encoding]::ASCII.GetString($bytes, $pos, $space - $pos)
+        $nul = [Array]::IndexOf($bytes, [byte]0x00, $space + 1)
+        Assert ($nul -gt ($space + 1) -and ($nul + 21) -le $bytes.Length) "malformed tree entry name/oid in '$Oid'"
+        $name = [Text.Encoding]::UTF8.GetString($bytes, $space + 1, $nul - $space - 1)
+        $childOid = [Convert]::ToHexString($bytes, $nul + 1, 20).ToLowerInvariant()
+        $pos = $nul + 21
+        if ($mode -ceq '40000') {
+            foreach ($sub in (Get-GitBatchTreeBlobsByOid -Session $Session -Oid $childOid)) {
+                $entries.Add([pscustomobject]@{ Path = "$name/$($sub.Path)"; Oid = $sub.Oid })
+            }
+        } elseif ($mode -cne '160000') {
+            $entries.Add([pscustomobject]@{ Path = $name; Oid = $childOid })
+        }
+    }
+    $arr = $entries.ToArray()
+    $script:TreeOidCache[$Oid] = $arr
+    return $arr
+}
+
+$script:TagDistTreeCache = @{}
+function Get-GitBatchTreeBlobs {
+    param([Parameter(Mandatory)]$Session, [Parameter(Mandatory)][string]$RootSpec)
+    $root = Read-GitBatchObject -Session $Session -Spec $RootSpec
+    if (-not $root.Found) { return @() }
+    Assert ($root.Type -ceq 'tree') "expected tree for '$RootSpec', got $($root.Type)"
+    return @(Get-GitBatchTreeBlobsByOid -Session $Session -Oid $root.Oid)
+}
+
+function Get-TagDistTree {
+    param([Parameter(Mandatory)][string]$Tag)
+    if ($script:TagDistTreeCache.ContainsKey($Tag)) { return $script:TagDistTreeCache[$Tag] }
+    $session = Get-RepoGitBatch
+    $byStack = @{}
+    foreach ($stack in @('dotnet', 'angular', 'monorepo')) {
+        $byStack[$stack] = @(Get-GitBatchTreeBlobs -Session $session -RootSpec "${Tag}:dist/$stack")
+    }
+    $script:TagDistTreeCache[$Tag] = $byStack
+    return $byStack
+}
+
 function Get-RawSha256([byte[]]$Bytes) {
     $sha = [Security.Cryptography.SHA256]::Create()
     try { return ([BitConverter]::ToString($sha.ComputeHash($Bytes))).Replace('-', '').ToLowerInvariant() }
@@ -194,29 +362,24 @@ function Get-RawSha256([byte[]]$Bytes) {
 
 function Get-TaggedObservations {
     param([string[]]$Paths, [version]$Through)
-    $tagResult = Invoke-GitBytes @('tag','--list','v*')
-    Assert ($tagResult.Exit -eq 0) "could not enumerate release tags: $($tagResult.Error)"
-    $tags = @([Text.Encoding]::UTF8.GetString($tagResult.Bytes) -split "`r?`n" | Where-Object {
-        $_ -match '^v(\d+\.\d+\.\d+)$' -and ([version]$Matches[1] -le $Through)
-    })
+    $tags = @(Get-ReleaseTags | Where-Object { [version]$_.Substring(1) -le $Through })
     Assert ($tags.Count -gt 0) "release-tag enumeration through v$Through was empty"
 
-    $observations = @()
+    $observations = New-Object 'System.Collections.Generic.List[object]'
     $wanted = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
     foreach ($path in $Paths) { [void]$wanted.Add($path) }
     foreach ($tag in $tags) {
-        $tree = Invoke-GitBytes @('ls-tree','-r',$tag,'--','dist/dotnet','dist/angular','dist/monorepo')
-        Assert ($tree.Exit -eq 0) "could not enumerate $tag distribution trees: $($tree.Error)"
-        foreach ($line in ([Text.Encoding]::UTF8.GetString($tree.Bytes) -split "`r?`n")) {
-            if ($line -notmatch '^[0-9]+ blob ([0-9a-f]{40})\t(dist/(dotnet|angular|monorepo)/(.+))$') { continue }
-            $oid = $Matches[1]; $stack = $Matches[3]; $relative = $Matches[4]
-            if ($wanted.Contains($relative)) {
-                $observations += [pscustomobject]@{ Tag=$tag; Stack=$stack; Path=$relative; Oid=$oid }
+        $distTree = Get-TagDistTree -Tag $tag
+        foreach ($stack in @('dotnet', 'angular', 'monorepo')) {
+            foreach ($entry in $distTree[$stack]) {
+                if ($wanted.Contains($entry.Path)) {
+                    $observations.Add([pscustomobject]@{ Tag=$tag; Stack=$stack; Path=$entry.Path; Oid=$entry.Oid })
+                }
             }
         }
     }
     Assert ($observations.Count -gt 0) 'tagged retirement observation set was empty'
-    return $observations
+    return $observations.ToArray()
 }
 
 function Get-LedgerDigestMap($Ledger) {
@@ -233,7 +396,7 @@ function Assert-TaggedDigestCompleteness($Observations, $DigestMap) {
     $hashByOid = @{}
     foreach ($observation in $Observations) {
         if (-not $hashByOid.ContainsKey($observation.Oid)) {
-            $blob = Invoke-GitBytes @('cat-file','blob',$observation.Oid)
+            $blob = Get-GitBatchBlob -Spec $observation.Oid
             Assert ($blob.Exit -eq 0) "could not read raw blob $($observation.Oid): $($blob.Error)"
             $hashByOid[$observation.Oid] = Get-RawSha256 $blob.Bytes
         }
@@ -266,7 +429,7 @@ It 'v0.83 ledger contains every raw path-specific digest released through v0.82 
     # checker must go red before its clean result is accepted.
     $badMap = Get-LedgerDigestMap $ledger
     $first = $observations[0]
-    $blob = Invoke-GitBytes @('cat-file','blob',$first.Oid)
+    $blob = Get-GitBatchBlob -Spec $first.Oid
     $removedHash = Get-RawSha256 $blob.Bytes
     Assert ($badMap[$first.Path].Remove($removedHash)) 'could not plant the missing-digest mutation'
     $caught = $false
@@ -356,9 +519,9 @@ It 'old Boy Scout and retired skill lines: the ledger lists texts releases shipp
     $digest = { param([string]$Text) $sha = [Security.Cryptography.SHA256]::Create(); try { ([BitConverter]::ToString($sha.ComputeHash([Text.UTF8Encoding]::new($false).GetBytes($Text)))).Replace('-', '').ToLowerInvariant() } finally { $sha.Dispose() } }
     $sectionLines = {
         param([string]$Ref, [string]$Product)
-        $show = { param([string]$Spec) $r = Invoke-GitBytes @('cat-file', 'blob', $Spec); if ($r.Exit -ne 0) { throw "could not read $Spec" }; [Text.UTF8Encoding]::new($false).GetString($r.Bytes) }
+        $show = { param([string]$Spec) $r = Get-GitBatchBlob -Spec $Spec; if ($r.Exit -ne 0) { throw "could not read $Spec" }; [Text.UTF8Encoding]::new($false).GetString($r.Bytes) }
         # From 1.0.0 no CLAUDE.md ships (B-572): a release without one is the AGENTS.md layout.
-        $claudeRead = Invoke-GitBytes @('cat-file', 'blob', "${Ref}:dist/$Product/CLAUDE.md")
+        $claudeRead = Get-GitBatchBlob -Spec "${Ref}:dist/$Product/CLAUDE.md"
         $claude = if ($claudeRead.Exit -eq 0) { [Text.UTF8Encoding]::new($false).GetString($claudeRead.Bytes) } else { $null }
         $file = if ($null -eq $claude -or $claude -match '(?m)^@AGENTS\.md') { 'AGENTS.md' } else { 'CLAUDE.md' }
         $in = $false; $lines = @(); $tasks = $false; $task = @()
@@ -371,7 +534,7 @@ It 'old Boy Scout and retired skill lines: the ledger lists texts releases shipp
         return [pscustomobject]@{ Lines = $lines; Tasks = $task }
     }
     $oldItems = @{}; $oldLines = @{}; $oldTasks = @{}
-    $tags = @(& git -C $repoRoot tag --list 'v*' | Where-Object { $_ -match '^v(\d+\.\d+\.\d+)$' -and [version]$Matches[1] -ge [version]'0.76.0' })
+    $tags = @(Get-ReleaseTags | Where-Object { [version]$_.Substring(1) -ge [version]'0.76.0' })
     foreach ($tag in $tags) { foreach ($p in 'dotnet', 'angular', 'monorepo') {
         $read = & $sectionLines $tag $p
         foreach ($c in $read.Lines) { $oldLines[(& $digest $c)] = $true; if ($c -cmatch '^\d+\.\s+(.*)$') { $oldItems[(& $digest $Matches[1])] = $true } }
@@ -446,7 +609,7 @@ It 'retired copilot file: the ledger lists every released copilot-instructions t
     $byOid = @{}
     foreach ($observation in $observations) {
         if ($byOid.ContainsKey($observation.Oid)) { continue }
-        $blob = Invoke-GitBytes @('cat-file', 'blob', $observation.Oid)
+        $blob = Get-GitBatchBlob -Spec $observation.Oid
         Assert ($blob.Exit -eq 0) "could not read blob $($observation.Oid)"
         $byOid[$observation.Oid] = $true
         $text = [Text.UTF8Encoding]::new($false).GetString($blob.Bytes)
@@ -505,7 +668,7 @@ It 'retired CLAUDE.md stub: the ledger lists the digest of every CLAUDE.md relea
     $seen = @{}
     foreach ($observation in $observations) {
         if ($seen.ContainsKey($observation.Oid)) { continue }
-        $blob = Invoke-GitBytes @('cat-file', 'blob', $observation.Oid)
+        $blob = Get-GitBatchBlob -Spec $observation.Oid
         Assert ($blob.Exit -eq 0) "could not read blob $($observation.Oid)"
         $seen[$observation.Oid] = $true
         Assert ($retired.Hashes.Contains((Get-LfSha256 -Bytes $blob.Bytes))) "$($observation.Tag) dist/$($observation.Stack)/CLAUDE.md is not the stub the ledger lists"
@@ -564,7 +727,7 @@ It 'old seed files: the ledger lists every released text of the eight seeded tea
     $digestByOid = @{}
     foreach ($observation in $observations) {
         if (-not $digestByOid.ContainsKey($observation.Oid)) {
-            $blob = Invoke-GitBytes @('cat-file', 'blob', $observation.Oid)
+            $blob = Get-GitBatchBlob -Spec $observation.Oid
             Assert ($blob.Exit -eq 0) "could not read blob $($observation.Oid)"
             $digestByOid[$observation.Oid] = Get-LfSha256 -Bytes $blob.Bytes
         }
@@ -719,11 +882,11 @@ It 'old seed lines: the ledger lists every old text of each listed slot releases
         foreach ($section in $parsed.Sections) { $map[$section.Heading] = @(for ($i = $section.Start + 1; $i -lt $section.End; $i++) { if (-not $parsed.Fenced[$i]) { Get-InstructionLineCore -Line $parsed.Lines[$i] } }) }
         return $map
     }
-    $show = { param([string]$Spec) $r = Invoke-GitBytes @('cat-file', 'blob', $Spec); if ($r.Exit -ne 0) { return $null }; [Text.UTF8Encoding]::new($false).GetString($r.Bytes) }
+    $show = { param([string]$Spec) $r = Get-GitBatchBlob -Spec $Spec; if ($r.Exit -ne 0) { return $null }; [Text.UTF8Encoding]::new($false).GetString($r.Bytes) }
     $shipped = @{}   # file|place|digest -> text, every line a release shipped there
     $defaultsBlobs = @()   # (blob spec, where) of every docs/defaults.md a release shipped
     $old = @{}       # file|place|digest -> 'tag/product', the slot texts
-    $tags = @(& git -C $repoRoot tag --list 'v*' | Where-Object { $_ -match '^v(\d+\.\d+\.\d+)$' -and [version]$Matches[1] -ge [version]'0.26.0' })
+    $tags = @(Get-ReleaseTags | Where-Object { [version]$_.Substring(1) -ge [version]'0.26.0' })
     Assert ($tags.Count -ge 119) "could not examine: expected at least 119 tags from v0.26.0, got $($tags.Count); fetch tags before running"
     foreach ($tag in $tags) { foreach ($p in 'dotnet', 'angular', 'monorepo') {
         $claude = & $show "${tag}:dist/$p/CLAUDE.md"
@@ -904,10 +1067,7 @@ It 'every path a release shipped and the product no longer ships is retired in t
     foreach ($key in 'retired-copilot-instructions', 'retired-claude-stub') { if ($null -ne $ledger.$key -and $ledger.$key.path) { [void]$named.Add([string]$ledger.$key.path) } }
     Assert ($named.Count -gt 0) 'the ledger names no path'
 
-    $tagResult = Invoke-GitBytes @('tag', '--list', 'v*')
-    Assert ($tagResult.Exit -eq 0) "could not examine release tags: $($tagResult.Error)"
-    $tags = @([Text.Encoding]::UTF8.GetString($tagResult.Bytes) -split "`r?`n" | Where-Object { $_ -match '^v(\d+\.\d+\.\d+)$' -and [version]$Matches[1] -ge [version]'0.26.0' } |
-        Sort-Object { [version]$_.Substring(1) })
+    $tags = @(Get-ReleaseTags | Where-Object { [version]$_.Substring(1) -ge [version]'0.26.0' })
     # A checkout without tags has shown nothing; say so rather than pass.
     Assert ($tags.Count -ge 119 -and $tags[0] -ceq 'v0.26.0') "could not examine: release tags from v0.26.0 are missing (found $($tags.Count), expected at least 119); fetch tags before running"
 
@@ -915,11 +1075,10 @@ It 'every path a release shipped and the product no longer ships is retired in t
     foreach ($stack in 'dotnet', 'angular', 'monorepo') {
         $last = @{}   # path -> newest tag that shipped it
         foreach ($tag in $tags) {
-            $tree = Invoke-GitBytes @('ls-tree', '-r', '--name-only', $tag, '--', "dist/$stack")
-            Assert ($tree.Exit -eq 0) "could not enumerate $tag dist/$stack`: $($tree.Error)"
-            $listing = @([Text.Encoding]::UTF8.GetString($tree.Bytes) -split "`r?`n" | Where-Object { $_.Length -gt 0 })
-            Assert ($listing.Count -gt 0) "could not examine: $tag has no dist/$stack tree"
-            foreach ($line in $listing) { $last[$line.Substring("dist/$stack/".Length)] = $tag }
+            $distTree = Get-TagDistTree -Tag $tag
+            $entries = $distTree[$stack]
+            Assert ($entries.Count -gt 0) "could not examine: $tag has no dist/$stack tree"
+            foreach ($entry in $entries) { $last[$entry.Path] = $tag }
         }
         foreach ($path in ($last.Keys | Sort-Object)) {
             if (Test-Path -LiteralPath (Join-Path $repoRoot "dist/$stack/$path") -PathType Leaf) { continue }
@@ -958,11 +1117,55 @@ It 'raw Git capture preserves binary bytes and nonzero stderr' {
     }
 }
 
+It 'git batch blob reader preserves binary bytes, empty blobs, and reports missing specs' {
+    $scratch = Join-Path ([IO.Path]::GetTempPath()) ('b215-batch-' + [guid]::NewGuid().ToString('N'))
+    $session = $null
+    try {
+        New-Item -ItemType Directory -Force -Path $scratch | Out-Null
+        & git -C $scratch init -q
+        Assert ($LASTEXITCODE -eq 0) 'could not init scratch git repo'
+        & git -C $scratch config user.email 'b215@example.invalid'
+        & git -C $scratch config user.name 'B215 batch fixture'
+        & git -C $scratch config core.autocrlf false
+        [byte[]]$expected = 0x00, 0x80, 0xFF, 0x0A, 0xC3, 0xA9
+        [IO.File]::WriteAllBytes((Join-Path $scratch 'binary.bin'), $expected)
+        [IO.File]::WriteAllBytes((Join-Path $scratch 'empty.bin'), [byte[]]@())
+        & git -C $scratch add binary.bin empty.bin
+        & git -C $scratch commit -qm 'batch fixtures'
+        Assert ($LASTEXITCODE -eq 0) 'could not commit scratch batch fixtures'
+
+        $session = Open-GitBatch -RepoPath $scratch
+        $binary = Get-GitBatchBlob -Session $session -Spec 'HEAD:binary.bin'
+        Assert ($binary.Exit -eq 0) "batch binary read failed: $($binary.Error)"
+        Assert ([Convert]::ToBase64String([byte[]]$binary.Bytes) -ceq [Convert]::ToBase64String($expected)) `
+            'batch binary Git stdout was decoded, normalized, or truncated'
+
+        $empty = Get-GitBatchBlob -Session $session -Spec 'HEAD:empty.bin'
+        Assert ($empty.Exit -eq 0) "batch empty read failed: $($empty.Error)"
+        Assert ($empty.Bytes.Length -eq 0) "batch empty blob had length $($empty.Bytes.Length), expected 0"
+
+        $missingOid = Get-GitBatchBlob -Session $session -Spec ('0' * 40)
+        Assert ($missingOid.Exit -ne 0 -and $missingOid.Error -match 'missing') 'missing OID did not report missing'
+
+        $missingPath = Get-GitBatchBlob -Session $session -Spec 'HEAD:does-not-exist.bin'
+        Assert ($missingPath.Exit -ne 0 -and $missingPath.Error -match 'missing') 'missing path spec did not report missing'
+
+        $notBlob = Get-GitBatchBlob -Session $session -Spec 'HEAD:'
+        Assert ($notBlob.Exit -ne 0 -and $notBlob.Error -match 'expected blob') 'tree spec was not rejected as non-blob'
+    } finally {
+        Close-GitBatch $session
+        Remove-Item -LiteralPath $scratch -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
 It 'install.sh remains historical staging data, never an installed retirement entry' {
     $ledger = Get-Content -Raw -LiteralPath (Join-Path $repoRoot 'src/core/framework-retirements.json') | ConvertFrom-Json
     Assert (@($ledger.retirements | Where-Object path -ceq 'install.sh').Count -eq 0) 'install.sh was incorrectly added as an installed retirement'
     $release = [IO.File]::ReadAllText((Join-Path $repoRoot '.claude/scripts/release.ps1'))
     Assert ($release -match '\|install\\\.sh') 'historical release staging allowlist no longer retains install.sh'
+}
+} finally {
+    Close-GitBatch $script:RepoGitBatch
 }
 
 exit (Write-TestSummary 'B215OwnershipBoundary.Tests')
