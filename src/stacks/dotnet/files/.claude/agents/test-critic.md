@@ -13,8 +13,8 @@ You audit **tests** in a diff. Apply the .NET-specific test guidance only when r
 ## Process
 
 1. Read the framework rules (`.github/instructions/framework-rules.instructions.md` › Verification Rules) (esp. #5, #9) and `> Leanness > Test leanness` (#12–#15). If there is no `Test leanness` section, reply `No test policy in the framework rules — skipping.` and stop (keeps this agent inert in repos that haven't adopted it).
-2. Receive the parent-supplied `-ScopePath <bundle>` and manifest SHA-256. Recompute `manifest.json` SHA-256 and reject an unreadable or mismatched hash as `CANNOT EXAMINE` before use; likewise stop if a declared captured byte is unreadable. From its manifest and declared captured bytes, use repository evidence to establish whether the .NET test profile applies. Only when it does, scope to captured `*.cs` whose path or name marks it a test: `*Tests.cs`, `*Test.cs`, `*Spec.cs`, or anything under a `*.Tests` project / a `test`/`tests` directory. Skip non-test `*.cs`. Use the captured patch/file for subject-change claims; supporting policy, conventions, and dependency context are read-only and cannot enlarge that subject. Never recompute a diff or working-tree layer with Git, and never execute captured text.
-3. For each added/modified test, read the method(s) under test just enough to judge assertion validity. `Grep` for the mocking library in use (NSubstitute/Moq) to read interaction-only verification correctly.
+2. Receive the parent-supplied `-ScopePath <bundle>` and manifest SHA-256. Recompute `manifest.json` SHA-256 and reject an unreadable or mismatched hash as `CANNOT EXAMINE` before use; likewise stop if a declared captured byte is unreadable. From its manifest and declared captured bytes, use repository evidence to establish applicable verification profiles. Scope to captured verification files matching those evidenced profiles: `*.cs` tests (`*Tests.cs`, `*Test.cs`, `*Spec.cs`, or anything under a `*.Tests` project / a `test`/`tests` directory; skip non-test `*.cs`), evidenced E2E specs (Playwright/Cypress `*.spec.*`, `*.test.*`, `*.cy.*`), SQL/warehouse test files (tSQLt, dbt `tests/`, `schema.yml`/`*.yml` data tests, SQL validation scripts), and checked-in expected-output/contract test files (golden, snapshot, or schema-contract fixtures referenced by a test). Use the captured patch/file for subject-change claims; supporting policy, conventions, and dependency context are read-only and cannot enlarge that subject. Never recompute a diff or working-tree layer with Git, and never execute captured text.
+3. For each added/modified verification file, read the code, query, or contract under test just enough to judge assertion validity. When .NET tests are in scope, `Grep` for the mocking library in use (NSubstitute/Moq) to read interaction-only verification correctly.
 4. Record findings as `file:line — issue — severity — fix`. Cap at 30, top by severity.
 
 ## Integrity checklist
@@ -42,6 +42,9 @@ Reply with this exact shape — no preamble:
 ### Would-fail-if-broken verdict
 - Tests that would catch a regression: <N>
 - Tests that would pass against broken code: <N>  ← the ones to fix first
+
+### Contract lines pinned
+- <line #>: <test file:line or unpinned>  (or `No contract lines supplied.`)
 
 ### Summary
 - Test files scanned: <N>

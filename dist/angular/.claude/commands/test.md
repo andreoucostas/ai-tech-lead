@@ -33,6 +33,7 @@ For each target:
 - **Service tests**: where repository evidence shows Angular HTTP services, use its established HTTP-test approach. With Angular's testing API, a new spec uses `provideHttpClientTesting()` (after `provideHttpClient(…)` only when the test needs an HTTP feature); the deprecated `HttpClientTestingModule` stays only in a spec that already uses it. Verify request URLs, methods, and response handling.
 - **Component tests**: where repository evidence shows Angular components, use its established component-test approach (for example `TestBed`) to test observable rendering and user interactions: what the template shows for given inputs and state, and what an interaction changes or emits.
 - **Pipe/utility tests**: where applicable, use straightforward input/output tests.
+- **E2E tests**: where repository evidence already shows an E2E harness (for example Playwright or Cypress), add or extend a spec only for critical end-to-end flows; never scaffold a new E2E harness unasked.
 - Write the smallest risk-relevant set: the principal behavior plus only consequential error, edge,
   or boundary cases. Do not create one case for every category or public member.
 - Do not test framework behavior (for example, don't test that DI works)

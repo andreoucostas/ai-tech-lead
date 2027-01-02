@@ -34,6 +34,7 @@ For each target, following the stack under test:
 **.NET (only where repository evidence proves it):**
 - **Unit tests**: test behavior, not implementation. Mock external dependencies only.
 - **Integration tests**: where repository evidence shows an ASP.NET API, use its established integration-test approach (for example `WebApplicationFactory`) to test the full request/response cycle. Otherwise use the repository's documented integration boundary; do not invent one.
+- **Start-up tests**: where repository evidence shows an ASP.NET host and integration-test harness (for example `WebApplicationFactory`), use a host start-up smoke test to prove the application starts and resolves DI instead of writing unit tests for DI registrations.
 
 **Angular (only where repository evidence proves it):**
 - **Service tests**: mirror the repository's established HTTP-test setup. With Angular's testing API, a new spec uses `provideHttpClientTesting()` (after `provideHttpClient(…)` only when the test needs an HTTP feature); the deprecated `HttpClientTestingModule` stays only in a spec that already uses it. Verify request URLs, methods, and response handling.
@@ -42,6 +43,10 @@ For each target, following the stack under test:
 
 **SQL/warehouse (only where repository evidence proves it):**
 - Mirror an existing dbt, tSQLt, data-quality, migration-verification, or other SQL test harness and assert observable schema/data behavior. If none exists, report the automated test command as **not available**; do not create an application test project as a substitute.
+
+**Expected-output / contract and E2E (only where repository evidence proves it):**
+- **Expected-output / contract tests**: where checked-in golden files, snapshots, JSON schemas, or expected-output fixtures exist, assert against those contracts rather than duplicating field-by-field unit assertions.
+- **E2E tests**: where repository evidence already shows an E2E harness (for example Playwright or Cypress), add or extend a spec only for critical end-to-end flows; never scaffold a new E2E harness unasked.
 
 For every target:
 - Write the smallest risk-relevant set: the principal behavior plus only consequential error, edge,

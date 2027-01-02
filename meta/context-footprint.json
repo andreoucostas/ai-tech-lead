@@ -328,8 +328,8 @@
         },
         {
           "path": ".claude/agents/test-critic.md#body",
-          "chars": 5652,
-          "tok": 1413
+          "chars": 6117,
+          "tok": 1529
         },
         {
           "path": ".claude/commands/address-comments.md#body",
@@ -383,8 +383,8 @@
         },
         {
           "path": ".claude/commands/review.md#body",
-          "chars": 12978,
-          "tok": 3244
+          "chars": 13124,
+          "tok": 3281
         },
         {
           "path": ".claude/commands/security-gate.md#body",
@@ -393,8 +393,8 @@
         },
         {
           "path": ".claude/commands/test.md#body",
-          "chars": 3715,
-          "tok": 929
+          "chars": 4483,
+          "tok": 1121
         },
         {
           "path": ".claude/skills/add-tests/SKILL.md#body",
@@ -582,8 +582,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 18117,
-          "tok": 4529
+          "chars": 18368,
+          "tok": 4592
         },
         {
           "path": "AGENTS.md",
@@ -599,8 +599,8 @@
         },
         {
           "path": ".github/instructions/framework-rules.instructions.md",
-          "chars": 18117,
-          "tok": 4529
+          "chars": 18368,
+          "tok": 4592
         },
         {
           "path": "AGENTS.md",
@@ -752,8 +752,8 @@
         },
         {
           "path": ".claude/agents/test-critic.md#body",
-          "chars": 5771,
-          "tok": 1443
+          "chars": 6286,
+          "tok": 1572
         },
         {
           "path": ".claude/commands/address-comments.md#body",
@@ -807,8 +807,8 @@
         },
         {
           "path": ".claude/commands/review.md#body",
-          "chars": 12982,
-          "tok": 3246
+          "chars": 13128,
+          "tok": 3282
         },
         {
           "path": ".claude/commands/security-gate.md#body",
@@ -817,8 +817,8 @@
         },
         {
           "path": ".claude/commands/test.md#body",
-          "chars": 3722,
-          "tok": 930
+          "chars": 3930,
+          "tok": 982
         },
         {
           "path": ".claude/skills/add-tests/SKILL.md#body",
@@ -1176,8 +1176,8 @@
         },
         {
           "path": ".claude/agents/test-critic.md#body",
-          "chars": 7477,
-          "tok": 1869
+          "chars": 7981,
+          "tok": 1995
         },
         {
           "path": ".claude/commands/address-comments.md#body",
@@ -1231,8 +1231,8 @@
         },
         {
           "path": ".claude/commands/review.md#body",
-          "chars": 13047,
-          "tok": 3262
+          "chars": 13193,
+          "tok": 3298
         },
         {
           "path": ".claude/commands/security-gate.md#body",
@@ -1241,8 +1241,8 @@
         },
         {
           "path": ".claude/commands/test.md#body",
-          "chars": 4915,
-          "tok": 1229
+          "chars": 5694,
+          "tok": 1424
         },
         {
           "path": ".claude/skills/add-tests/SKILL.md#body",
@@ -1307,10 +1307,10 @@
       "prompt.max.tok": 949
     },
     "angular": {
-      "static.claude.chars": 30656,
-      "static.claude.tok": 7664,
-      "static.copilot.chars": 25045,
-      "static.copilot.tok": 6261,
+      "static.claude.chars": 30907,
+      "static.claude.tok": 7727,
+      "static.copilot.chars": 25296,
+      "static.copilot.tok": 6324,
       "prompt.max.chars": 3599,
       "prompt.max.tok": 900
     },

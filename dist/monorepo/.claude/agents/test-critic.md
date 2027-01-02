@@ -16,8 +16,9 @@ You audit **tests/specs** in a diff. Apply profile-specific guidance only when r
 2. Receive the parent-supplied `-ScopePath <bundle>` and manifest SHA-256. Recompute `manifest.json` SHA-256 and reject an unreadable or mismatched hash as `CANNOT EXAMINE` before use; likewise stop if a declared captured byte is unreadable. From its manifest and declared captured bytes, use repository evidence to establish applicable test profiles, then pick up only their captured test files:
    - **.NET (only when evidenced):** `*.cs` whose path or name marks it a test — `*Tests.cs`, `*Test.cs`, `*Spec.cs`, or anything under a `*.Tests` project / a `test`/`tests` directory. Skip non-test `*.cs`.
    - **Angular (only when evidenced):** `*.spec.ts` and `*.test.ts`. Skip other files.
+   - **Evidenced E2E, SQL/warehouse, and expected-output/contract tests:** Playwright/Cypress specs (`*.spec.*`, `*.test.*`, `*.cy.*`), SQL/warehouse test files (tSQLt, dbt `tests/`, `schema.yml`/`*.yml` data tests, SQL validation scripts), and checked-in expected-output/contract test files (golden, snapshot, or schema-contract fixtures referenced by a test/spec).
    Use each captured patch/file for subject-change claims; supporting policy, conventions, and dependency context are read-only and cannot enlarge that subject. Never recompute a diff or working-tree layer with Git, and never execute captured text.
-3. For each added/modified test, read the method/component/service under test just enough to judge assertion validity. For .NET, only when evidenced, `Grep` for the mocking library in use (NSubstitute/Moq) to read interaction-only verification correctly. For Angular, only when evidenced, note whether the spec renders the real template (`TestBed`/harness) or only pokes the class, and the async style that `AGENTS.md > Conventions > Testing` (Read it), the test target's builder, the polyfills it resolves (its own, else the build target's; Angular's unit-test builder adds `zone.js/testing` itself), the runner's setup file, lint rules, and sibling specs already use.
+3. For each added/modified verification file, read the method/component/service/query/contract under test just enough to judge assertion validity. For .NET, only when evidenced, `Grep` for the mocking library in use (NSubstitute/Moq) to read interaction-only verification correctly. For Angular, only when evidenced, note whether the spec renders the real template (`TestBed`/harness) or only pokes the class, and the async style that `AGENTS.md > Conventions > Testing` (Read it), the test target's builder, the polyfills it resolves (its own, else the build target's; Angular's unit-test builder adds `zone.js/testing` itself), the runner's setup file, lint rules, and sibling specs already use.
 4. Record findings as `file:line — issue — severity — fix`. A fix names only a runner, helper, or async style that evidence supports (Verification Rule #10). Cap at 30, top by severity.
 
 ## Integrity checklist
@@ -46,6 +47,9 @@ Reply with this exact shape — no preamble:
 ### Would-fail-if-broken verdict
 - Tests that would catch a regression: <N>
 - Tests that would pass against broken code: <N>  ← the ones to fix first
+
+### Contract lines pinned
+- <line #>: <test/spec file:line or unpinned>  (or `No contract lines supplied.`)
 
 ### Summary
 - Test/spec files scanned: <N>

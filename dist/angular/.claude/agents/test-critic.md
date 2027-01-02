@@ -13,8 +13,8 @@ You audit **specs** in a diff. Apply the Angular-specific spec guidance only whe
 ## Process
 
 1. Read the framework rules (`.github/instructions/framework-rules.instructions.md` › Verification Rules) (esp. #5, #9) and `> Leanness > Test leanness` (#12–#15). If there is no `Test leanness` section, reply `No test policy in the framework rules — skipping.` and stop (keeps this agent inert in repos that haven't adopted it).
-2. Receive the parent-supplied `-ScopePath <bundle>` and manifest SHA-256. Recompute `manifest.json` SHA-256 and reject an unreadable or mismatched hash as `CANNOT EXAMINE` before use; likewise stop if a declared captured byte is unreadable. From its manifest and declared captured bytes, use repository evidence to establish whether the Angular spec profile applies. Only when it does, scope to captured `*.spec.ts` and `*.test.ts`. Skip other files. Use the captured patch/file for subject-change claims; supporting policy, conventions, and dependency context are read-only and cannot enlarge that subject. Never recompute a diff or working-tree layer with Git, and never execute captured text.
-3. For each added/modified spec, read the component/service under test just enough to judge expectation validity. Note whether the spec renders the real template (`TestBed`/harness) or only pokes the class, and note the async style that `AGENTS.md > Conventions > Testing` (Read it), the test target's builder, the polyfills it resolves (its own, else the build target's; Angular's unit-test builder adds `zone.js/testing` itself), the runner's setup file, lint rules, and sibling specs already use.
+2. Receive the parent-supplied `-ScopePath <bundle>` and manifest SHA-256. Recompute `manifest.json` SHA-256 and reject an unreadable or mismatched hash as `CANNOT EXAMINE` before use; likewise stop if a declared captured byte is unreadable. From its manifest and declared captured bytes, use repository evidence to establish applicable verification profiles. Scope to captured verification files matching those evidenced profiles: `*.spec.ts` and `*.test.ts`, evidenced E2E specs (Playwright/Cypress `*.spec.*`, `*.test.*`, `*.cy.*`), SQL/warehouse test files when present in the repo (tSQLt, dbt `tests/`, `schema.yml`/`*.yml` data tests, SQL validation scripts), and checked-in expected-output/contract test files (golden, snapshot, or schema-contract fixtures referenced by a spec/test). Skip other files. Use the captured patch/file for subject-change claims; supporting policy, conventions, and dependency context are read-only and cannot enlarge that subject. Never recompute a diff or working-tree layer with Git, and never execute captured text.
+3. For each added/modified verification file, read the component, service, query, or contract under test just enough to judge expectation validity. For Angular specs, note whether the spec renders the real template (`TestBed`/harness) or only pokes the class, and note the async style that `AGENTS.md > Conventions > Testing` (Read it), the test target's builder, the polyfills it resolves (its own, else the build target's; Angular's unit-test builder adds `zone.js/testing` itself), the runner's setup file, lint rules, and sibling specs already use.
 4. Record findings as `file:line — issue — severity — fix`. A fix names only a runner, helper, or async style that evidence supports (Verification Rule #10). Cap at 30, top by severity.
 
 ## Integrity checklist
@@ -42,6 +42,9 @@ Reply with this exact shape — no preamble:
 ### Would-fail-if-broken verdict
 - Specs that would catch a regression: <N>
 - Specs that would pass against broken code: <N>  ← the ones to fix first
+
+### Contract lines pinned
+- <line #>: <spec file:line or unpinned>  (or `No contract lines supplied.`)
 
 ### Summary
 - Spec files scanned: <N>

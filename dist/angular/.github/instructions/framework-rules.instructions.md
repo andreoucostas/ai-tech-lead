@@ -28,7 +28,7 @@ applyTo: "**"
 
 ### Test leanness
 
-12. **Do not test the framework.** No tests that inputs bind (`@Input` or `input()`), that `Router.navigate` works, that change detection runs.
+12. **Do not test the framework or data carriers.** Each new spec must pin a `Done when:` criterion or a branch, calculation, or state transition with logic of its own — skip that inputs bind (`@Input`, `input()`, `model()`), `Router.navigate`, change detection, plain models/DTOs/enums, 1:1 mappings, duplicate same-branch inputs, or pass-throughs already covered by a component or E2E test.
 13. **Reuse existing test fixtures and HTTP mocks.** Do not introduce parallel test data unless existing fixtures cannot represent the case.
 14. **No over-mocking.** Mock only true external boundaries — HTTP (`provideHttpClientTesting`), time, storage, third-party SDKs. Never mock the component/service under test or its owned collaborators when the real (or a lightweight fake) instance is cheap; render the real template and inject real collaborators.
 15. **No tautological assertions.** A test whose only assertion is `expect(true).toBe(true)`, a lone `expect(x).toBeDefined()` on a freshly-created object, or "the spy was called" verifies nothing. Assert the rendered output, emitted value, or state change.

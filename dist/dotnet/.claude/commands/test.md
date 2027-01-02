@@ -20,7 +20,7 @@ optimise for a coverage number.
 - Read the target code thoroughly
 - Identify the behaviors whose failure would have a meaningful consequence
 - Check for existing tests — don't duplicate, extend
-- Determine the right test type: unit, integration, or both
+- Determine the right test type: unit, integration, start-up, expected-output/contract, SQL/warehouse, or evidenced E2E
 
 ### Step 2 — Follow project patterns
 - Match the existing test project structure and naming conventions
@@ -32,7 +32,10 @@ optimise for a coverage number.
 For each target:
 - **Unit tests**: test behavior, not implementation. Mock external dependencies only.
 - **Integration tests**: where repository evidence shows an ASP.NET API, use its established integration-test approach (for example `WebApplicationFactory`) to test the full request/response cycle. Otherwise use the repository's documented integration boundary; do not invent one.
+- **Start-up tests**: where repository evidence shows an ASP.NET host and integration-test harness (for example `WebApplicationFactory`), use a host start-up smoke test to prove the application starts and resolves DI instead of writing unit tests for DI registrations.
+- **Expected-output / contract tests**: where the repository has checked-in golden files, snapshots, JSON schemas, or expected-output fixtures, assert against those contracts rather than duplicating field-by-field unit assertions.
 - **SQL/warehouse tests**: where the repository already has dbt tests, tSQLt, data-quality assertions, migration verification, or another SQL test harness, mirror it and assert observable schema/data behavior. If none exists, report the automated test command as **not available**; do not create a .NET test project as a substitute.
+- **E2E tests**: where repository evidence already shows an E2E harness (for example Playwright or Cypress), add or extend a spec only for critical end-to-end flows; never scaffold a new E2E harness unasked.
 - Write the smallest risk-relevant set: the principal behavior plus only consequential error, edge,
   or boundary cases. Do not create one case for every category or public member. Skip plain data
   carriers (DTOs, records, auto-properties, constructors, enums), 1:1 field mappings, duplicate
