@@ -25,11 +25,10 @@ Full pre-reset text: `git show 36babcaf:meta/BACKLOG.md`.
 | 6 | B-574 | Maintainer's word (in chat 2026-11-28), to revisit; the unseen switch-off is fixed (2026-12-17, in chat: "Build it"). What is left: the sandbox that Anthropic's example for a regulated company requires is not available on native Windows, the only platform the framework supports, and a supported route for a company that allows only its own hooks; placed last pending the maintainer's ranking |
 | 7 | B-585 | Maintainer's word (in chat 2026-12-01), a lead for the monthly convergence review: the current Copilot command line loads a rules file from the Claude rules folder by itself, so one rules file location may serve both tools; VS Code not run; nothing designed; placed last pending the maintainer's ranking |
 | 8 | B-589 | Maintainer's observation (in chat 2026-12-01): cross-family `*flash*`/`*mini*` hint shipped in 1.1.0 (`WSD-165`); 2027-01-01 MAI-2 sweep showed `2/4` explicit `mai-code-2-flash` overrides (`1/3` CLI + `1/1` interactive, `0` invalid aliases, `2/4` clean fallback); open until consistently above `2/4` or confirmed in VS Code `/bootstrap` |
-| 9 | B-593 | Maintainer's word (in chat 2026-12-04, "yes" to filing it): on Copilot a plan sometimes carries a design choice with no labelled options, the gap closest to the harm B-576 was filed for. Needs a wording that lands; January's allowance. |
-| 10 | B-597 | Field report #22 and the maintainer's word (in chat 2026-12-06, "we can confirm it"): on Copilot, whether the recorded Playwright suite is run and whether the agent looks at a changed screen; measure only, and its counts decide where B-599's wording goes; placed last pending the maintainer's ranking |
-| 11 | B-599 | Field report #22; the maintainer's decision (in chat 2026-12-06, WSD-163): a check separate from the author runs the application and looks at a changed screen before work is reported, after an ask-once yes; guarded where set-up text changes; placed last pending the maintainer's ranking |
-| 12 | B-602 | Maintainer's idea (in chat 2026-12-06 & 2026-12-26): a guided meta-workflow that helps one developer wire up, prove, and publish their repository's own local-run script and project skill per their setup so teammates and B-599's run check reuse it; placed last pending the maintainer's ranking |
-| 13 | B-605 | Maintainer's ask (in chat 2026-12-17): at each Angular major, re-check the Angular defaults against Angular's own guidance; standing |
+| 9 | B-597 | Field report #22 and the maintainer's word (in chat 2026-12-06, "we can confirm it"): on Copilot, whether the recorded Playwright suite is run and whether the agent looks at a changed screen; measure only, and its counts decide where B-599's wording goes; placed last pending the maintainer's ranking |
+| 10 | B-599 | Field report #22; the maintainer's decision (in chat 2026-12-06, WSD-163): a check separate from the author runs the application and looks at a changed screen before work is reported, after an ask-once yes; guarded where set-up text changes; placed last pending the maintainer's ranking |
+| 11 | B-602 | Maintainer's idea (in chat 2026-12-06 & 2026-12-26): a guided meta-workflow that helps one developer wire up, prove, and publish their repository's own local-run script and project skill per their setup so teammates and B-599's run check reuse it; placed last pending the maintainer's ranking |
+| 12 | B-605 | Maintainer's ask (in chat 2026-12-17): at each Angular major, re-check the Angular defaults against Angular's own guidance; standing |
 
 ## Open entries
 
@@ -89,12 +88,6 @@ First: the VS Code cell, and whether each tool honours the file's front matter (
 **Status:** Open; cross-family `*flash*`/`*mini*` hint with `inherit` fallback shipped in 1.1.0 (`WSD-165`) across `bootstrap.md` (all three stacks) and `review.md`. Originally observed in VS Code 1.148.0 where eight `bootstrap-pass` workers ran on `mai-code-2`.
 Measured 2027-01-01 on Copilot CLI `1.0.129` / `mai-code-2` (`meta/eval-results.md`): `2/4` explicit `mai-code-2-flash` overrides (`1/3` CLI `b610-review-nl` at `9.31` cr / `7/8` recall + `1/1` interactive `5949d20b`), `2/4` clean `mai-code-2` fallback, `0` invalid aliases.
 Next: keep open until fast-tier routing fires consistently above `2/4` or is confirmed in VS Code `/bootstrap`.
-
-### B-593 · On Copilot a plan can carry a design choice without labelled options
-**Filed against:** v1.0.0 (2026-12-04)
-**Priority:** P2 (the filing session's; the maintainer said "Options a and b are better" and yes to filing) · **Effort:** M to measure, S to ship · **Invariants:** #1 #7 if it ships
-**Status:** Open; nothing designed. Read 2026-12-04 in live Copilot CLI 1.0.120 sessions (`meta/eval-results.md`, the B-576 sections of that day): a plan for a new endpoint with a data change, which the risk rule gives `Option A` / `Option B`, showed none in 2 of 7 (its choices sat under "Assumptions"); on an ordinary refactor 1 of 3 plans stated its choice as an assumption. One sentence asking for labels was tried and did not land (3 of 5).
-Next: a wording that reaches the "Assumptions" block, where the unlabelled choices sit, measured on both cells with the bars of the 2026-12-04 registration; also read whether the `Design choice:` line should be required in the commit message (it reached it in 1 of 3).
 
 ### B-597 · On Copilot, count whether the recorded Playwright suite is run and whether the agent looks at a changed screen
 **Filed against:** v1.0.1 (2026-12-06)
