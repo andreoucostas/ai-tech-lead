@@ -271,18 +271,18 @@
         },
         {
           "path": "fixture/route-prompt/intent/feature",
-          "chars": 2830,
-          "tok": 708
+          "chars": 2769,
+          "tok": 692
         },
         {
           "path": "fixture/route-prompt/intent/fix",
-          "chars": 2443,
-          "tok": 611
+          "chars": 2412,
+          "tok": 603
         },
         {
           "path": "fixture/route-prompt/intent/refactor",
-          "chars": 2568,
-          "tok": 642
+          "chars": 2537,
+          "tok": 634
         },
         {
           "path": "fixture/route-prompt/intent/review",
@@ -291,8 +291,8 @@
         },
         {
           "path": "fixture/route-prompt/intent/test",
-          "chars": 2215,
-          "tok": 554
+          "chars": 2184,
+          "tok": 546
         },
         {
           "path": "fixture/route-prompt/security-only",
@@ -301,8 +301,8 @@
         },
         {
           "path": "fixture/route-prompt/worst/fix-security",
-          "chars": 3796,
-          "tok": 949
+          "chars": 3765,
+          "tok": 941
         }
       ],
       "ondemand-info": [
@@ -363,8 +363,8 @@
         },
         {
           "path": ".claude/commands/feature.md#body",
-          "chars": 5142,
-          "tok": 1286
+          "chars": 5115,
+          "tok": 1279
         },
         {
           "path": ".claude/commands/fix.md#body",
@@ -695,18 +695,18 @@
         },
         {
           "path": "fixture/route-prompt/intent/feature",
-          "chars": 2831,
-          "tok": 708
+          "chars": 2770,
+          "tok": 692
         },
         {
           "path": "fixture/route-prompt/intent/fix",
-          "chars": 2443,
-          "tok": 611
+          "chars": 2412,
+          "tok": 603
         },
         {
           "path": "fixture/route-prompt/intent/refactor",
-          "chars": 2575,
-          "tok": 644
+          "chars": 2544,
+          "tok": 636
         },
         {
           "path": "fixture/route-prompt/intent/review",
@@ -715,8 +715,8 @@
         },
         {
           "path": "fixture/route-prompt/intent/test",
-          "chars": 2215,
-          "tok": 554
+          "chars": 2184,
+          "tok": 546
         },
         {
           "path": "fixture/route-prompt/security-only",
@@ -725,8 +725,8 @@
         },
         {
           "path": "fixture/route-prompt/worst/fix-security",
-          "chars": 3599,
-          "tok": 900
+          "chars": 3568,
+          "tok": 892
         }
       ],
       "ondemand-info": [
@@ -787,8 +787,8 @@
         },
         {
           "path": ".claude/commands/feature.md#body",
-          "chars": 4196,
-          "tok": 1049
+          "chars": 4169,
+          "tok": 1042
         },
         {
           "path": ".claude/commands/fix.md#body",
@@ -1119,18 +1119,18 @@
         },
         {
           "path": "fixture/route-prompt/intent/feature",
-          "chars": 2847,
-          "tok": 712
+          "chars": 2786,
+          "tok": 696
         },
         {
           "path": "fixture/route-prompt/intent/fix",
-          "chars": 2443,
-          "tok": 611
+          "chars": 2412,
+          "tok": 603
         },
         {
           "path": "fixture/route-prompt/intent/refactor",
-          "chars": 2575,
-          "tok": 644
+          "chars": 2544,
+          "tok": 636
         },
         {
           "path": "fixture/route-prompt/intent/review",
@@ -1139,8 +1139,8 @@
         },
         {
           "path": "fixture/route-prompt/intent/test",
-          "chars": 2215,
-          "tok": 554
+          "chars": 2184,
+          "tok": 546
         },
         {
           "path": "fixture/route-prompt/security-only",
@@ -1149,8 +1149,8 @@
         },
         {
           "path": "fixture/route-prompt/worst/fix-security",
-          "chars": 4211,
-          "tok": 1053
+          "chars": 4180,
+          "tok": 1045
         }
       ],
       "ondemand-info": [
@@ -1211,8 +1211,8 @@
         },
         {
           "path": ".claude/commands/feature.md#body",
-          "chars": 5739,
-          "tok": 1435
+          "chars": 5712,
+          "tok": 1428
         },
         {
           "path": ".claude/commands/fix.md#body",
@@ -1303,24 +1303,24 @@
       "static.claude.tok": 8114,
       "static.copilot.chars": 25069,
       "static.copilot.tok": 6267,
-      "prompt.max.chars": 3796,
-      "prompt.max.tok": 949
+      "prompt.max.chars": 3765,
+      "prompt.max.tok": 941
     },
     "angular": {
       "static.claude.chars": 30907,
       "static.claude.tok": 7727,
       "static.copilot.chars": 25296,
       "static.copilot.tok": 6324,
-      "prompt.max.chars": 3599,
-      "prompt.max.tok": 900
+      "prompt.max.chars": 3568,
+      "prompt.max.tok": 892
     },
     "monorepo": {
       "static.claude.chars": 35207,
       "static.claude.tok": 8802,
       "static.copilot.chars": 27711,
       "static.copilot.tok": 6928,
-      "prompt.max.chars": 4211,
-      "prompt.max.tok": 1053
+      "prompt.max.chars": 4180,
+      "prompt.max.tok": 1045
     },
     "monorepo-claude-ratio-permille": 1085
   },

@@ -23,7 +23,7 @@ Before writing any code, reason through:
 
 If the feature touches a clear file or area, read `TECH_DEBT.md` for active entries that name the touched files or that area, before you scope the work. Do not fold them silently into the feature PR; surface matching entries in the plan as a separate pre-work or follow-up PR option, and bundle only when the developer explicitly asks.
 
-State the plan: files to create/modify, order of operations, test strategy, matching debt noted separately (or bundled if the developer asked).
+State the plan per Agentic Workflow §2, keeping matching debt noted separately (or bundled if the developer asked).
 
 ### Step 2 — Execute in subtasks
 Decompose into ordered subtasks. Execute each fully before starting the next:

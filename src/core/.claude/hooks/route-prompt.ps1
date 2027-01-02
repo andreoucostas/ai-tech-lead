@@ -36,7 +36,7 @@ $railsFix = @'
 '@
 
 $railsFeature = @'
-1. Design check first — list affected layers, files to create/modify, failure modes, and the smallest high-value tests pinning Done when criteria or real branching/boundary risks when an applicable harness exists (no tests for data carriers, 1:1 mapping, or pass-throughs covered by an integration test); never add a harness incidentally.
+1. Design check first (per Agentic Workflow §2) — include the smallest high-value tests pinning Done when criteria or real branching/boundary risks when an applicable harness exists (no tests for data carriers, 1:1 mapping, or pass-throughs covered by an integration test); never add a harness incidentally.
 2. Decompose into ordered subtasks; derive build/test/format/lint/migration-deploy/data-validation commands from repository evidence, running safely executable ones after each subtask (mark unsupported categories not available).
 3. Keep diff scoped to requested behavior/compatibility/verification — defer unrelated Boy Scout and unapproved debt edits to wrap-up for a stacked follow-up PR.
 4. Self-review against AGENTS.md > Conventions; flag new patterns or resolved tech debt.
@@ -110,7 +110,7 @@ If this prompt does NOT actually touch a sensitive surface, say so and skip this
 
 $railsPlanGate = @'
 ## Plan gate (ask -> plan -> confirm)
-Before writing code: if the request leaves a material gap, ASK FIRST — at most five tech-lead questions (who consumes this and what breaks for them; what fails and how you'd know in production; rollback; data that moves or changes shape; blast radius against the hazard list), each with the assumption you'd otherwise make — and post the plan only after the answers. Otherwise post the plan now (files to change, order of operations, how you'll verify), each assumption with the file, command or query that verified it or marked unverified. Do not guess past a material ambiguity to seem helpful. On Copilot, ask for the go-ahead in your reply's text under the plan, not through the question tool. Then WAIT for the developer's explicit go-ahead before editing code. Skip the wait only for a trivial, unambiguous change (typo, one-liner): say that you're skipping it and why, and name the one line you will change; if you cannot name one line, it is not trivial.
+Before writing code: if the request leaves a material gap, ASK FIRST — at most five tech-lead questions (who consumes this and what breaks for them; what fails and how you'd know in production; rollback; data that moves or changes shape; blast radius against the hazard list), each with the assumption you'd otherwise make — and post the plan only after the answers. Otherwise post the plan now (per Agentic Workflow §2), each assumption with the file, command or query that verified it or marked unverified. Do not guess past a material ambiguity to seem helpful. On Copilot, ask for the go-ahead in your reply's text under the plan, not through the question tool. Then WAIT for the developer's explicit go-ahead before editing code. Skip the wait only for a trivial, unambiguous change (typo, one-liner): say that you're skipping it and why, and name the one line you will change; if you cannot name one line, it is not trivial.
 '@
 
 $railsExecutionSafety = @'
