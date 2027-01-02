@@ -7136,7 +7136,7 @@ function Invoke-ReviewAskSelfTest([string]$Temp) {
     $unPatch = Join-Path $repo 'meta/eval-fixtures/target-patches/b416-unanswered.patch'
     if ((@(Get-TargetPatchPaths $unPatch) -join ',') -ne '.github/instructions/framework-rules.instructions.md') { throw 'B-416 dialog the unanswered patch does not name the carrier alone' }
     $unLines = @([IO.File]::ReadAllLines($unPatch) | Where-Object { $_ -match '^(?:\+(?!\+\+ )|-(?!-- ))' })
-    $unAnchor = 'and take the answer as the developer''s go-ahead. '
+    $unAnchor = 'pre-plan clarifying questions also use the tool, one each. '
     if ($unLines.Count -ne 2 -or -not $unLines[0].StartsWith('-- Close the plan by asking ') -or -not $unLines[1].StartsWith('+- Close the plan by asking ') -or -not $unLines[0].Contains($unAnchor) -or $unLines[1] -cne ('+' + $unLines[0].Substring(1).Replace($unAnchor, $unAnchor + $sentence + ' '))) { throw "B-416 dialog the unanswered patch is not one line with the one sentence inserted after the go-ahead sentence: $($unLines -join ' | ')" }
     if ([Array]::IndexOf([IO.File]::ReadAllBytes($unPatch), [byte]13) -ge 0) { throw 'B-416 dialog the unanswered patch has CR line endings' }
     $unApply = Join-Path $Temp 'b416-unanswered-apply'
@@ -8596,7 +8596,7 @@ function Invoke-StaleMapSelfTest([string]$Temp) {
     $rulesC = [IO.File]::ReadAllText((Join-Path $trees['stale'] '.github/instructions/framework-rules.instructions.md'))
     $rulesO = [IO.File]::ReadAllText((Join-Path $trees['override'] '.github/instructions/framework-rules.instructions.md'))
     if ($skillC -notmatch 'CONFLICTING. row beside it' -or $skillC -match 'replace that row' -or $rulesC -match 'replace that row') { throw 'WSD-122 arm C is not the shipped wording (the scoped pass keeps CONFLICTING, no replace sentence)' }
-    if ($skillO -match 'CONFLICTING. row beside it' -or $skillO -notmatch 'replace that row,\s+unasked' -or $rulesO -notmatch 'replace that row, unasked, with what the code shows, and any map line that repeats it, cite the file' -or $rulesO -notmatch 'never replace a row you did not verify in code') { throw 'WSD-122 arm O does not carry the override wording in the scoped pass and in Rule 11' }
+    if ($skillO -match 'CONFLICTING. row beside it' -or $skillO -notmatch 'replace that row,\s+unasked' -or $rulesO -notmatch 'replace that row \(and any repeating map line\) unasked from code, cite the file' -or $rulesO -notmatch 'never replace a row not verified in code') { throw 'WSD-122 arm O does not carry the override wording in the scoped pass and in Rule 11' }
     $write = { param([string]$Path, [string]$Text) $full = Join-Path $root $Path; New-Item -ItemType Directory -Force -Path (Split-Path -Parent $full) | Out-Null; [IO.File]::WriteAllText($full, $Text.Replace("`r`n", "`n")) }
     $mapPath = 'docs/warehouse-map.md'
     $setMap = { param([scriptblock]$Edit) $text = & $Edit $overlayMap; & $write $mapPath $text }
